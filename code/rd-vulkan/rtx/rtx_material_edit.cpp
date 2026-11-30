@@ -8,10 +8,8 @@ by the Free Software Foundation.
 ===========================================================================
 */
 
-// Material overrides of the RTX tracer. See rtx_material_edit.h.
-//
-// Each layer keeps its entries in a vector and a hash of the lower-case names. The main thread
-// changes the store after R_SyncRenderThread; the render thread reads it in UpdateRows.
+// Material overrides of the RTX tracer (rtx_material_edit.h). A layer is a vector plus a hash of lower-case names.
+// The main thread changes the store after R_SyncRenderThread; the render thread reads it in UpdateRows.
 
 #include "../tr_local.h"
 #include "conversion.h"
@@ -364,8 +362,24 @@ qboolean RTX_MaterialEdit_IsEmissiveListed( const char *name )
 
 void RTX_MaterialEdit_EmissionTint( const rtx_material_t *material, vec3_t out )
 {
-	(void)material;
-	VectorSet( out, 1.0f, 1.0f, 1.0f );
+	if ( !material )
+	{
+		VectorSet( out, 1.0f, 1.0f, 1.0f );
+		return;
+	}
+
+	const uint32_t index = material->index;
+
+	if ( index >=(uint32_t)MAX_PBR_MATERIALS || !( g_rows[index][0] & RTX_MAT_ROW_TINT ) )
+	{
+		VectorSet( out, 1.0f, 1.0f, 1.0f );
+		return;
+	}
+
+	// Same decode as material_override_tint in material_override.h.
+	const uint32_t c = g_rows[index][0] >> RTX_MAT_ROW_TINT_SHIFT;
+
+	VectorSet( out, (float)( c & 31u ) / 31.0f, (float)( ( c >> 5 ) & 63u ) / 63.0f, (float)( ( c >> 11 ) & 31u ) / 31.0f );
 }
 
 /*

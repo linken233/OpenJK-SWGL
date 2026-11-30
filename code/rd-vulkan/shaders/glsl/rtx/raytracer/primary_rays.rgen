@@ -476,6 +476,8 @@ main()
     	primary_emissive,
     	primary_specular_factor);
 
+	primary_emissive += material_override_highlight(triangle.material_id);
+
     // Extinction in the primary ray
 	if(global_ubo.medium != MEDIUM_NONE)
 	{

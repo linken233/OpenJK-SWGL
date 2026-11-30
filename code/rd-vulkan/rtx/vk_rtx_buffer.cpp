@@ -82,9 +82,12 @@ copy_light(const light_poly_t* light, float* vblight, const float* sky_radiance,
 	}
 	else
 	{
-		vblight[3] = light->color[0] * mat_scale;
-		vblight[7] = light->color[1] * mat_scale;
-		vblight[11] = light->color[2] * mat_scale;
+		vec3_t tint;
+		RTX_MaterialEdit_EmissionTint( light->material, tint );
+
+		vblight[3] = light->color[0] * mat_scale * tint[0];
+		vblight[7] = light->color[1] * mat_scale * tint[1];
+		vblight[11] = light->color[2] * mat_scale * tint[2];
 	}
 
 	vblight[12] = style_scale;
@@ -516,6 +519,9 @@ VkResult vkpt_light_buffer_upload_to_staging( qboolean render_world,
 	LightBuffer *lbo = (LightBuffer *)buffer_map(staging);
 	assert(lbo);
 
+	// copy_light reads the tint from the override rows. Build them before the lights.
+	RTX_MaterialEdit_UpdateRows();
+
 	if ( render_world )
 	{
 		// The light buffer holds MAX_LIGHT_POLYS lights. The model lights past the end are dropped.
@@ -577,7 +583,7 @@ VkResult vkpt_light_buffer_upload_to_staging( qboolean render_world,
 		vk_rtx_upload_materials( lbo );
 	}
 
-	// After the materials of this frame are active.
+	// Call after vk_rtx_upload_materials. Then the materials of this frame are active.
 	RTX_MaterialEdit_UploadToStaging();
 
 	// Without the PVS debug view, the mask is the PVS of the camera cluster. The primary rays use it

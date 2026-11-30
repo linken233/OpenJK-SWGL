@@ -8,11 +8,8 @@ by the Free Software Foundation.
 ===========================================================================
 */
 
-// Material overrides of the RTX tracer. Include after tr_local.h.
-//
-// An override is keyed by shader name (case-insensitive) and is in one of two layers. A field set in
-// the map layer wins over the global layer. A field set in neither layer keeps the tracer value.
-// The render thread packs the effective values into one GPU row per material (BINDING_OFFSET_MATERIAL_OVERRIDE).
+// Material overrides of the RTX tracer, by shader name in a map layer and a global layer. Include after tr_local.h.
+// A field of the map layer wins over the global layer. The render thread packs one GPU row per material.
 
 #pragma once
 
@@ -62,8 +59,7 @@ typedef struct {
 } rtxMaterialOverride_t;
 
 // GPU row: one uvec4 per material, all zero = no override. shaders/glsl/rtx/material_override.h must agree.
-// x: bits 0-2 kind (RTX_MATK_*), bits 3-10 field mask, bits 16-31 tint as RGB565 (red in the low bits).
-// y: half roughness, half metalness << 16. z: half specular, half bump << 16. w: half albedo, half emission << 16.
+// x: kind bits 0-2, field bits 3-10, tint RGB565 bits 16-31. y, z, w: half pairs (rough, metal), (spec, bump), (albedo, emission).
 #define RTX_MAT_ROW_KIND_MASK		0x7u
 #define RTX_MAT_ROW_FIELD_SHIFT		3			// fields & 0x7f (no kind bit) shifted by this
 #define RTX_MAT_ROW_ROUGHNESS		( 1u << 3 )
@@ -77,9 +73,8 @@ typedef struct {
 #define RTX_MAT_ROW_TINT_SHIFT		16
 #define RTX_MATERIAL_OVERRIDE_SIZE	( MAX_PBR_MATERIALS * 4 * sizeof(uint32_t) )
 
-// Store. Every change counts in RTX_MaterialEdit_Generation and RTX_LightEdit_Generation.
-// Set replaces the entry of the name in the layer (fields 0 removes it), clamps the values and
-// refuses non-finite values, names of MAX_QPATH or more characters and a full layer.
+// Store. Every change counts in RTX_MaterialEdit_Generation and RTX_LightEdit_Generation. Set replaces the
+// entry (fields 0 removes it), clamps the values, refuses non-finite values, names >= MAX_QPATH and a full layer.
 void		RTX_MaterialEdit_ResetAll( void );
 qboolean	RTX_MaterialEdit_Set( const char *name, int layer, const rtxMaterialOverride_t *ov );
 qboolean	RTX_MaterialEdit_Get( const char *name, int layer, rtxMaterialOverride_t *out );
@@ -94,7 +89,7 @@ const char	*RTX_MaterialEdit_LastError( void );
 // True when the shader casts light through the emissive list (its emission is the emissive factor).
 qboolean	RTX_MaterialEdit_IsEmissiveListed( const char *name );
 
-// Tint of the light that the polygons of a material cast. O(1). 1 1 1 in this version.
+// Tint of the light that the polygons of a material cast, from its row. O(1). 1 1 1 without a tint.
 void		RTX_MaterialEdit_EmissionTint( const rtx_material_t *material, vec3_t out );
 
 // Render thread. SetPick takes the readback material; PickShader gives the shader index under the
@@ -102,9 +97,8 @@ void		RTX_MaterialEdit_EmissionTint( const rtx_material_t *material, vec3_t out 
 void		RTX_MaterialEdit_SetPick( uint32_t readbackMaterial );
 int			RTX_MaterialEdit_PickShader( void );
 
-// Render thread (or the main thread after R_SyncRenderThread). UpdateRows builds the rows again
-// when the store, the active materials or the emissive list changed. UploadToStaging also copies
-// the rows into the staging buffer of the current frame when that slot is out of date.
+// Render thread, or main thread after R_SyncRenderThread. UpdateRows builds the rows when the store, the active
+// materials or the emissive list change. UploadToStaging also fills the staging slot of the frame when it is dirty.
 void		RTX_MaterialEdit_UpdateRows( void );
 void		RTX_MaterialEdit_UploadToStaging( void );
 void		RTX_MaterialEdit_MarkStagingDirty( void );

@@ -85,6 +85,7 @@ shade_surface(Ray ray, int bounce, bool is_tail, int shadow_cull_mask, out vec3 
 	vec3 bary = get_hit_barycentric(ray_payload_geometry);
 	vec2 tex_coord = triangle.tex_coords0 * bary;
 	MaterialInfo minfo = get_material_info(triangle.material_id);
+	apply_material_override_albedo(minfo, get_material_override(triangle.material_id));
 
 	hit_position = triangle.positions * bary;
 	hit_normal = normalize(triangle.normals * bary);

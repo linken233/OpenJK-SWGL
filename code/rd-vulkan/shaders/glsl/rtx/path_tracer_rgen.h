@@ -27,6 +27,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define VERTEX_BUFFER_DESC_SET_IDX 4
 #define VERTEX_READONLY 1
 #include "vertex_buffer.h"
+#include "material_override.h"
 
 #define RAY_GEN_DESCRIPTOR_SET_IDX 0
 layout( set = 0, binding = RAY_GEN_DESCRIPTOR_SET_IDX ) 
@@ -170,10 +171,13 @@ found_intersection(RayPayloadGeometry rp)
 
 Triangle get_hit_triangle(RayPayloadGeometry rp)
 {
-	return load_and_transform_triangle(
+	Triangle t = load_and_transform_triangle(
 		/* instance_idx = */ rp.buffer_and_instance_idx >> 16,
 		/* buffer_idx = */ rp.buffer_and_instance_idx & 0xffff,
 		rp.primitive_id);
+
+	t.material_id = apply_material_override_kind(t.material_id);
+	return t;
 }
 
 uint get_instance_index(RayPayloadGeometry rp)
@@ -947,6 +951,11 @@ get_bounce_emissive(Triangle triangle, MaterialInfo minfo, vec2 tex_coord, vec3 
 {
 	vec3 emissive = sample_emissive_texture(triangle.material_id, minfo, tex_coord, vec2(0), vec2(0), mip_level);
 	emissive *= triangle.emissive_factor;
+
+	uvec4 ov = get_material_override(triangle.material_id);
+	if (has_material_override_emission(ov))
+		emissive *= material_override_emission(ov);
+
 	emissive += get_emissive_shell(triangle.material_id, triangle.shell) * base_color;
 
 	return emissive;
@@ -1725,6 +1734,8 @@ void get_material(
 	out float specular_factor) 
 {
 	MaterialInfo minfo = get_material_info( triangle.material_id );
+	uvec4 ov = get_material_override( triangle.material_id );
+	apply_material_override_albedo( minfo, ov );
 
 	float effective_mip = mip_level;
 	float normalMapLen = 0.0;
@@ -1742,8 +1753,8 @@ void get_material(
 
 		n -= vec3(0.5);
 
-		//n.xy *= u_NormalScale.xy;
-		n.xy *= 1.0;
+		if ( ( ov.x & MATERIAL_OVERRIDE_BUMP ) != 0u )
+			n.xy *= unpackHalf2x16( ov.z ).y;
 		n.z = sqrt(clamp((0.25 - n.x * n.x) - n.y * n.y, 0.0, 1.0));
 		
 		// The vertex normal before the flip to the viewer; the tangent frame is built on it.
@@ -1852,6 +1863,12 @@ void get_material(
 #endif
 	}
 
+	// Before is_mirror: a mirror override with roughness 0 skips Toksvig.
+	if ( ( ov.x & MATERIAL_OVERRIDE_ROUGHNESS ) != 0u )
+		roughness = unpackHalf2x16( ov.y ).x;
+	if ( ( ov.x & MATERIAL_OVERRIDE_METALNESS ) != 0u )
+		metallic = unpackHalf2x16( ov.y ).y;
+
     bool is_mirror = (roughness < MAX_MIRROR_ROUGHNESS) && (is_chrome(triangle.material_id) || is_screen(triangle.material_id));
 
     if (normalMapLen > 0 && global_ubo.pt_toksvig > 0 && effective_mip > 0 && !is_mirror)
@@ -1871,13 +1888,24 @@ void get_material(
 	//specular = mix(0.08, 1.0, metallic) * minfo.specular_scale.y;
 #endif
 
+	if ( ( ov.x & MATERIAL_OVERRIDE_SPECULAR ) != 0u )
+		specular_factor *= unpackHalf2x16( ov.z ).x;
+
 	base_color.rgb = AO * base_color.rgb;
 
 	// What the rasterizer draws without light is in screen units, as the rasterizer adds it to
 	// the screen: 1 is the white of the screen at this exposure. A fixed radiance saturates in a
 	// dark room, and the soft halo of a glow texture becomes a flat shape. pt_glow_scale is
 	// relative to that.
-	emissive = screen_to_hdr_color( correct_emissive( triangle.material_id, emission ) * minfo.emission_scale );
+	vec3 emission_screen = correct_emissive( triangle.material_id, emission ) * minfo.emission_scale;
+	if ( ( ov.x & MATERIAL_OVERRIDE_EMISSION ) != 0u )
+		emission_screen *= unpackHalf2x16( ov.w ).y;
+
+	emissive = screen_to_hdr_color( emission_screen );
+
+	// Tint in linear HDR, as in get_bounce_emissive and copy_light.
+	if ( ( ov.x & MATERIAL_OVERRIDE_TINT ) != 0u )
+		emissive *= material_override_tint( ov.x );
 
 	emissive += get_emissive_shell(triangle.material_id, triangle.shell) * base_color * (1 - metallic * 0.9);
 }

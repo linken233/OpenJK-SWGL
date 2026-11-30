@@ -379,6 +379,7 @@ indirect_lighting(
 #endif
 
 		MaterialInfo bounce_minfo = get_material_info(triangle.material_id);
+		apply_material_override_albedo(bounce_minfo, get_material_override(triangle.material_id));
 
 		// world-space
 		vec3 bounce_position = triangle.positions * bary;
