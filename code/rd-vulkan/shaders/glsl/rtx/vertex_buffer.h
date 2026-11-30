@@ -78,6 +78,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define BINDING_OFFSET_RC_RESOLVED						14
 #define BINDING_OFFSET_RC_LAST_FRAME					15
 
+// material overrides (material_override.h)
+#define BINDING_OFFSET_MATERIAL_OVERRIDE				16
+
 // debug relations
 #define USE_MULTI_WORLD_BUFFERS
 

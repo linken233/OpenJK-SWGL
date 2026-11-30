@@ -529,6 +529,16 @@ int RTX_LightEmissive_NumChanged( void )
 	return n;
 }
 
+int RTX_LightEmissive_NumListed( void )
+{
+	return (int)g_shaders.size();
+}
+
+const char *RTX_LightEmissive_ListedName( int i )
+{
+	return i >= 0 && i < (int)g_shaders.size() ? g_shaders[i].name.c_str() : "";
+}
+
 /*
 =================
 Console commands

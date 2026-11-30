@@ -178,6 +178,7 @@ typedef struct {
 	uint32_t	anim_first;		// material of the next animMap frame (a frame material), or of frame 0
 	uint32_t	anim_frames;	// frames of the animMaps, 0 for a frame material
 	qboolean	anim_oneshot;
+	uint32_t	parent;			// frame material: index of its shader; 0 for all other materials
 	uint32_t	normals;
 	uint32_t	phyiscal;
 	vec4_t		specular_scale;
@@ -702,6 +703,8 @@ bool			MAT_IsKind(uint32_t material, uint32_t kind);
 void			vk_rtx_clear_material_list( void ) ;
 void			vk_rtx_clear_material( uint32_t index );
 rtx_material_t	*vk_rtx_get_material( uint32_t index );
+const rtx_material_t *vk_rtx_peek_material( uint32_t index );	// NULL when not active; clears nothing
+uint32_t		vk_rtx_materials_changed( void );	// counts activations and clears of the material table
 
 uint32_t	vk_rtx_find_emissive_texture( const shader_t *shader, rtx_material_t *material );
 qboolean	RB_StageNeedsColor( int stage );

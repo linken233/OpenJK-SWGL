@@ -24,6 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "tr_local.h"
 #include "rtx_light_style.h"
 #include "rtx_light_emissive.h"
+#include "rtx_material_edit.h"
 
 #define     MAX_MAP_CLUSTERS    65536
 
@@ -576,6 +577,9 @@ VkResult vkpt_light_buffer_upload_to_staging( qboolean render_world,
 		vk_rtx_upload_materials( lbo );
 	}
 
+	// After the materials of this frame are active.
+	RTX_MaterialEdit_UploadToStaging();
+
 	// Without the PVS debug view, the mask is the PVS of the camera cluster. The primary rays use it
 	// for the surfaces behind a sky surface. A camera outside the world sees every cluster, as R_MarkLeaves.
 	if ( vk.cluster_debug_index < 0 )
@@ -822,6 +826,24 @@ void vk_rtx_create_buffers( void )
 			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT );	
 	}
 
+	// material overrides: all-zero rows until the first upload
+	vk_rtx_buffer_create( &vk.buf_material_override, RTX_MATERIAL_OVERRIDE_SIZE,
+		VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+		VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT );
+
+	for ( i = 0; i < vk.swapchain_image_count; i++ )
+	{
+		vk_rtx_buffer_create( vk.buf_material_override_staging + i, RTX_MATERIAL_OVERRIDE_SIZE,
+			VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT );
+
+		void *rows = buffer_map( vk.buf_material_override_staging + i );
+		memset( rows, 0, RTX_MATERIAL_OVERRIDE_SIZE );
+		buffer_unmap( vk.buf_material_override_staging + i );
+	}
+
+	RTX_MaterialEdit_MarkStagingDirty();
+
 	// tonemap
 	vk_rtx_buffer_create( &vk.buf_tonemap, sizeof(ToneMappingBuffer),
 		VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -852,6 +874,7 @@ void vk_rtx_destroy_buffers( void )
 	vk_rtx_radiance_cache_destroy_buffers();
 	vk_rtx_buffer_destroy( &vk.buf_tonemap );
 	vk_rtx_buffer_destroy( &vk.buf_light );
+	vk_rtx_buffer_destroy( &vk.buf_material_override );
 	vk_rtx_buffer_destroy( &vk.buf_mdxm_matrices );
 	vk_rtx_buffer_destroy( &vk.buf_sun_color );
 
@@ -860,6 +883,7 @@ void vk_rtx_destroy_buffers( void )
 		vk_rtx_buffer_destroy( &vk.buf_instances[i] );
 		vk_rtx_buffer_destroy( vk.buf_readback_staging + i );
 		vk_rtx_buffer_destroy( vk.buf_light_staging + i );
+		vk_rtx_buffer_destroy( vk.buf_material_override_staging + i );
 		vk_rtx_buffer_destroy( vk.buf_mdxm_matrices_staging + i );
 	}
 	

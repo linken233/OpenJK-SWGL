@@ -26,6 +26,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "conversion.h"
 #include "rtx_light_edit.h"
 #include "rtx_light_style.h"
+#include "rtx_material_edit.h"
 #include "rtx_light_sky.h"
 #include "ghoul2/G2.h"
 
@@ -1707,6 +1708,8 @@ static void vk_rtx_process_render_feedback( ref_feedback_t *feedback, mnode_t *v
 		ReadbackBuffer readback;
 		vk_rtx_readback( &readback );
 
+		RTX_MaterialEdit_SetPick( readback.material );
+
 		if ( readback.material != ~0u )
 		{
 			// Upstream resolves this through its PBR material table, which SP has no
@@ -2650,6 +2653,12 @@ vkpt_light_buffer_upload_staging( VkCommandBuffer cmd_buf )
 	VkBufferCopy copyRegion = { 0, 0, sizeof(LightBuffer) };
 
 	qvkCmdCopyBuffer( cmd_buf, staging->buffer, vk.buf_light.buffer, 1, &copyRegion );
+
+	// Every frame: the device buffer is single, the staging slots are per frame.
+	const vkbuffer_t *override_staging = vk.buf_material_override_staging + vk.current_frame_index;
+	const VkBufferCopy overrideRegion = { 0, 0, RTX_MATERIAL_OVERRIDE_SIZE };
+
+	qvkCmdCopyBuffer( cmd_buf, override_staging->buffer, vk.buf_material_override.buffer, 1, &overrideRegion );
 
 	int buffer_idx = vk.frame_counter % 3;
 	if ( vk.buf_light_stats[buffer_idx].buffer )

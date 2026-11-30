@@ -1123,6 +1123,10 @@ typedef struct {
 	vkbuffer_t		buf_light_stats[NUM_LIGHT_STATS_BUFFERS];
 	vkbuffer_t		buf_light_counts_history[LIGHT_COUNT_HISTORY];
 
+	// material overrides (rtx_material_edit.h), copied from staging each frame
+	vkbuffer_t		buf_material_override;
+	vkbuffer_t		buf_material_override_staging[VK_MAX_SWAPCHAIN_SIZE];
+
 	vkbuffer_t		buf_mdxm_matrices;
 	vkbuffer_t		buf_mdxm_matrices_staging[VK_MAX_SWAPCHAIN_SIZE];
 	mat3x4_t*		mdxm_matrices_shadow;

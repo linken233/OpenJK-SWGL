@@ -72,6 +72,10 @@ void		RTX_LightEmissive_GetForSave( rtxEmissiveScales_t &out );
 // Number of shaders of the map that have a factor other than 1.
 int			RTX_LightEmissive_NumChanged( void );
 
+// Names of the emissive shaders, without the IsReady check. For the material override rows.
+int			RTX_LightEmissive_NumListed( void );
+const char	*RTX_LightEmissive_ListedName( int i );
+
 // Console commands.
 void		RTX_LightEdit_EmissiveShaders_f( void );
 void		RTX_LightEdit_EmissiveScale_f( void );

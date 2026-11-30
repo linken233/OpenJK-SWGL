@@ -36,6 +36,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "rtx/rtx_light_edit.h"
 #include "rtx/rtx_light_emissive.h"
 #include "rtx/rtx_light_sky.h"
+#include "rtx/rtx_material_edit.h"
 
 glconfig_t	glConfig;
 glconfigExt_t glConfigExt;
@@ -940,6 +941,10 @@ static consoleCommand_t	commands[] = {
 	{ "pt_sky_print",		RTX_LightSky_Print_f },
 	{ "pt_sky_set",			RTX_LightSky_Set_f },
 	{ "pt_sky_reset",		RTX_LightSky_Reset_f },
+	{ "pt_mat_list",		RTX_MaterialEdit_List_f },
+	{ "pt_mat_set",			RTX_MaterialEdit_Set_f },
+	{ "pt_mat_reset",		RTX_MaterialEdit_Reset_f },
+	{ "pt_mat_aim",			RTX_MaterialEdit_Aim_f },
 #endif
 	{ "fsrinfo",			vk_fsr_info_f },
 	{ "vkinfo",				vk_info_f }

@@ -25,6 +25,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "conversion.h"
 #include "rtx_light_edit.h"
 #include "rtx_light_file.h"
+#include "rtx_material_edit.h"
 #include <algorithm>
 #include <vector>
 #include <unordered_map>
@@ -118,6 +119,7 @@ static void vk_create_vertex_buffer_descriptor( world_t& worldData, uint32_t ind
 	vk_bind_storage_buffer( descriptor, BINDING_OFFSET_RC_RESOLVED,					VK_SHADER_STAGE_ALL, vk.buf_rc_resolved.buffer );
 	vk_bind_storage_buffer( descriptor, BINDING_OFFSET_RC_LAST_FRAME,				VK_SHADER_STAGE_ALL, vk.buf_rc_last_frame.buffer );
 	vk_bind_uniform_buffer( descriptor, BINDING_OFFSET_SUN_COLOR_UBO,				VK_SHADER_STAGE_ALL, vk.buf_sun_color.buffer );
+	vk_bind_storage_buffer( descriptor, BINDING_OFFSET_MATERIAL_OVERRIDE,			VK_SHADER_STAGE_ALL, vk.buf_material_override.buffer );
 
 	// light stats
 	{
@@ -3317,6 +3319,7 @@ void R_PreparePT( world_t &worldData )
 	vk_compute_cluster_aabbs( worldData );
 
 	RTX_LightEdit_Reset( worldData );
+	RTX_MaterialEdit_ResetAll();
 
 	collect_light_polys( worldData, -1, &worldData.num_light_polys, &worldData.allocated_light_polys, &worldData.light_polys );
 

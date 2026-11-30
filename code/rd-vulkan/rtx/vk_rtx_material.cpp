@@ -45,10 +45,19 @@ bool MAT_IsKind(uint32_t material, uint32_t kind)
 // Frame materials are taken from the top of the table, clear of the shaders.
 static uint32_t rtx_next_frame_material = MATERIAL_INDEX_MASK;
 
+// The material override rows are built again when this changes.
+static uint32_t rtx_materials_changed = 0;
+
+uint32_t vk_rtx_materials_changed( void )
+{
+	return rtx_materials_changed;
+}
+
 void vk_rtx_clear_material_list( void ) 
 {
 	Com_Memset( &rtx_materials, 0, sizeof(rtx_materials) );
 	rtx_next_frame_material = MATERIAL_INDEX_MASK;
+	rtx_materials_changed++;
 }
 
 void vk_rtx_clear_material( uint32_t index ) 
@@ -63,6 +72,14 @@ void vk_rtx_clear_material( uint32_t index )
 
 	if ( !rtx_materials[index].active )
 		vk_rtx_clear_material( index );
+
+	return &rtx_materials[index];
+}
+
+const rtx_material_t *vk_rtx_peek_material( uint32_t index )
+{
+	if ( index >= MAX_SHADERS || !rtx_materials[index].active )
+		return NULL;
 
 	return &rtx_materials[index];
 }
@@ -520,6 +537,7 @@ rtx_material_t *vk_rtx_shader_to_material( shader_t *shader )
 	
 	mat->remappedIndex	= (state) ? (uint32_t)state->index : 0U;
 	mat->active			= qtrue;
+	rtx_materials_changed++;
 	//mat->albedo			= RB_GetNextTexEncoded( shader, 0 );
 	mat->albedo			= 0u;
 	mat->emissive		= vk_rtx_find_emissive_texture( shader, mat );
@@ -1034,6 +1052,7 @@ static void vk_rtx_build_frame_materials( const shader_t *shader, rtx_material_t
 		frame->anim_first = ( k + 1 < frames ) ? first + k + 1 : 0;
 		frame->anim_frames = 0;
 		frame->anim_oneshot = qfalse;
+		frame->parent = mat->index;
 
 		for ( s = 0; s < mat->num_stages && s < MAX_RTX_STAGES; s++ )
 		{
