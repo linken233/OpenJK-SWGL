@@ -26,6 +26,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "rtx_light_edit.h"
 #include "rtx_light_file.h"
 #include "rtx_material_edit.h"
+#include "rtx_material_file.h"
 #include <algorithm>
 #include <vector>
 #include <unordered_map>
@@ -3335,6 +3336,7 @@ void R_PreparePT( world_t &worldData )
 		R_LightGen_EnsureForMap( worldData.baseName );
 
 	RTX_LightFile_Load( worldData, entity_lights > 0 ? qtrue : qfalse );
+	RTX_MaterialFile_Load( worldData.baseName );
 
 #ifdef DEBUG_POLY_LIGHTS
 	debug_light_polys->num_primitives = worldData.num_light_polys;

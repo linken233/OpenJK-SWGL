@@ -347,6 +347,12 @@ qboolean RTX_MaterialEdit_LayerChanged( int layer )
 	return layer >= 0 && layer < RTX_MAT_NUM_LAYERS ? g_layers[layer].changed : qfalse;
 }
 
+void RTX_MaterialEdit_ClearChanged( int layer )
+{
+	if ( layer >= 0 && layer < RTX_MAT_NUM_LAYERS )
+		g_layers[layer].changed = qfalse;
+}
+
 qboolean RTX_MaterialEdit_IsEmissiveListed( const char *name )
 {
 	const int count = RTX_LightEmissive_NumListed();
