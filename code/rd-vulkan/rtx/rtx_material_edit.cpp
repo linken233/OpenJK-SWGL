@@ -51,6 +51,10 @@ static int			g_rowsGeneration;
 static uint32_t		g_rowsMaterials;
 static int			g_rowsEmissiveGeneration;
 static int			g_rowsEmissiveCount;
+static int			g_rowsHighlightGeneration;
+
+static std::unordered_set<std::string>	g_highlight;	// lower-case names
+static int			g_highlightGeneration = 0;
 
 static const char * const g_kindNames[RTX_MATK_COUNT] = { "keep", "regular", "mirror", "glass", "water" };
 static const char * const g_layerNames[RTX_MAT_NUM_LAYERS] = { "map", "global" };
@@ -183,6 +187,8 @@ void RTX_MaterialEdit_ResetAll( void )
 	}
 
 	g_pick = -1;
+	g_highlight.clear();
+	g_highlightGeneration++;
 	g_generation++;
 	RTX_LightEdit_BumpGeneration();
 }
@@ -422,6 +428,135 @@ int RTX_MaterialEdit_PickShader( void )
 	return g_pick;
 }
 
+qboolean RTX_MaterialEdit_PickName( int *shader, char *name, int nameSize )
+{
+	const int pick = g_pick >= 0 && g_pick < tr.numShaders && tr.shaders[g_pick] ? g_pick : -1;
+
+	if ( shader )
+		*shader = pick;
+
+	if ( name && nameSize > 0 )
+		Q_strncpyz( name, pick >= 0 ? tr.shaders[pick]->name : "", nameSize );
+
+	return pick >= 0 ? qtrue : qfalse;
+}
+
+/*
+=================
+Highlight and description (API version 8)
+=================
+*/
+
+void RTX_MaterialEdit_SetHighlight( const char * const *names, int count )
+{
+	std::unordered_set<std::string>	set;
+	std::string						key;
+
+	for ( int i = 0; names && i < count; i++ )
+	{
+		if ( names[i] && MakeKey( names[i], key ) )
+			set.insert( key );
+	}
+
+	if ( set == g_highlight )
+		return;
+
+	g_highlight.swap( set );
+	g_highlightGeneration++;
+	RTX_LightEdit_BumpGeneration();
+}
+
+static qboolean Effective( const std::string &key, rtxMaterialOverride_t *out );
+
+// RTX_MATK_* of a baked kind, or RTX_MATK_OTHER for a kind that an override does not replace.
+static int BaseKind( const shader_t *shader, const rtx_material_t *mat )
+{
+	if ( shader->isSky || !mat )
+		return shader->isSky ? RTX_MATK_OTHER : RTX_MATK_REGULAR;
+
+	switch ( mat->flags & MATERIAL_KIND_MASK )
+	{
+	case MATERIAL_KIND_REGULAR:	return RTX_MATK_REGULAR;
+	case MATERIAL_KIND_CHROME:	return RTX_MATK_MIRROR;
+	case MATERIAL_KIND_GLASS:	return RTX_MATK_GLASS;
+	case MATERIAL_KIND_WATER:	return RTX_MATK_WATER;
+	}
+
+	return RTX_MATK_OTHER;
+}
+
+qboolean RTX_MaterialEdit_Describe( int shaderHint, const char *name, rtxMaterialDesc_t *out )
+{
+	std::string key;
+
+	if ( !out )
+		return qfalse;
+
+	Com_Memset( out, 0, sizeof( *out ) );
+	out->shader = -1;
+	out->emissiveIndex = -1;
+
+	if ( !MakeKey( name, key ) )
+		return qfalse;
+
+	Q_strncpyz( out->name, name, sizeof( out->name ) );
+
+	// The hint (a picked index) first: R_FindShaderByName gives the first shader of the name, maybe one with no material.
+	const shader_t *shader = NULL;
+
+	if ( shaderHint >= 0 && shaderHint < tr.numShaders && tr.shaders[shaderHint] && !Q_stricmp( tr.shaders[shaderHint]->name, name ) )
+		shader = tr.shaders[shaderHint];
+	else
+	{
+		shader = R_FindShaderByName( name );
+
+		if ( shader == tr.defaultShader && Q_stricmp( shader->name, name ) )
+			shader = NULL;
+	}
+
+	if ( shader )
+	{
+		const rtx_material_t *mat = shader->index < MAX_PBR_MATERIALS ? vk_rtx_peek_material( (uint32_t)shader->index ) : NULL;
+
+		out->shader = shader->index;
+		out->active = mat ? 1 : 0;
+		out->baseKind = BaseKind( shader, mat );
+		out->hasNormalMap = mat && mat->normals ? 1 : 0;
+		out->hasPhysicalMap = mat && mat->phyiscal ? 1 : 0;
+	}
+	else
+		out->baseKind = RTX_MATK_REGULAR;
+
+	const int count = RTX_LightEmissive_NumListed();
+
+	for ( int i = 0; i < count; i++ )
+	{
+		if ( !Q_stricmp( RTX_LightEmissive_ListedName( i ), name ) )
+		{
+			out->emissiveIndex = i;
+			break;
+		}
+	}
+
+	for ( int l = 0; l < RTX_MAT_NUM_LAYERS; l++ )
+	{
+		const matEntry_t *e = Find( l, key );
+
+		if ( e )
+			out->layer[l] = e->ov;
+
+		out->layerChanged[l] = g_layers[l].changed ? 1 : 0;
+	}
+
+	if ( Effective( key, &out->effective ) && out->emissiveIndex >= 0 )
+	{
+		out->effective.fields &= ~RTX_MAT_F_EMISSION;
+		out->effective.emission = 0.0f;
+	}
+
+	return qtrue;
+}
+
 /*
 =================
 Rows
@@ -512,7 +647,8 @@ void RTX_MaterialEdit_UpdateRows( void )
 	const int		emissiveCount = RTX_LightEmissive_NumListed();
 
 	if ( g_rowsValid && g_rowsGeneration == g_generation && g_rowsMaterials == materials
-		&& g_rowsEmissiveGeneration == emissiveGeneration && g_rowsEmissiveCount == emissiveCount )
+		&& g_rowsEmissiveGeneration == emissiveGeneration && g_rowsEmissiveCount == emissiveCount
+		&& g_rowsHighlightGeneration == g_highlightGeneration )
 		return;
 
 	g_rowsValid = qtrue;
@@ -520,11 +656,12 @@ void RTX_MaterialEdit_UpdateRows( void )
 	g_rowsMaterials = materials;
 	g_rowsEmissiveGeneration = emissiveGeneration;
 	g_rowsEmissiveCount = emissiveCount;
+	g_rowsHighlightGeneration = g_highlightGeneration;
 
 	Com_Memset( g_rows, 0, sizeof( g_rows ) );
 	RTX_MaterialEdit_MarkStagingDirty();
 
-	if ( g_layers[RTX_MAT_LAYER_MAP].entries.empty() && g_layers[RTX_MAT_LAYER_GLOBAL].entries.empty() )
+	if ( g_layers[RTX_MAT_LAYER_MAP].entries.empty() && g_layers[RTX_MAT_LAYER_GLOBAL].entries.empty() && g_highlight.empty() )
 		return;
 
 	std::unordered_set<std::string>	emissive;
@@ -545,10 +682,14 @@ void RTX_MaterialEdit_UpdateRows( void )
 		const shader_t			*shader = tr.shaders[i];
 		rtxMaterialOverride_t	ov;
 
-		if ( !mat || mat->parent || !shader || !MakeKey( shader->name, key ) || !Effective( key, &ov ) )
+		if ( !mat || mat->parent || !shader || !MakeKey( shader->name, key ) )
 			continue;
 
-		PackRow( &ov, emissive.count( key ) ? qtrue : qfalse, g_rows[i] );
+		if ( Effective( key, &ov ) )
+			PackRow( &ov, emissive.count( key ) ? qtrue : qfalse, g_rows[i] );
+
+		if ( !g_highlight.empty() && g_highlight.count( key ) )
+			g_rows[i][0] |= RTX_MAT_ROW_HIGHLIGHT;
 	}
 
 	// Frame materials take the row of their shader.

@@ -13,50 +13,8 @@ by the Free Software Foundation.
 
 #pragma once
 
-enum {
-	RTX_MAT_LAYER_MAP,
-	RTX_MAT_LAYER_GLOBAL,
-	RTX_MAT_NUM_LAYERS
-};
-
-// Values of rtxMaterialOverride_t::kind and of the row kind bits.
-enum {
-	RTX_MATK_KEEP,		// the kind of the tracer
-	RTX_MATK_REGULAR,
-	RTX_MATK_MIRROR,	// MATERIAL_KIND_CHROME
-	RTX_MATK_GLASS,
-	RTX_MATK_WATER,
-	RTX_MATK_COUNT
-};
-
-// rtxMaterialOverride_t::fields
-#define RTX_MAT_F_ROUGHNESS		0x01
-#define RTX_MAT_F_METALNESS		0x02
-#define RTX_MAT_F_SPECULAR		0x04
-#define RTX_MAT_F_BUMP			0x08
-#define RTX_MAT_F_ALBEDO		0x10
-#define RTX_MAT_F_EMISSION		0x20
-#define RTX_MAT_F_TINT			0x40
-#define RTX_MAT_F_KIND			0x80
-#define RTX_MAT_F_ALL			0xff
-
-// Limits of the values.
-#define RTX_MAT_MAX_SPECULAR	4.0f
-#define RTX_MAT_MAX_BUMP		4.0f
-#define RTX_MAT_MAX_ALBEDO		4.0f
-#define RTX_MAT_MAX_EMISSION	100.0f
-
-typedef struct {
-	int		fields;			// RTX_MAT_F_* bits: the values that are set; 0 = no override
-	int		kind;			// RTX_MATK_*, read only with RTX_MAT_F_KIND
-	float	roughness;		// 0..1, absolute
-	float	metalness;		// 0..1, absolute
-	float	specular;		// 0..4, factor on the dielectric F0
-	float	bump;			// 0..4, normal map strength
-	float	albedo;			// 0..4, base colour factor
-	float	emission;		// 0..100, factor on the emission of the surface
-	vec3_t	emissionTint;	// 0..1
-} rtxMaterialOverride_t;
+// Layers, kinds, field bits, limits and rtxMaterialOverride_t are in the API header (version 8).
+#include "rd-common/rtx_light_edit_api.h"
 
 // GPU row: one uvec4 per material, all zero = no override. shaders/glsl/rtx/material_override.h must agree.
 // x: kind bits 0-2, field bits 3-10, tint RGB565 bits 16-31. y, z, w: half pairs (rough, metal), (spec, bump), (albedo, emission).
@@ -89,6 +47,11 @@ const char	*RTX_MaterialEdit_LastError( void );
 
 // True when the shader casts light through the emissive list (its emission is the emissive factor).
 qboolean	RTX_MaterialEdit_IsEmissiveListed( const char *name );
+
+// API version 8 (rtx_light_edit.cpp wraps them with R_SyncRenderThread and the IsReady check).
+qboolean	RTX_MaterialEdit_Describe( int shaderHint, const char *name, rtxMaterialDesc_t *out );
+qboolean	RTX_MaterialEdit_PickName( int *shader, char *name, int nameSize );
+void		RTX_MaterialEdit_SetHighlight( const char * const *names, int count );
 
 // Tint of the light that the polygons of a material cast, from its row. O(1). 1 1 1 without a tint.
 void		RTX_MaterialEdit_EmissionTint( const rtx_material_t *material, vec3_t out );

@@ -18,6 +18,10 @@ typedef struct {
 	float			scaleAfter;
 	rtxSkyDesc_t	skyBefore;		// LEDU_SKY
 	rtxSkyDesc_t	skyAfter;
+	char			matName[RTX_MAT_NAME_LEN];	// LEDU_MATERIAL: the key is the name and the layer, not an index
+	int				matLayer;
+	rtxMaterialOverride_t	matBefore;
+	rtxMaterialOverride_t	matAfter;
 } ledUndoSub_t;
 
 #define LEDIT_MERGE_MS			500
@@ -143,10 +147,36 @@ void LE_UndoPushSky( const rtxSkyDesc_t *before, const rtxSkyDesc_t *after, cons
 	LE_UndoPushSub( sub, label );
 }
 
+// Entry for the material override of a shader name in one layer.
+void LE_UndoPushMaterial( const char *name, int layer, const rtxMaterialOverride_t *before, const rtxMaterialOverride_t *after, const char *label )
+{
+	ledUndoSub_t	sub;
+
+	memset( &sub, 0, sizeof( sub ) );
+	sub.kind = LEDU_MATERIAL;
+	sub.id = -1;
+	Q_strncpyz( sub.matName, name, sizeof( sub.matName ) );
+	sub.matLayer = layer;
+	sub.matBefore = *before;
+	sub.matAfter = *after;
+	LE_UndoPushSub( sub, label );
+}
+
+static bool LE_SameTarget( const ledUndoSub_t &a, const ledUndoSub_t &b )
+{
+	if ( a.kind != b.kind )
+	{
+		return false;
+	}
+	if ( a.kind == LEDU_MATERIAL )
+	{
+		return a.matLayer == b.matLayer && !Q_stricmp( a.matName, b.matName );
+	}
+	return a.id == b.id;
+}
+
 static void LE_UndoPushSub( const ledUndoSub_t &sub, const char *label )
 {
-	const int	kind = sub.kind;
-	const int	id = sub.id;
 
 	if ( s_groupOpen && s_merging )
 	{
@@ -155,11 +185,12 @@ static void LE_UndoPushSub( const ledUndoSub_t &sub, const char *label )
 
 		for ( i = 0; i < top.size(); i++ )
 		{
-			if ( top[i].id == id && top[i].kind == kind )
+			if ( LE_SameTarget( top[i], sub ) )
 			{
 				top[i].after = sub.after;
 				top[i].scaleAfter = sub.scaleAfter;
 				top[i].skyAfter = sub.skyAfter;
+				top[i].matAfter = sub.matAfter;
 				break;
 			}
 		}
@@ -199,6 +230,8 @@ static qboolean LE_UndoApply( const ledUndoSub_t &e, qboolean undo )
 		return s_api->SetEmissiveScale( e.id, undo ? e.scaleBefore : e.scaleAfter );
 	case LEDU_SKY:
 		return LE_SkyApply( undo ? &e.skyBefore : &e.skyAfter );
+	case LEDU_MATERIAL:
+		return s_api->SetMaterial( e.matName, e.matLayer, undo ? &e.matBefore : &e.matAfter );
 	}
 	return qfalse;
 }
@@ -261,6 +294,10 @@ static const char *LE_GroupDesc( const ledUndoGroup_t &g )
 	if ( g.subs.size() == 1 && g.subs[0].kind == LEDU_SKY )
 	{
 		return g.label;
+	}
+	if ( !g.subs.empty() && g.subs[0].kind == LEDU_MATERIAL )
+	{
+		return g.subs.size() == 1 ? va( "%s (%s)", g.label, g.subs[0].matName ) : va( "%s (%d materials)", g.label, (int)g.subs.size() );
 	}
 	if ( g.subs.size() == 1 )
 	{

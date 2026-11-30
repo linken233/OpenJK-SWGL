@@ -268,6 +268,8 @@ static const char	*s_bindsText =
 	"// Undo and redo (Ctrl+Z and Ctrl+Y work without a bind).\n"
 	"bind KP_LEFTARROW \"ledit_undo\"\n"
 	"bind KP_RIGHTARROW \"ledit_redo\"\n"
+	"// Surface mode: materials instead of lights (Ctrl+T works without a bind).\n"
+	"// bind <key> \"ledit_surface\"\n"
 	"// Selection: delete, deselect, go to, numeric menu.\n"
 	"bind KP_DEL \"ledit_delete\"\n"
 	"bind KP_5 \"ledit_deselect\"\n"

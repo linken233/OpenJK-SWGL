@@ -22,6 +22,8 @@ by the Free Software Foundation.
 #include "rtx_light_file.h"
 #include "rtx_light_emissive.h"
 #include "rtx_light_sky.h"
+#include "rtx_material_edit.h"
+#include "rtx_material_file.h"
 
 #include <vector>
 #include <algorithm>
@@ -1645,7 +1647,11 @@ static qboolean LE_Save( void )
 		return qfalse;
 	}
 
-	return RTX_LightFile_Save();
+	// Both files are written even when one fails.
+	const qboolean lights = RTX_LightFile_Save();
+	const qboolean materials = RTX_MaterialFile_Save( -1 );
+
+	return (qboolean)( lights && materials );
 }
 
 static qboolean LE_Reload( void )
@@ -1660,6 +1666,8 @@ static qboolean LE_Reload( void )
 
 	g_solo = -1;
 	g_generation++;
+
+	RTX_MaterialFile_Load( g_world->baseName );
 
 	return RTX_LightFile_Reload();
 }
@@ -1809,6 +1817,70 @@ static void LE_ResetSky( void )
 	RTX_LightSky_Reset();
 }
 
+// Material overrides (rtx_material_edit.cpp). Each call fails cleanly when the tracer is not ready.
+static qboolean LE_NotReady( void )
+{
+	if ( RTX_LightEdit_IsReady() )
+		return qfalse;
+
+	RTX_LightEdit_SetError( "RTX light edit is not available" );
+	return qtrue;
+}
+
+static qboolean LE_GetMaterial( int shaderHint, const char *name, rtxMaterialDesc_t *out )
+{
+	if ( out )
+		Com_Memset( out, 0, sizeof( *out ) );
+
+	if ( LE_NotReady() )
+		return qfalse;
+
+	return RTX_MaterialEdit_Describe( shaderHint, name, out );
+}
+
+static qboolean LE_SetMaterial( const char *name, int layer, const rtxMaterialOverride_t *ov )
+{
+	return LE_NotReady() ? qfalse : RTX_MaterialEdit_Set( name, layer, ov );
+}
+
+static qboolean LE_ResetMaterial( const char *name, int layer )
+{
+	return LE_NotReady() ? qfalse : RTX_MaterialEdit_Reset( name, layer );
+}
+
+static qboolean LE_PickMaterial( int *shader, char *name, int nameSize )
+{
+	if ( LE_NotReady() )
+	{
+		if ( shader )
+			*shader = -1;
+
+		if ( name && nameSize > 0 )
+			name[0] = 0;
+
+		return qfalse;
+	}
+
+	return RTX_MaterialEdit_PickName( shader, name, nameSize );
+}
+
+// Removing the highlight works without RTX too: the raster renderer can draw while the RTX state stays.
+static void LE_SetMaterialHighlight( const char * const *names, int count )
+{
+	if ( RTX_LightEdit_IsReady() || count <= 0 )
+		RTX_MaterialEdit_SetHighlight( names, count );
+}
+
+static int LE_CountMaterialOverrides( int layer )
+{
+	return RTX_LightEdit_IsReady() ? RTX_MaterialEdit_Count( layer ) : 0;
+}
+
+static qboolean LE_GetMaterialOverride( int layer, int i, char *name, int nameSize, rtxMaterialOverride_t *out )
+{
+	return LE_NotReady() ? qfalse : RTX_MaterialEdit_GetByIndex( layer, i, name, nameSize, out );
+}
+
 /*
 =================
 The table that the game gets
@@ -1846,6 +1918,13 @@ static qboolean	LS_SetSky( const rtxSkyDesc_t *desc )			{ R_SyncRenderThread(); 
 static void		LS_ResetSky( void )								{ R_SyncRenderThread(); LE_ResetSky(); }
 static int		LS_Compact( int *slotsReleased )				{ R_SyncRenderThread(); return LE_Compact( slotsReleased ); }
 static qboolean	LS_GetEmissiveSurface( int id, rtxEmissiveSurface_t *out ) { R_SyncRenderThread(); return LE_GetEmissiveSurface( id, out ); }
+static qboolean	LS_GetMaterial( int shaderHint, const char *name, rtxMaterialDesc_t *out ) { R_SyncRenderThread(); return LE_GetMaterial( shaderHint, name, out ); }
+static qboolean	LS_SetMaterial( const char *name, int layer, const rtxMaterialOverride_t *ov ) { R_SyncRenderThread(); return LE_SetMaterial( name, layer, ov ); }
+static qboolean	LS_ResetMaterial( const char *name, int layer )	{ R_SyncRenderThread(); return LE_ResetMaterial( name, layer ); }
+static qboolean	LS_PickMaterial( int *shader, char *name, int nameSize ) { R_SyncRenderThread(); return LE_PickMaterial( shader, name, nameSize ); }
+static void		LS_SetMaterialHighlight( const char * const *names, int count ) { R_SyncRenderThread(); LE_SetMaterialHighlight( names, count ); }
+static int		LS_CountMaterialOverrides( int layer )			{ R_SyncRenderThread(); return LE_CountMaterialOverrides( layer ); }
+static qboolean	LS_GetMaterialOverride( int layer, int i, char *name, int nameSize, rtxMaterialOverride_t *out ) { R_SyncRenderThread(); return LE_GetMaterialOverride( layer, i, name, nameSize, out ); }
 
 static rtxLightEditAPI_t g_apiSync = {
 	RTX_LIGHTEDIT_API_VERSION,
@@ -1882,7 +1961,14 @@ static rtxLightEditAPI_t g_apiSync = {
 	LS_SetSky,
 	LS_ResetSky,
 	LS_Compact,
-	LS_GetEmissiveSurface
+	LS_GetEmissiveSurface,
+	LS_GetMaterial,
+	LS_SetMaterial,
+	LS_ResetMaterial,
+	LS_PickMaterial,
+	LS_SetMaterialHighlight,
+	LS_CountMaterialOverrides,
+	LS_GetMaterialOverride
 };
 
 void *RTX_LightEdit_GetExtension( const char *name )

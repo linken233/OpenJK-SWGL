@@ -217,6 +217,7 @@ set(SPGameCGameFiles
 	"${SPDir}/cgame/cg_lightedit_label.cpp"
 	"${SPDir}/cgame/cg_lightedit_keys.cpp"
 	"${SPDir}/cgame/cg_lightedit_local.h"
+	"${SPDir}/cgame/cg_lightedit_material.cpp"
 	"${SPDir}/cgame/cg_lightedit_move.cpp"
 	"${SPDir}/cgame/cg_lightedit_pipette.cpp"
 	"${SPDir}/cgame/cg_lightedit_props.cpp"

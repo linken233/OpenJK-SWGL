@@ -60,7 +60,8 @@ typedef enum {
 	LEDU_REMOVE,
 	LEDU_RESTORE,
 	LEDU_EMISSIVE,		// emissive scale of a shader; kinds from here on are not lights
-	LEDU_SKY			// sky and sun of the map
+	LEDU_SKY,			// sky and sun of the map
+	LEDU_MATERIAL		// material override of a shader name in one layer
 } ledUndoKind_t;
 
 void		LE_UndoClear( void );
@@ -69,6 +70,7 @@ void		LE_UndoEnd( void );						// closes the group; an empty group is dropped
 void		LE_UndoPush( int kind, int id, const rtxLightDesc_t *before, const rtxLightDesc_t *after, const char *label );
 void		LE_UndoPushScale( int shader, float before, float after, const char *label );
 void		LE_UndoPushSky( const rtxSkyDesc_t *before, const rtxSkyDesc_t *after, const char *label );
+void		LE_UndoPushMaterial( const char *name, int layer, const rtxMaterialOverride_t *before, const rtxMaterialOverride_t *after, const char *label );
 int			LE_UndoDepth( void );
 int			LE_RedoDepth( void );
 void		LE_UndoBeginMerge( const char *label, unsigned key );	// like Begin; joins the top group when it has this key and is under 500 ms old
@@ -161,6 +163,7 @@ qboolean	LE_PropApplies( int prop, int type );				// qfalse when the property ha
 int			LE_PropActive( void );
 const char	*LE_PropName( int prop );
 void		LE_ColorToHSV( const vec3_t rgb, float *h, float *s, float *v );
+void		LE_HSVToColor( float h, float s, float v, vec3_t rgb );
 float		LE_ColorTemp( const vec3_t rgb );					// nearest blackbody temperature, in K
 void		LE_ToolProps( qboolean priDown, qboolean secDown, int wheel, qboolean fine );
 void		LE_PropsHelp( const char **name, const char **fire, const char **alt, char *wheelBuf, int wheelSize );
@@ -268,6 +271,43 @@ void		LE_CmdSkyReset( void );
 void		LE_CmdSkyDiffuse( void );							// ledit_sky_diffuse <0-1>
 void		LE_CmdAmbient( void );								// ledit_ambient <r> <g> <b> [intensity]
 void		LE_CmdAmbientReset( void );
+
+// Surface mode: tools 1, 5 and 8 act on the material overrides of the tracer (cg_lightedit_material.cpp).
+typedef enum {
+	LEMP_KIND = 0,
+	LEMP_ROUGHNESS,
+	LEMP_METALNESS,
+	LEMP_SPECULAR,
+	LEMP_BUMP,
+	LEMP_ALBEDO,
+	LEMP_EMISSION,
+	LEMP_TINT_HUE,
+	LEMP_TINT_SAT,
+	LEMP_SCOPE,
+	LEMP_NUM
+} ledMatProp_t;
+
+void		LE_MatInit( void );									// map load: mode off, no selection
+qboolean	LE_MatMode( void );
+void		LE_MatSetMode( qboolean on );						// refused when RTX is not available
+void		LE_MatLeave( void );								// the editor leaves: mode off, highlight removed
+void		LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine );
+void		LE_MatPropCycle( int dir );							// invnext / invprev in surface mode
+void		LE_MatHelp( const char **name, const char **fire, const char **alt, char *wheelBuf, int wheelSize );
+void		LE_MatDrawPanel( int y );
+void		LE_MatDeselect( void );								// Ctrl+D in surface mode
+void		LE_MatResetTargets( void );							// Del in surface mode: removes the overrides of the write layer
+void		LE_MatHighlightDirty( void );						// the renderer dropped the highlight (reload)
+const char	*LE_MatScopeName( void );							// layer that the editor writes to
+qboolean	LE_MatEntryOpen( char *text, int size );			// numeric entry: prefill; qfalse when there is no target
+const char	*LE_MatEntryName( void );
+void		LE_MatEntryApply( const float *val, int count );
+void		LE_CmdSurface( void );								// ledit_surface [0|1]
+void		LE_CmdMatList( void );								// ledit_mat_list [filter]
+void		LE_CmdMatSelect( void );							// ledit_mat_select <name|aim|none> [add]
+void		LE_CmdMatSet( void );								// ledit_mat_set <prop> <value|keep>
+void		LE_CmdMatReset( void );								// ledit_mat_reset <name|aim|all>
+void		LE_CmdMatScope( void );								// ledit_mat_scope <map|global>
 
 // Free camera (cg_lightedit_cam.cpp, declared in cg_freecam.h).
 #include "cg_freecam.h"

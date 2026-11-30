@@ -19,6 +19,7 @@
 
 static qboolean	s_entryOpen = qfalse;
 static qboolean	s_entryFresh = qfalse;			// the text is the prefill: a typed character replaces it
+static qboolean	s_entryMat = qfalse;			// the entry edits a material property (surface mode)
 static int		s_entryProp = LEP_INTENSITY;
 static int		s_entryTime = 0;				// cg.time of the last key
 static char		s_entryText[LEDIT_ENTRY_LEN];
@@ -28,6 +29,7 @@ void LE_KeysInit( void )
 {
 	s_entryOpen = qfalse;
 	s_entryFresh = qfalse;
+	s_entryMat = qfalse;
 	s_entryTime = 0;
 	s_entryText[0] = 0;
 	memset( s_consumed, 0, sizeof( s_consumed ) );
@@ -41,7 +43,7 @@ static void LE_EntryClose( void )
 
 void LE_KeysUpdate( void )
 {
-	if ( s_entryOpen && ( !CG_LightEdit_Active() || s_selList.empty() || cg.time - s_entryTime > LEDIT_ENTRY_TIMEOUT
+	if ( s_entryOpen && ( !CG_LightEdit_Active() || ( s_entryMat ? !LE_MatMode() : s_selList.empty() ) || cg.time - s_entryTime > LEDIT_ENTRY_TIMEOUT
 		|| cg.time < s_entryTime ) )
 	{
 		LE_EntryClose();
@@ -55,7 +57,7 @@ qboolean LE_KeysEntryLine( char *out, int size )
 	{
 		return qfalse;
 	}
-	Com_sprintf( out, size, "%s: %s_", LE_PropName( s_entryProp ), s_entryText );
+	Com_sprintf( out, size, "%s: %s_", s_entryMat ? LE_MatEntryName() : LE_PropName( s_entryProp ), s_entryText );
 	return qtrue;
 }
 
@@ -63,11 +65,22 @@ static void LE_EntryOpen( void )
 {
 	rtxLightDesc_t	d;
 
+	if ( LE_MatMode() )
+	{
+		if ( LE_MatEntryOpen( s_entryText, sizeof( s_entryText ) ) )
+		{
+			s_entryMat = qtrue;
+			s_entryFresh = qtrue;
+			s_entryOpen = qtrue;
+		}
+		return;
+	}
 	if ( s_selList.empty() || !LE_GetDesc( s_sel, &d ) )
 	{
 		LE_Msg( "light edit: select a light first" );
 		return;
 	}
+	s_entryMat = qfalse;
 	s_entryProp = ( s_tool == LEDIT_TOOL_PROPS ) ? LE_PropActive() : LEP_INTENSITY;
 	LE_PropValueText( &d, s_entryProp, s_entryText, sizeof( s_entryText ) );
 	s_entryFresh = qtrue;
@@ -119,6 +132,12 @@ static void LE_EntryApply( void )
 	if ( count < 0 )
 	{
 		LE_Msg( "light edit: the value is not valid (numbers separated by spaces)" );
+		return;
+	}
+	if ( s_entryMat )
+	{
+		LE_MatEntryApply( val, count );
+		LE_EntryClose();
 		return;
 	}
 	Com_sprintf( label, sizeof( label ), "set %s", LE_PropName( s_entryProp ) );
@@ -280,6 +299,13 @@ static qboolean LE_ShortcutKey( int key, int mods )
 			if ( !repeat )
 			{
 				cgi_SendConsoleCommand( "ledit_menu\n" );
+			}
+			return qtrue;
+		case A_CAP_T:
+		case A_LOW_T:
+			if ( !repeat )
+			{
+				LE_MatSetMode( (qboolean)!LE_MatMode() );
 			}
 			return qtrue;
 		}

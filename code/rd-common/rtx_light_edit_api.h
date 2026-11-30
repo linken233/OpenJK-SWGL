@@ -19,7 +19,7 @@ by the Free Software Foundation.
 #pragma once
 
 #define RTX_LIGHTEDIT_API_NAME		"rtxLightEdit_v1"
-#define RTX_LIGHTEDIT_API_VERSION	7
+#define RTX_LIGHTEDIT_API_VERSION	8
 
 #define RTX_LIGHTEDIT_NAME_LEN		32
 
@@ -184,6 +184,70 @@ typedef struct {
 	char	mapName[64];
 } rtxLightStats_t;
 
+// Version 8: material overrides of the tracer, by shader name. The map layer (maps/<map>.mat) wins over the
+// global layer (materials/global.mat), field by field. Save and Reload also write and read these files.
+enum {
+	RTX_MAT_LAYER_MAP,
+	RTX_MAT_LAYER_GLOBAL,
+	RTX_MAT_NUM_LAYERS
+};
+
+// Values of rtxMaterialOverride_t::kind.
+enum {
+	RTX_MATK_KEEP,		// the kind of the tracer
+	RTX_MATK_REGULAR,
+	RTX_MATK_MIRROR,	// MATERIAL_KIND_CHROME; the tracer needs a roughness below 0.02
+	RTX_MATK_GLASS,
+	RTX_MATK_WATER,
+	RTX_MATK_COUNT
+};
+
+#define RTX_MATK_OTHER			-1		// rtxMaterialDesc_t::baseKind: a kind that an override does not replace (sky, ...)
+
+// rtxMaterialOverride_t::fields
+#define RTX_MAT_F_ROUGHNESS		0x01
+#define RTX_MAT_F_METALNESS		0x02
+#define RTX_MAT_F_SPECULAR		0x04
+#define RTX_MAT_F_BUMP			0x08
+#define RTX_MAT_F_ALBEDO		0x10
+#define RTX_MAT_F_EMISSION		0x20
+#define RTX_MAT_F_TINT			0x40
+#define RTX_MAT_F_KIND			0x80
+#define RTX_MAT_F_ALL			0xff
+
+// Limits of the values.
+#define RTX_MAT_MAX_SPECULAR	4.0f
+#define RTX_MAT_MAX_BUMP		4.0f
+#define RTX_MAT_MAX_ALBEDO		4.0f
+#define RTX_MAT_MAX_EMISSION	100.0f
+
+#define RTX_MAT_NAME_LEN		64		// MAX_QPATH
+
+typedef struct {
+	int		fields;			// RTX_MAT_F_* bits: the values that are set; 0 = no override
+	int		kind;			// RTX_MATK_*, read only with RTX_MAT_F_KIND
+	float	roughness;		// 0..1, absolute
+	float	metalness;		// 0..1, absolute
+	float	specular;		// 0..4, factor on the dielectric F0
+	float	bump;			// 0..4, normal map strength
+	float	albedo;			// 0..4, base colour factor
+	float	emission;		// 0..100, factor on the emission of the surface
+	vec3_t	emissionTint;	// 0..1
+} rtxMaterialOverride_t;
+
+typedef struct {
+	char					name[RTX_MAT_NAME_LEN];
+	int						shader;			// shader index of the base values, -1 when no shader of the map has the name
+	int						active;			// 1 when the tracer built the material of that shader
+	int						baseKind;		// RTX_MATK_REGULAR .. RTX_MATK_WATER, or RTX_MATK_OTHER
+	int						hasNormalMap;
+	int						hasPhysicalMap;	// 0: the tracer uses roughness 1 and metalness 0
+	int						emissiveIndex;	// index for GetEmissiveShader, -1 when the shader casts no light
+	int						layerChanged[RTX_MAT_NUM_LAYERS];	// 1 when the layer has unsaved edits (any material)
+	rtxMaterialOverride_t	layer[RTX_MAT_NUM_LAYERS];			// fields 0 when the layer has no entry
+	rtxMaterialOverride_t	effective;		// what the tracer applies; no emission when emissiveIndex >= 0
+} rtxMaterialDesc_t;
+
 typedef struct rtxLightEditAPI_s {
 	int			version;	// RTX_LIGHTEDIT_API_VERSION
 
@@ -221,6 +285,7 @@ typedef struct rtxLightEditAPI_s {
 
 	// Save writes maps/<map>.lgt (format v2) to the homepath, after a copy to .lgt.bak.
 	// Reload drops the edits in memory and applies the file again.
+	// Version 8: Save also writes the material layers that changed; Reload also reads both material files again.
 	qboolean	(*Save)( void );
 	qboolean	(*Reload)( void );
 
@@ -289,4 +354,27 @@ typedef struct rtxLightEditAPI_s {
 	// Description of the emissive surface of a record (source RTX_LSRC_EMISSIVE). The other values of
 	// the record come from Get. Compact releases the slots of a removed surface like those of a light.
 	qboolean	(*GetEmissiveSurface)( int id, rtxEmissiveSurface_t *out );
+
+	// Version 8.
+
+	// Material of a shader name. shaderHint is a shader index of that name (from PickMaterial) or -1; the base
+	// values come from it when its name matches. Gives qfalse when RTX is not ready or the name is not valid.
+	qboolean	(*GetMaterial)( int shaderHint, const char *name, rtxMaterialDesc_t *out );
+
+	// SetMaterial replaces the entry of the layer (fields 0 removes it) and counts as an edit. The values are
+	// clamped. ResetMaterial removes the entry. Both give qfalse with LastError on a bad name, value or full layer.
+	qboolean	(*SetMaterial)( const char *name, int layer, const rtxMaterialOverride_t *ov );
+	qboolean	(*ResetMaterial)( const char *name, int layer );
+
+	// Shader under the crosshair (the centre pixel of the last traced frame), frame materials mapped to their
+	// shader. Gives qfalse, shader -1 and an empty name for the sky, nothing, or no readback yet.
+	qboolean	(*PickMaterial)( int *shader, char *name, int nameSize );
+
+	// Pulse on the materials of these names, in primary rays only. count 0 removes it. Never saved; a map load
+	// removes it.
+	void		(*SetMaterialHighlight)( const char * const *names, int count );
+
+	// Entries of a layer, for lists. i is 0 .. count - 1; the order changes when an entry is removed.
+	int			(*CountMaterialOverrides)( int layer );
+	qboolean	(*GetMaterialOverride)( int layer, int i, char *name, int nameSize, rtxMaterialOverride_t *out );
 } rtxLightEditAPI_t;

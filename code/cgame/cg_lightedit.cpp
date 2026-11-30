@@ -389,6 +389,7 @@ static void LE_LeaveSide( void )
 {
 	if ( s_active )
 	{
+		LE_MatLeave();
 		LE_EndGrab();
 		LE_SoloRelease();
 		LE_StillAccumRestore();
@@ -942,12 +943,23 @@ void CG_LightEdit_Frame( void )
 
 	wheel = Com_Clampi( -8, 8, s_wheel );
 	s_wheel = 0;
-	if ( useDown )
+	if ( useDown && !LE_MatMode() )
 	{
 		LE_GotoSelection();
 	}
 
 	s_api->GetStats( &s_stats );
+
+	// Surface mode: no light is aimed; the tools act on materials.
+	if ( LE_MatMode() )
+	{
+		s_pickId = -1;
+		s_hits.clear();
+		LE_MatFrame( priDown, secDown, wheel, fine );
+		LE_StillAccumFrame( buttons );
+		LE_PublishSelection();
+		return;
+	}
 	LE_Snapshot();
 	if ( LE_GrabActive() )
 	{
@@ -1024,6 +1036,7 @@ void CG_LightEdit_Init( void )
 	LE_LabelInit();
 	LE_EmissiveInit();
 	LE_SkyInit();
+	LE_MatInit();
 	memset( &s_stats, 0, sizeof( s_stats ) );
 	s_published[0] = s_published[1] = -2;
 	s_recs.clear();
@@ -1128,6 +1141,7 @@ static void LE_Cmd_LightEdit( void )
 			s_api->Reload();
 			LE_UndoClear();
 			LE_SelClear();
+			LE_MatHighlightDirty();
 		}
 		else
 		{
@@ -1172,6 +1186,7 @@ static void LE_Cmd_Reload( void )
 	{
 		LE_UndoClear();
 		LE_SelClear();
+		LE_MatHighlightDirty();
 		LE_Msg( "light edit: reloaded" );
 	}
 	else
@@ -1206,6 +1221,11 @@ static void LE_Cmd_History( void )
 
 void LE_Cmd_Delete( void )
 {
+	if ( LE_MatMode() )
+	{
+		LE_MatResetTargets();
+		return;
+	}
 	if ( LE_NeedActive() && LE_NeedSelection() )
 	{
 		LE_DoRemove( s_selList );
@@ -1214,6 +1234,11 @@ void LE_Cmd_Delete( void )
 
 void LE_Cmd_Deselect( void )
 {
+	if ( LE_MatMode() )
+	{
+		LE_MatDeselect();
+		return;
+	}
 	if ( LE_NeedActive() )
 	{
 		LE_SelClear();
@@ -1664,6 +1689,12 @@ qboolean CG_LightEdit_ConsoleCommand( const char *cmd )
 		{ "ledit_sky_diffuse",	LE_CmdSkyDiffuse },
 		{ "ledit_ambient",	LE_CmdAmbient },
 		{ "ledit_ambient_reset",	LE_CmdAmbientReset },
+		{ "ledit_surface",	LE_CmdSurface },
+		{ "ledit_mat_list",	LE_CmdMatList },
+		{ "ledit_mat_select",	LE_CmdMatSelect },
+		{ "ledit_mat_set",	LE_CmdMatSet },
+		{ "ledit_mat_reset",	LE_CmdMatReset },
+		{ "ledit_mat_scope",	LE_CmdMatScope },
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( commands ); i++ )
@@ -1697,14 +1728,18 @@ qboolean CG_LightEdit_ConsoleCommand( const char *cmd )
 			}
 			return qtrue;
 		}
-		if ( !Q_stricmp( cmd, "invnext" ) )
+		if ( !Q_stricmp( cmd, "invnext" ) || !Q_stricmp( cmd, "invprev" ) )
 		{
-			LE_PropCycle( 1 );
-			return qtrue;
-		}
-		if ( !Q_stricmp( cmd, "invprev" ) )
-		{
-			LE_PropCycle( -1 );
+			const int	dir = !Q_stricmp( cmd, "invnext" ) ? 1 : -1;
+
+			if ( LE_MatMode() )
+			{
+				LE_MatPropCycle( dir );
+			}
+			else
+			{
+				LE_PropCycle( dir );
+			}
 			return qtrue;
 		}
 	}
@@ -1721,7 +1756,8 @@ void CG_LightEdit_InitConsoleCommands( void )
 		"ledit_writebinds", "ledit_emissive_list", "ledit_emissive", "ledit_emissive_reset",
 		"ledit_emissive_select", "ledit_emissive_surfaces",
 		"ledit_sky", "ledit_sun", "ledit_sun_here", "ledit_sun_color", "ledit_sun_brightness",
-		"ledit_sun_angle", "ledit_sky_reset", "ledit_sky_diffuse", "ledit_ambient", "ledit_ambient_reset"
+		"ledit_sun_angle", "ledit_sky_reset", "ledit_sky_diffuse", "ledit_ambient", "ledit_ambient_reset",
+		"ledit_surface", "ledit_mat_list", "ledit_mat_select", "ledit_mat_set", "ledit_mat_reset", "ledit_mat_scope"
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( names ); i++ )
@@ -2169,6 +2205,22 @@ static void LE_DrawHelp( void )
 	int			y = 24;		// below the renderer name that rd-vulkan draws at the top left
 	const int	h = LE_TextH();
 
+	if ( LE_MatMode() )
+	{
+		LE_MatHelp( &name, &fire, &alt, wheelBuf, sizeof( wheelBuf ) );
+		LE_Text( 6, y, va( "SURFACE EDIT  tool %s   (keys 1 5 8, Ctrl+T: lights)", name ), colWhite );
+		y += h + 2;
+		LE_Text( 6, y, va( "Fire: %s", fire ), colGrey );
+		y += h;
+		LE_Text( 6, y, va( "Alt: %s", alt ), colGrey );
+		y += h;
+		LE_Text( 6, y, va( "Wheel: %s", wheelBuf ), colGrey );
+		y += h;
+		LE_Text( 6, y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del reset  Enter value", colGrey );
+		y += h;
+		s_panelTop = y + 4;
+		return;
+	}
 	switch ( s_tool )
 	{
 	case LEDIT_TOOL_CREATE:
@@ -2436,6 +2488,11 @@ static int LE_PanelActiveField( void )
 // Draws the selection panel on the right.
 static void LE_DrawPanel( void )
 {
+	if ( LE_MatMode() )
+	{
+		LE_MatDrawPanel( s_panelTop + LE_EntryHeight() );
+		return;
+	}
 	if ( s_sel < 0 || s_sel >= (int)s_recs.size() || !s_recs[s_sel].valid )
 	{
 		// No light selected: the selected emissive shader, else the sky.
@@ -2617,6 +2674,10 @@ static void LE_DrawBottom( void )
 	{
 		Q_strcat( full, sizeof( full ), va( " | show %d %s", LE_ShowMode(), LE_ShowModeName() ) );
 	}
+	if ( LE_MatMode() )
+	{
+		Q_strcat( full, sizeof( full ), va( " | SURFACES, edits go to %s", LE_MatScopeName() ) );
+	}
 	LE_Text( 6, y, full, colWhite );
 }
 
@@ -2630,16 +2691,25 @@ qboolean CG_LightEdit_Draw2D( void )
 	// The selection and the tool shapes come first: the icons must not use up their budget.
 	s_dotBudget = LEDIT_DOT_BUDGET;
 	s_dotFloor = 0;
-	LE_DrawSelection();
-	LE_DrawToolWorld();
-	LE_DrawIcons();
-	LE_DrawExtraLights();
-	LE_EmissiveDrawHighlight();
-	LE_SkyDrawSun();
-	s_glyphBudget = LEDIT_GLYPH_BUDGET;
-	LE_TextFloor( LEDIT_GLYPH_RESERVE );
-	LE_DrawLabels();
-	LE_TextFloor( 0 );
+
+	// Surface mode hides the lights: the highlight in the image shows the selection.
+	if ( LE_MatMode() )
+	{
+		s_glyphBudget = LEDIT_GLYPH_BUDGET;
+	}
+	else
+	{
+		LE_DrawSelection();
+		LE_DrawToolWorld();
+		LE_DrawIcons();
+		LE_DrawExtraLights();
+		LE_EmissiveDrawHighlight();
+		LE_SkyDrawSun();
+		s_glyphBudget = LEDIT_GLYPH_BUDGET;
+		LE_TextFloor( LEDIT_GLYPH_RESERVE );
+		LE_DrawLabels();
+		LE_TextFloor( 0 );
+	}
 
 	// crosshair
 	CG_FillRect( 320 - 8, 240, 5, 1, colWhite );

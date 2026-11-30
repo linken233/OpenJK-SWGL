@@ -117,7 +117,7 @@ void LE_ColorToHSV( const vec3_t rgb, float *h, float *s, float *v )
 	*v = mx;
 }
 
-static void LE_HSVToColor( float h, float s, float v, vec3_t rgb )
+void LE_HSVToColor( float h, float s, float v, vec3_t rgb )
 {
 	const float	hh = fmodf( h, 360.0f ) / 60.0f;
 	const int	i = (int)floorf( hh );
