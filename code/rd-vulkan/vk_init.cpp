@@ -32,6 +32,25 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 int vkSamples = VK_SAMPLE_COUNT_1_BIT;
 int vkMaxSamples = VK_SAMPLE_COUNT_1_BIT;
 
+/*
+===============
+vk_fbo_wanted
+
+r_fbo 1, or a mode that draws through the FBO path: FSR on the raster path, or RTX (the tracer
+resumes the main pass of the FBO path). The cvars are latched, so the result is constant.
+===============
+*/
+qboolean vk_fbo_wanted( void )
+{
+	if ( r_fbo->integer || vk_fsr_raster_forced() )
+		return qtrue;
+#ifdef USE_RTX
+	if ( r_rtx != NULL && r_rtx->integer )
+		return qtrue;
+#endif
+	return qfalse;
+}
+
 static void vk_set_render_scale( void )
 {
 	if (gls.windowWidth != glConfig.vidWidth || gls.windowHeight != glConfig.vidHeight)
@@ -67,7 +86,7 @@ static void vk_set_render_scale( void )
 		vk.windowAdjusted = qtrue;
 	}
 
-	if (r_fbo->integer && r_ext_supersample->integer && !r_renderScale->integer && !vk_fsr_raster_forced())
+	if (vk_fbo_wanted() && r_ext_supersample->integer && !r_renderScale->integer && !vk_fsr_raster_forced())
 	{
 		vk.blitFilter = GL_LINEAR;
 	}
@@ -362,7 +381,7 @@ void vk_create_window( void ) {
 
 		// FSR sets the scene size, so no render scale and no supersampling.
 		const qboolean fsrScale = vk_fsr_ignores_render_scale();
-		if (r_fbo->integer || vk_fsr_raster_forced())
+		if (vk_fbo_wanted())
 		{
 			if (r_renderScale->integer && !fsrScale){
 				glConfig.vidWidth = r_renderWidth->integer;
@@ -553,8 +572,11 @@ void vk_initialize( void )
 
 	vk_set_render_scale();
 
-	if ( r_fbo->integer || vk_fsr_raster_forced() )
+	if ( vk_fbo_wanted() )
 		vk.fboActive = qtrue;
+
+	if ( vk.fboActive && !r_fbo->integer && !vk_fsr_raster_forced() )
+		ri.Printf( PRINT_WARNING, "...ignoring r_fbo 0: RTX requires \\r_fbo 1\n" );
 
 #ifdef USE_VBO
 	if ( r_vbo->integer )

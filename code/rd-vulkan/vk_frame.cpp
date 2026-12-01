@@ -156,7 +156,7 @@ void vk_create_render_passes()
     depth_format = vk.depth_format;
     device = vk.device;
 
-    if (r_fbo->integer == 0 && !vk_fsr_raster_forced())
+    if (!vk_fbo_wanted())
     {
         // presentation
         attachments[0].flags = 0;
@@ -292,7 +292,7 @@ void vk_create_render_passes()
     deps[2].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT; // What access scopes are waiting on the dependency
     deps[2].dependencyFlags = 0;
 
-     if (r_fbo->integer == 0 && !vk_fsr_raster_forced())
+     if (!vk_fbo_wanted())
     {
         desc.dependencyCount = 1;
         desc.pDependencies = &deps[2];
@@ -886,7 +886,7 @@ void vk_create_framebuffers()
         desc.renderPass = vk.render_pass.main;
         desc.attachmentCount = 2;
 
-        if (r_fbo->integer == 0 && !vk_fsr_raster_forced()) {
+        if (!vk_fbo_wanted()) {
             desc.width = gls.windowWidth;
             desc.height = gls.windowHeight;
             attachments[0] = vk.swapchain_image_views[i];

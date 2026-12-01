@@ -482,7 +482,7 @@ static void vk_create_instance( void )
 // blends with shader-side blending first, not changing this format.
 static VkFormat get_hdr_format( VkFormat base_format )
 {
-    if (r_fbo->integer == 0 && !vk_fsr_raster_forced()) {
+    if (!vk_fbo_wanted()) {
         return base_format;
     }
 
@@ -630,7 +630,7 @@ qboolean vk_select_surface_format( VkPhysicalDevice physical_device, VkSurfaceKH
 
 	get_present_format(24, &base_bgr, &base_rgb);
 
-	if (r_fbo->integer || vk_fsr_raster_forced()) {
+	if (vk_fbo_wanted()) {
 		get_present_format(r_presentBits->integer, &ext_bgr, &ext_rgb);
 	}
 	else {
@@ -675,7 +675,7 @@ qboolean vk_select_surface_format( VkPhysicalDevice physical_device, VkSurfaceKH
 	vk.rtx_surf_is_hdr = qfalse;
 #endif
 
-	if (!r_fbo->integer && !vk_fsr_raster_forced()) {
+	if (!vk_fbo_wanted()) {
 		vk.present_format = vk.base_format;
 	}
 

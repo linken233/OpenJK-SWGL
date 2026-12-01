@@ -1808,6 +1808,7 @@ void		vk_device_wait_idle( void );
 
 // FSR upscaling on the raster path (vk_fsr_raster.cpp)
 qboolean	vk_fsr_raster_forced( void );
+qboolean	vk_fbo_wanted( void );			// r_fbo, FSR raster or RTX (vk_init.cpp)
 void		vk_fsr_raster_init( void );
 uint32_t	vk_scene_width( void );
 uint32_t	vk_scene_height( void );
