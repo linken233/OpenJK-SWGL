@@ -19,7 +19,7 @@ by the Free Software Foundation.
 #pragma once
 
 #define RTX_LIGHTEDIT_API_NAME		"rtxLightEdit_v1"
-#define RTX_LIGHTEDIT_API_VERSION	9
+#define RTX_LIGHTEDIT_API_VERSION	10
 
 #define RTX_LIGHTEDIT_NAME_LEN		32
 
@@ -379,4 +379,10 @@ typedef struct rtxLightEditAPI_s {
 	// Entries of a layer, for lists. i is 0 .. count - 1; the order changes when an entry is removed.
 	int			(*CountMaterialOverrides)( int layer );
 	qboolean	(*GetMaterialOverride)( int layer, int i, char *name, int nameSize, rtxMaterialOverride_t *out );
+
+	// Version 10.
+
+	// Materials of the layer whose entry differs from the last load or save (added, changed or removed).
+	// rtxLightStats_t::unsavedChanges does not count them. 0 when RTX is not ready.
+	int			(*CountUnsavedMaterials)( int layer );
 } rtxLightEditAPI_t;

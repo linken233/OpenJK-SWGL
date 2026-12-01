@@ -183,69 +183,74 @@ static const char s_menuTextMaterials[] = R"MENU(
   itemDef { name mat_title text "Materials with overrides" rect 326 50 120 12 font 2 textscale .6 textaligny 0 forecolor 1 1 1 1 visible 1 decoration }
   itemDef { name e_mat_search type ITEM_TYPE_EDITFIELD text "Search:" cvar "ui_ledit_mat_search" maxchars 24 rect 450 50 184 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
 
-  itemDef { name l_mat type ITEM_TYPE_LISTBOX style WINDOW_STYLE_FILLED rect 326 66 308 104 elementwidth 300 elementheight 11 elementtype LISTBOX_TEXT feeder 35
+  itemDef { name l_mat type ITEM_TYPE_LISTBOX style WINDOW_STYLE_FILLED rect 326 66 308 86 elementwidth 300 elementheight 11 elementtype LISTBOX_TEXT feeder 35
    font 2 textscale .42 border 1 bordersize 1 bordercolor 1 .682 0 .6 backcolor 0 0 0 .55 forecolor .85 .85 .85 1 outlinecolor 1 .682 0 .3 visible 1
-   columns 3  0 30 30  32 52 52  86 214 214
+   columns 3  0 30 30  32 170 170  206 94 94
    action { play "sound/interface/button1.wav" } }
-  itemDef { name mat_cols text "layer  KRMSBAET  shader" rect 326 172 308 12 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration }
+  itemDef { name mat_col_name text "layer   shader" rect 326 154 200 12 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration }
+  itemDef { name mat_col_set text "set fields" rect 532 154 100 12 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration }
 
-  itemDef { name b_mat_addsel type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 326 186 70 14 text "Add to sel." font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 35 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_addsel type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 326 168 70 14 text "Add to sel." font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 35 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_addsel" } }
-  itemDef { name b_mat_deselect type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 398 186 60 14 text "Deselect" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 30 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_deselect type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 398 168 60 14 text "Deselect" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 30 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_deselect" } }
-  itemDef { name b_mat_reset type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 460 186 60 14 text "Reset" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 30 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_reset type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 460 168 60 14 text "Reset row" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 30 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_reset" } }
-  itemDef { name b_mat_resetall type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 522 186 112 14 text "Reset all (layer)" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 56 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_resetall type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 522 168 112 14 text "Reset all (layer)" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 56 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_resetall" } }
-  itemDef { name b_mat_surface type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 326 204 100 14 text "Surface mode" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_surface type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 326 186 100 14 text "Surface mode" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_surface" } }
-  itemDef { name b_mat_tomap type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 430 204 100 14 text "Edits to map" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_tomap type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 430 186 100 14 text "Edits to map" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_scope_map" } }
-  itemDef { name b_mat_toglobal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 534 204 100 14 text "Edits to global" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_toglobal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 534 186 100 14 text "Edits to global" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_scope_global" } }
+  itemDef { name b_mat_movemap type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 430 204 100 14 text "Move to map" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_move_map" } }
+  itemDef { name b_mat_moveglobal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 534 204 100 14 text "Move to global" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_move_global" } }
 
-  itemDef { name mat_vals text "Values of the selected materials" rect 326 224 308 12 font 2 textscale .6 textaligny 0 forecolor 1 1 1 1 visible 1 decoration }
+  itemDef { name mat_vals cvar "ui_ledit_mat_head" rect 326 224 308 12 font 2 textscale .6 textaligny 0 forecolor 1 1 1 1 visible 1 decoration }
   itemDef { name f_mat_kind type ITEM_TYPE_MULTI text "Kind:" cvar "ui_ledit_mat_kind" rect 326 240 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1
-   cvarStrList { "Keep" "keep" "Regular" "regular" "Mirror" "mirror" "Glass" "glass" "Water" "water" }
+   cvarStrList { "Default" "keep" "Regular" "regular" "Mirror" "mirror" "Glass" "glass" "Water" "water" }
    action { play "sound/interface/button1.wav" } }
   itemDef { name b_mat_set_kind type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 239 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_kind" } }
-  itemDef { name b_mat_keep_kind type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 239 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_keep_kind type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 239 54 14 text "Default" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_kind" } }
   itemDef { name e_mat_rough type ITEM_TYPE_EDITFIELD text "Roughness (0-1):" cvar "ui_ledit_mat_rough" maxchars 12 rect 326 258 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
   itemDef { name b_mat_set_rough type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 257 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_rough" } }
-  itemDef { name b_mat_keep_rough type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 257 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_keep_rough type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 257 54 14 text "Default" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_rough" } }
   itemDef { name e_mat_metal type ITEM_TYPE_EDITFIELD text "Metalness (0-1):" cvar "ui_ledit_mat_metal" maxchars 12 rect 326 276 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
   itemDef { name b_mat_set_metal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 275 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_metal" } }
-  itemDef { name b_mat_keep_metal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 275 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_keep_metal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 275 54 14 text "Default" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_metal" } }
   itemDef { name e_mat_spec type ITEM_TYPE_EDITFIELD text "Specular (0-4):" cvar "ui_ledit_mat_spec" maxchars 12 rect 326 294 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
   itemDef { name b_mat_set_spec type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 293 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_spec" } }
-  itemDef { name b_mat_keep_spec type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 293 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_keep_spec type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 293 54 14 text "Default" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_spec" } }
   itemDef { name e_mat_bump type ITEM_TYPE_EDITFIELD text "Bump (0-4):" cvar "ui_ledit_mat_bump" maxchars 12 rect 326 312 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
   itemDef { name b_mat_set_bump type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 311 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_bump" } }
-  itemDef { name b_mat_keep_bump type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 311 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_keep_bump type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 311 54 14 text "Default" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_bump" } }
   itemDef { name e_mat_albedo type ITEM_TYPE_EDITFIELD text "Albedo (0-4):" cvar "ui_ledit_mat_albedo" maxchars 12 rect 326 330 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
   itemDef { name b_mat_set_albedo type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 329 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_albedo" } }
-  itemDef { name b_mat_keep_albedo type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 329 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_keep_albedo type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 329 54 14 text "Default" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_albedo" } }
   itemDef { name e_mat_emission type ITEM_TYPE_EDITFIELD text "Emission (0-100):" cvar "ui_ledit_mat_emission" maxchars 12 rect 326 348 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
   itemDef { name b_mat_set_emission type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 347 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_emission" } }
-  itemDef { name b_mat_keep_emission type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 347 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_keep_emission type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 347 54 14 text "Default" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_emission" } }
   itemDef { name e_mat_tint type ITEM_TYPE_EDITFIELD text "Tint r g b (0-1):" cvar "ui_ledit_mat_tint" maxchars 24 rect 326 366 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
   itemDef { name b_mat_set_tint type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 365 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_tint" } }
-  itemDef { name b_mat_keep_tint type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 365 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+  itemDef { name b_mat_keep_tint type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 365 54 14 text "Default" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_tint" } }
 
   itemDef { name f_mat_filter type ITEM_TYPE_MULTI text "Paste:" cvar "ui_ledit_mat_filter" rect 326 388 150 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1
@@ -255,8 +260,7 @@ static const char s_menuTextMaterials[] = R"MENU(
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_copy" } }
   itemDef { name b_mat_paste type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 556 387 78 14 text "Paste" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 39 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_paste" } }
-  itemDef { name mat_note text "Pick a row, or aim in the game (Ctrl+T, tool 1). Set writes to the chosen layer; Keep removes the field. Paste writes the copied row on the selection." rect 326 406 308 24 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration autowrapped }
-  itemDef { name mat_legend text "K kind  R roughness  M metalness  S specular  B bump  A albedo  E emission  T tint" rect 326 432 240 24 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration autowrapped }
+  itemDef { name mat_note text "The values are those of the material selected in the game (a row click or tool 1 selects it). Set writes them to the edit layer; Default removes the field. Move moves the entries of the selection from the other layer." rect 326 406 308 36 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration autowrapped }
 )MENU";
 
 static const char s_menuTextClose[] = R"MENU(
@@ -300,6 +304,10 @@ static int				s_seenEmi = -2;
 static rtxSkyDesc_t		s_seenSky;					// last sky that the fields were loaded from
 static qboolean			s_seenSkyValid;
 static qboolean			s_seenMatPage;				// the Materials page was shown at the last frame
+static char				s_seenMatSel[RTX_MAT_NAME_LEN];	// ledit_mat_sel that the material fields show
+static int				s_seenMatCount;
+static rtxMaterialOverride_t	s_seenMatEff;		// effective override and emissive factor that the fields show
+static float			s_seenMatScale;
 
 /*
 =================
@@ -401,6 +409,7 @@ static void LE_EnsureCvars( void )
 	ui.Cvar_Create( "ui_ledit_mat_emission", "1", 0 );
 	ui.Cvar_Create( "ui_ledit_mat_tint", "1 1 1", 0 );
 	ui.Cvar_Create( "ui_ledit_mat_filter", "all", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_head", "", 0 );
 }
 
 /*
@@ -958,14 +967,16 @@ int UI_LightEdit_MatFeederCount( void )
 	return (int)LE_MatRows( LE_Api() ).size();
 }
 
-// Columns: layer, the letters of the fields that are set (KRMSBAET), shader name.
+// Columns: layer, shader name, short names of the fields that are set ("kind rough ..", cut at LE_MAT_SET_SHOWN).
+#define LE_MAT_SET_SHOWN	20
+
 const char *UI_LightEdit_MatFeederItemText( int index, int column )
 {
 	static char	buffers[8][RTX_MAT_NAME_LEN + 8];
 	static int	next;
-	static const struct { int bit; char letter; } fieldLetters[] = {
-		{ RTX_MAT_F_KIND, 'K' }, { RTX_MAT_F_ROUGHNESS, 'R' }, { RTX_MAT_F_METALNESS, 'M' }, { RTX_MAT_F_SPECULAR, 'S' },
-		{ RTX_MAT_F_BUMP, 'B' }, { RTX_MAT_F_ALBEDO, 'A' }, { RTX_MAT_F_EMISSION, 'E' }, { RTX_MAT_F_TINT, 'T' }
+	static const struct { int bit; const char *word; } fieldWords[] = {
+		{ RTX_MAT_F_KIND, "kind" }, { RTX_MAT_F_ROUGHNESS, "rough" }, { RTX_MAT_F_METALNESS, "metal" }, { RTX_MAT_F_SPECULAR, "spec" },
+		{ RTX_MAT_F_BUMP, "bump" }, { RTX_MAT_F_ALBEDO, "albedo" }, { RTX_MAT_F_EMISSION, "emit" }, { RTX_MAT_F_TINT, "tint" }
 	};
 
 	const std::vector<ledMatRow_t> &rows = LE_MatRows( LE_Api() );
@@ -984,14 +995,21 @@ const char *UI_LightEdit_MatFeederItemText( int index, int column )
 		Q_strncpyz( out, row.layer == RTX_MAT_LAYER_MAP ? "map" : "global", sizeof( buffers[0] ) );
 		break;
 	case 1:
-		for ( int i = 0; i < 8; i++ )
-		{
-			out[i] = ( row.fields & fieldLetters[i].bit ) ? fieldLetters[i].letter : '.';
-		}
-		out[8] = 0;
+		Q_strncpyz( out, row.name, sizeof( buffers[0] ) );
 		break;
 	case 2:
-		Q_strncpyz( out, row.name, sizeof( buffers[0] ) );
+		out[0] = 0;
+		for ( size_t i = 0; i < ARRAY_LEN( fieldWords ); i++ )
+		{
+			if ( row.fields & fieldWords[i].bit )
+			{
+				Q_strcat( out, sizeof( buffers[0] ), out[0] ? va( " %s", fieldWords[i].word ) : fieldWords[i].word );
+			}
+		}
+		if ( strlen( out ) > LE_MAT_SET_SHOWN )
+		{
+			Q_strncpyz( out + LE_MAT_SET_SHOWN - 2, "..", 3 );
+		}
 		break;
 	default:
 		return "";
@@ -1245,6 +1263,77 @@ static int LE_RowOf( const std::vector<int> &rows, int value )
 
 /*
 =================
+LE_FollowMaterial
+
+The Materials page shows the values of the primary material of the game (ledit_mat_sel, ledit_mat_nsel): the
+fields load when the selection or its values change, and its row becomes the chosen row.
+=================
+*/
+static void LE_FollowMaterial( const rtxLightEditAPI_t *api )
+{
+	char				sel[RTX_MAT_NAME_LEN], text[16];
+	rtxMaterialDesc_t	d;
+	float				scale = 1.0f;
+
+	LE_CvarString( "ledit_mat_sel", sel, sizeof( sel ) );
+	LE_CvarString( "ledit_mat_nsel", text, sizeof( text ) );
+
+	const int		count = atoi( text );
+	const qboolean	have = (qboolean)( sel[0] && count > 0 && api->GetMaterial( -1, sel, &d ) );
+
+	if ( have && d.emissiveIndex >= 0 && api->GetEmissiveShader )
+	{
+		api->GetEmissiveShader( d.emissiveIndex, NULL, 0, &scale, NULL );
+	}
+	if ( s_seenMatPage && !strcmp( sel, s_seenMatSel ) && count == s_seenMatCount
+		&& ( !have || ( !memcmp( &d.effective, &s_seenMatEff, sizeof( s_seenMatEff ) ) && scale == s_seenMatScale ) ) )
+	{
+		return;
+	}
+	Q_strncpyz( s_seenMatSel, sel, sizeof( s_seenMatSel ) );
+	s_seenMatCount = count;
+	s_seenMatScale = scale;
+	memset( &s_seenMatEff, 0, sizeof( s_seenMatEff ) );
+	if ( !have )
+	{
+		ui.Cvar_Set( "ui_ledit_mat_head", "No material selected: pick a row or aim with tool 1" );
+		ui.Cvar_Set( "ui_ledit_mat_name", "" );
+		LE_ShowRow( "l_mat", -1 );
+		return;
+	}
+	s_seenMatEff = d.effective;
+
+	const int	len = (int)strlen( sel );
+	const char	*shown = len > 36 ? va( "~%s", sel + len - 35 ) : sel;
+	char		head[RTX_MAT_NAME_LEN + 32];
+
+	if ( count > 1 )
+	{
+		Com_sprintf( head, sizeof( head ), "Values of: %s (+%d more)", shown, count - 1 );
+	}
+	else
+	{
+		Com_sprintf( head, sizeof( head ), "Values of: %s", shown );
+	}
+	ui.Cvar_Set( "ui_ledit_mat_head", head );
+	LE_LoadMatFields( api, sel );
+
+	const std::vector<ledMatRow_t> &rows = LE_MatRows( api );
+	int	row = -1;
+
+	for ( size_t i = 0; i < rows.size() && row < 0; i++ )
+	{
+		if ( !Q_stricmp( rows[i].name, sel ) )
+		{
+			row = (int)i;
+		}
+	}
+	LE_ShowRow( "l_mat", row );
+	ui.Cvar_Set( "ui_ledit_mat_name", row >= 0 ? rows[row].name : "" );
+}
+
+/*
+=================
 LE_FollowGame
 
 Called every frame while the menu draws. A selection that the game made (ledit_sel, ledit_emi_sel) becomes
@@ -1283,28 +1372,13 @@ static void LE_FollowGame( const rtxLightEditAPI_t *api )
 		}
 	}
 
-	// The Materials page fills the fields from its chosen row (else the first row) when it opens.
 	LE_CvarString( "ui_ledit_page", text, sizeof( text ) );
 
 	const qboolean matPage = (qboolean)!Q_stricmp( text, "materials" );
 
-	if ( matPage && !s_seenMatPage && LE_MatApi( api ) )
+	if ( matPage && LE_MatApi( api ) )
 	{
-		const std::vector<ledMatRow_t> &rows = LE_MatRows( api );
-		menuDef_t *menu = Menus_FindByName( LE_MENU_NAME );
-		itemDef_t *item = menu ? Menu_FindItemByName( menu, "l_mat" ) : NULL;
-		int row = item ? item->cursorPos : -1;
-
-		if ( row < 0 || row >= (int)rows.size() )
-		{
-			row = rows.empty() ? -1 : 0;
-			LE_ShowRow( "l_mat", row );
-		}
-		if ( row >= 0 )
-		{
-			ui.Cvar_Set( "ui_ledit_mat_name", rows[row].name );
-			LE_LoadMatFields( api, rows[row].name );
-		}
+		LE_FollowMaterial( api );
 	}
 	s_seenMatPage = matPage;
 
@@ -1339,8 +1413,11 @@ void UI_LightEdit_DrawStats( float x, float y, float scale, const vec4_t color, 
 	memset( &st, 0, sizeof( st ) );
 	api->GetStats( &st );
 
+	const int unsavedMats = api->CountUnsavedMaterials ? api->CountUnsavedMaterials( RTX_MAT_LAYER_MAP )
+		+ api->CountUnsavedMaterials( RTX_MAT_LAYER_GLOBAL ) : 0;
+
 	Com_sprintf( line, sizeof( line ), "Map %s    lights %d    emissive surfaces %d%s", st.mapName, st.numRecords - st.numEmissive,
-		st.numEmissive, st.unsavedChanges ? "    * unsaved" : "" );
+		st.numEmissive, st.unsavedChanges || unsavedMats ? "    * unsaved" : "" );
 	DC->drawText( x, y, scale, (float *)color, line, 0, ITEM_TEXTSTYLE_SHADOWED, fontIndex );
 
 	Com_sprintf( line, sizeof( line ), "entity %d lgt %d added %d modified %d disabled %d compacted %d slots %d/%d",
@@ -1547,6 +1624,21 @@ static void LE_RunEmiScript( const rtxLightEditAPI_t *api, const char *name )
 	}
 }
 
+// qtrue when the game has a material selection; else the heading of the values says why nothing happens.
+static qboolean LE_MatNeedSelection( void )
+{
+	char	text[16];
+
+	LE_CvarString( "ledit_mat_nsel", text, sizeof( text ) );
+	if ( atoi( text ) > 0 )
+	{
+		return qtrue;
+	}
+	ui.Cvar_Set( "ui_ledit_mat_head", "No material selected: pick a row or aim with tool 1" );
+	Com_Printf( "light edit: no material selected (pick a row, or tool 1 in surface mode)\n" );
+	return qfalse;
+}
+
 // The uiScript names "mat_*" of the materials page. They only send the ledit_mat_* commands of the cgame.
 static void LE_RunMatScript( const char *name )
 {
@@ -1579,6 +1671,17 @@ static void LE_RunMatScript( const char *name )
 	else if ( !Q_stricmp( name, "scope_global" ) )
 	{
 		LE_Exec( "ledit_mat_scope global" );
+	}
+	else if ( !Q_stricmp( name, "move_map" ) || !Q_stricmp( name, "move_global" ) )
+	{
+		if ( LE_MatNeedSelection() )
+		{
+			LE_Exec( "ledit_mat_move %s", !Q_stricmp( name, "move_map" ) ? "map" : "global" );
+		}
+	}
+	else if ( ( !Q_stricmpn( name, "set_", 4 ) || !Q_stricmpn( name, "keep_", 5 ) || !Q_stricmp( name, "paste" ) ) && !LE_MatNeedSelection() )
+	{
+		// Set, Default and Paste write to the selection of the game: nothing to do without one.
 	}
 	else if ( !Q_stricmp( name, "paste" ) )
 	{

@@ -376,6 +376,37 @@ qboolean RTX_MaterialEdit_LayerChanged( int layer )
 	return layer >= 0 && layer < RTX_MAT_NUM_LAYERS ? g_layers[layer].changed : qfalse;
 }
 
+int RTX_MaterialEdit_CountUnsaved( int layer )
+{
+	if ( layer < 0 || layer >= RTX_MAT_NUM_LAYERS || !g_layers[layer].changed )
+		return 0;
+
+	const matLayer_t	&l = g_layers[layer];
+	std::string			key;
+	size_t				kept = 0;
+	int					count = 0;
+
+	for ( size_t i = 0; i < l.entries.size(); i++ )
+	{
+		if ( !MakeKey( l.entries[i].name.c_str(), key ) )
+			continue;
+
+		std::unordered_map<std::string, rtxMaterialOverride_t>::const_iterator it = l.saved.find( key );
+
+		if ( it == l.saved.end() )
+		{
+			count++;
+			continue;
+		}
+		kept++;
+		if ( memcmp( &it->second, &l.entries[i].ov, sizeof( it->second ) ) )
+			count++;
+	}
+
+	// Saved entries that the layer no longer has.
+	return count + (int)( l.saved.size() - kept );
+}
+
 void RTX_MaterialEdit_ClearChanged( int layer )
 {
 	if ( layer < 0 || layer >= RTX_MAT_NUM_LAYERS )

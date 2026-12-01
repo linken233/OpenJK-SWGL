@@ -13,6 +13,7 @@
 #define LEDIT_MAT_PANEL_LINES	20
 #define LEDIT_MAT_MIRROR_ROUGH	0.02f	// MAX_MIRROR_ROUGHNESS of the tracer: a mirror needs less
 #define LEDIT_MAT_EMI_MIN_UP	0.01f	// an emission of 0 steps up from here
+#define LEDIT_MAT_HL_QUIET		2000	// ms without the selection pulse after an edit
 
 typedef struct {
 	char	name[RTX_MAT_NAME_LEN];
@@ -28,11 +29,26 @@ static std::vector<ledMatRef_t>	s_matHlPushed;				// names given to SetMaterialH
 static qboolean					s_matHlValid = qtrue;		// the renderer has s_matHlPushed
 static std::vector<ledMatRef_t>	s_matEntryTargets;
 static int						s_matEntryProp = LEMP_ROUGHNESS;
+static qboolean					s_matHlOn = qtrue;			// Ctrl+H, ledit_mat_highlight
+static int						s_matHlQuietUntil = 0;		// cg.time until which an edit hides the pulse
+static char						s_matPubName[RTX_MAT_NAME_LEN + 1];	// last ledit_mat_sel value; 0xff: not written
+static int						s_matPubCount = -1;
+
+// Fields that the writes of one action pinned in the map layer or wrote under a map value (LE_MatPin*).
+static struct {
+	int		pinned;			// materials with a field newly set in the map layer over a global value
+	int		hidden;			// materials with a global field that the map layer hides
+	int		fields;
+	char	name[RTX_MAT_NAME_LEN];
+	char	value[32];		// global value of the last pinned field
+} s_matPin;
 
 static const char	*s_matPropNames[LEMP_NUM] = {
-	"kind", "roughness", "metalness", "specular", "bump", "albedo", "emission", "tint hue", "tint saturation", "scope"
+	"kind", "roughness", "metalness", "specular", "bump", "albedo", "emission", "tint hue", "tint saturation"
 };
+// Command and file keywords; "default" is also taken for keep.
 static const char	*s_matKindNames[RTX_MATK_COUNT] = { "keep", "regular", "mirror", "glass", "water" };
+static const char	*s_matKindShown[RTX_MATK_COUNT] = { "default", "regular", "mirror", "glass", "water" };
 static const char	*s_matLayerNames[RTX_MAT_NUM_LAYERS] = { "map", "global" };
 
 static const vec4_t	colMatPanel		= { 0.00f, 0.00f, 0.00f, 0.45f };
@@ -52,7 +68,11 @@ void LE_MatInit( void )
 	s_matLayer = RTX_MAT_LAYER_MAP;
 	s_matHlPushed.clear();
 	s_matHlValid = qtrue;
+	s_matHlQuietUntil = 0;
 	s_matEntryTargets.clear();
+	s_matPubName[0] = (char)0xff;
+	s_matPubName[1] = 0;
+	s_matPubCount = -1;
 }
 
 qboolean LE_MatMode( void )
@@ -65,13 +85,36 @@ const char *LE_MatScopeName( void )
 	return s_matLayerNames[s_matLayer];
 }
 
+int LE_MatScope( void )
+{
+	return s_matLayer;
+}
+
+int LE_MatUnsaved( int layer )
+{
+	return s_api && s_api->CountUnsavedMaterials ? s_api->CountUnsavedMaterials( layer ) : 0;
+}
+
 static const char *LE_MatKindName( int kind )
 {
 	if ( kind >= 0 && kind < RTX_MATK_COUNT )
 	{
-		return s_matKindNames[kind];
+		return s_matKindShown[kind];
 	}
 	return "other";
+}
+
+// Keyword of a kind in a command: the file keywords, and "default" for keep. -1 when unknown.
+static int LE_MatParseKind( const char *s )
+{
+	for ( int k = 0; k < RTX_MATK_COUNT; k++ )
+	{
+		if ( !Q_stricmp( s, s_matKindNames[k] ) || !Q_stricmp( s, s_matKindShown[k] ) )
+		{
+			return k;
+		}
+	}
+	return -1;
 }
 
 // Name cut at the start so that it fits the panel.
@@ -307,6 +350,122 @@ static float LE_MatEmiStep( float scale, int wheel, qboolean fine )
 	return Com_Clamp( 0.0f, RTX_MAT_MAX_EMISSION, out );
 }
 
+// "kind roughness tint": the names of the set fields.
+static void LE_MatFieldsText( int fields, char *out, int size )
+{
+	static const struct { int bit; const char *name; } list[] = {
+		{ RTX_MAT_F_KIND, "kind" }, { RTX_MAT_F_ROUGHNESS, "roughness" }, { RTX_MAT_F_METALNESS, "metalness" },
+		{ RTX_MAT_F_SPECULAR, "specular" }, { RTX_MAT_F_BUMP, "bump" }, { RTX_MAT_F_ALBEDO, "albedo" },
+		{ RTX_MAT_F_EMISSION, "emission" }, { RTX_MAT_F_TINT, "tint" }
+	};
+
+	out[0] = 0;
+	for ( size_t i = 0; i < ARRAY_LEN( list ); i++ )
+	{
+		if ( fields & list[i].bit )
+		{
+			Q_strcat( out, size, out[0] ? va( " %s", list[i].name ) : list[i].name );
+		}
+	}
+}
+
+// Value of one field of an entry as text.
+static void LE_MatFieldValue( const rtxMaterialOverride_t *o, int field, char *out, int size )
+{
+	switch ( field )
+	{
+	case RTX_MAT_F_KIND:		Q_strncpyz( out, LE_MatKindName( o->kind ), size ); return;
+	case RTX_MAT_F_ROUGHNESS:	Com_sprintf( out, size, "%.3g", o->roughness ); return;
+	case RTX_MAT_F_METALNESS:	Com_sprintf( out, size, "%.3g", o->metalness ); return;
+	case RTX_MAT_F_SPECULAR:	Com_sprintf( out, size, "%.3g", o->specular ); return;
+	case RTX_MAT_F_BUMP:		Com_sprintf( out, size, "%.3g", o->bump ); return;
+	case RTX_MAT_F_ALBEDO:		Com_sprintf( out, size, "%.3g", o->albedo ); return;
+	case RTX_MAT_F_EMISSION:	Com_sprintf( out, size, "%.3g", o->emission ); return;
+	case RTX_MAT_F_TINT:
+		Com_sprintf( out, size, "%.2g %.2g %.2g", o->emissionTint[0], o->emissionTint[1], o->emissionTint[2] );
+		return;
+	}
+	out[0] = 0;
+}
+
+static void LE_MatPinBegin( void )
+{
+	memset( &s_matPin, 0, sizeof( s_matPin ) );
+}
+
+// Fields whose presence or value differs between two entries.
+static int LE_MatChangedFields( const rtxMaterialOverride_t *a, const rtxMaterialOverride_t *b )
+{
+	int	out = 0;
+
+	for ( int bit = 1; bit & RTX_MAT_F_ALL; bit <<= 1 )
+	{
+		rtxMaterialOverride_t	x = *a, y = *b;
+
+		x.fields &= bit;
+		y.fields &= bit;
+		LE_MatClean( &x );
+		LE_MatClean( &y );
+		if ( memcmp( &x, &y, sizeof( x ) ) )
+		{
+			out |= bit;
+		}
+	}
+	return out;
+}
+
+// After a write: a map field newly set over a global value pins the material on this map; a global field under a
+// map value has no effect on this map.
+static void LE_MatPinNote( const rtxMaterialDesc_t *d, int layer, const rtxMaterialOverride_t *before )
+{
+	const rtxMaterialOverride_t	*now = &d->layer[layer];
+
+	if ( layer == RTX_MAT_LAYER_MAP )
+	{
+		const int	pinned = now->fields & ~before->fields & d->layer[RTX_MAT_LAYER_GLOBAL].fields;
+
+		if ( pinned )
+		{
+			s_matPin.pinned++;
+			s_matPin.fields |= pinned;
+			Q_strncpyz( s_matPin.name, d->name, sizeof( s_matPin.name ) );
+			LE_MatFieldValue( &d->layer[RTX_MAT_LAYER_GLOBAL], pinned & -pinned, s_matPin.value, sizeof( s_matPin.value ) );
+		}
+		return;
+	}
+	const int	hidden = LE_MatChangedFields( before, now ) & now->fields & d->layer[RTX_MAT_LAYER_MAP].fields;
+
+	if ( hidden )
+	{
+		s_matPin.hidden++;
+		s_matPin.fields |= hidden;
+		Q_strncpyz( s_matPin.name, d->name, sizeof( s_matPin.name ) );
+	}
+}
+
+// Prints what LE_MatPinNote saw since LE_MatPinBegin. Call it after the summary message of the action.
+static void LE_MatPinReport( void )
+{
+	char	fields[96];
+
+	LE_MatFieldsText( s_matPin.fields, fields, sizeof( fields ) );
+	if ( s_matPin.pinned == 1 )
+	{
+		LE_Msg( "light edit: %s now set in the map layer of %s (global %s hidden on this map)", fields, LE_MatShort( s_matPin.name ),
+			s_matPin.value );
+	}
+	else if ( s_matPin.pinned > 1 )
+	{
+		LE_Msg( "light edit: %s now set in the map layer of %d materials (their global values are hidden on this map)", fields,
+			s_matPin.pinned );
+	}
+	else if ( s_matPin.hidden )
+	{
+		LE_Msg( "light edit: %s set in the global layer, but the map layer hides it on this map (%d material%s)", fields,
+			s_matPin.hidden, s_matPin.hidden == 1 ? "" : "s" );
+	}
+}
+
 /*
 =================
 Writes with undo entries (the caller opens the undo group)
@@ -338,6 +497,8 @@ static qboolean LE_MatWrite( const char *name, int layer, rtxMaterialOverride_t 
 	if ( s_api->GetMaterial( -1, name, &d ) && memcmp( &before, &d.layer[layer], sizeof( before ) ) )
 	{
 		LE_UndoPushMaterial( name, layer, &before, &d.layer[layer], label );
+		LE_MatPinNote( &d, layer, &before );
+		s_matHlQuietUntil = cg.time + LEDIT_MAT_HL_QUIET;
 	}
 	return qtrue;
 }
@@ -362,6 +523,7 @@ static qboolean LE_MatWriteEmissive( int index, float scale, const char *label )
 		return qfalse;
 	}
 	LE_UndoPushScale( index, before, scale, label );
+	s_matHlQuietUntil = cg.time + LEDIT_MAT_HL_QUIET;
 	return qtrue;
 }
 
@@ -558,25 +720,6 @@ static void LE_MatResetList( const std::vector<ledMatRef_t> &targets )
 Pipette: copy and paste of the overrides (the clipboard and the filters are in cg_lightedit_pipette.cpp)
 =================
 */
-// "kind roughness tint": the names of the set fields.
-static void LE_MatFieldsText( int fields, char *out, int size )
-{
-	static const struct { int bit; const char *name; } list[] = {
-		{ RTX_MAT_F_KIND, "kind" }, { RTX_MAT_F_ROUGHNESS, "roughness" }, { RTX_MAT_F_METALNESS, "metalness" },
-		{ RTX_MAT_F_SPECULAR, "specular" }, { RTX_MAT_F_BUMP, "bump" }, { RTX_MAT_F_ALBEDO, "albedo" },
-		{ RTX_MAT_F_EMISSION, "emission" }, { RTX_MAT_F_TINT, "tint" }
-	};
-
-	out[0] = 0;
-	for ( size_t i = 0; i < ARRAY_LEN( list ); i++ )
-	{
-		if ( fields & list[i].bit )
-		{
-			Q_strcat( out, size, out[0] ? va( " %s", list[i].name ) : list[i].name );
-		}
-	}
-}
-
 // The effective override of the material goes to the clipboard. A shader that casts light gives its factor as the emission.
 static qboolean LE_MatCopyFrom( const ledMatRef_t &t )
 {
@@ -677,6 +820,7 @@ static void LE_MatPaste( const std::vector<ledMatRef_t> &targets )
 		LE_Msg( "light edit: %s has nothing for the paste filter %s", LE_MatClipName(), LE_MatFilterName() );
 		return;
 	}
+	LE_MatPinBegin();
 	LE_UndoBegin( "paste material" );
 	for ( size_t i = 0; i < targets.size(); i++ )
 	{
@@ -688,6 +832,7 @@ static void LE_MatPaste( const std::vector<ledMatRef_t> &targets )
 	LE_UndoEnd();
 	LE_Msg( "light edit: pasted %s of %s on %d of %d material%s (%s layer)", LE_MatFilterName(), LE_MatClipName(), done,
 		(int)targets.size(), targets.size() == 1 ? "" : "s", s_matLayerNames[s_matLayer] );
+	LE_MatPinReport();
 }
 
 static void LE_MatToolPipette( qboolean priDown, qboolean secDown, int wheel )
@@ -724,7 +869,10 @@ Mode and highlight
 static void LE_MatHighlightUpdate( void )
 {
 	static const std::vector<ledMatRef_t>	none;
-	const std::vector<ledMatRef_t>			&want = s_matMode ? s_matSel : none;
+	// An edit hides the pulse for a short time: the surface shows its new look.
+	const qboolean							show = (qboolean)( s_matMode && s_matHlOn
+		&& ( cg.time >= s_matHlQuietUntil || s_matHlQuietUntil - cg.time > LEDIT_MAT_HL_QUIET ) );
+	const std::vector<ledMatRef_t>			&want = show ? s_matSel : none;
 	qboolean								same = (qboolean)( s_matHlValid && want.size() == s_matHlPushed.size() );
 
 	for ( size_t i = 0; same && i < want.size(); i++ )
@@ -751,6 +899,54 @@ void LE_MatHighlightDirty( void )
 	s_matHlValid = qfalse;
 }
 
+static void LE_MatHighlightSet( qboolean on )
+{
+	s_matHlOn = on;
+	s_matHlQuietUntil = 0;
+	LE_MatHighlightUpdate();
+	LE_Msg( "light edit: selection pulse %s (Ctrl+H)", on ? "on" : "off" );
+}
+
+void LE_MatHighlightToggle( void )
+{
+	LE_MatHighlightSet( (qboolean)!s_matHlOn );
+}
+
+static void LE_MatScopeSet( int layer )
+{
+	s_matLayer = layer;
+	if ( layer == RTX_MAT_LAYER_GLOBAL )
+	{
+		LE_Msg( "light edit: edits go to the GLOBAL layer: they apply to every map (Ctrl+G: map)" );
+	}
+	else
+	{
+		LE_Msg( "light edit: edits go to the map layer (Ctrl+G: global)" );
+	}
+}
+
+void LE_MatScopeToggle( void )
+{
+	LE_MatScopeSet( 1 - s_matLayer );
+}
+
+// The menu follows the primary material through ledit_mat_sel (name, empty for none) and ledit_mat_nsel (count).
+void LE_MatPublish( void )
+{
+	const char	*name = s_matSel.empty() ? "" : s_matSel.back().name;
+
+	if ( strcmp( name, s_matPubName ) )
+	{
+		Q_strncpyz( s_matPubName, name, sizeof( s_matPubName ) );
+		cgi_Cvar_Set( "ledit_mat_sel", name );
+	}
+	if ( (int)s_matSel.size() != s_matPubCount )
+	{
+		s_matPubCount = (int)s_matSel.size();
+		cgi_Cvar_Set( "ledit_mat_nsel", va( "%d", s_matPubCount ) );
+	}
+}
+
 void LE_MatSetMode( qboolean on )
 {
 	if ( on == s_matMode )
@@ -767,7 +963,8 @@ void LE_MatSetMode( qboolean on )
 		LE_EndGrab();
 		s_matMode = qtrue;
 		s_matHlValid = qfalse;
-		LE_Msg( "light edit: surface mode, writes to the %s layer (Ctrl+T: lights)", s_matLayerNames[s_matLayer] );
+		LE_Msg( "light edit: surface mode, writes to the %s layer (Ctrl+G: layer, Ctrl+H: pulse, Ctrl+T: lights)",
+			s_matLayerNames[s_matLayer] );
 		return;
 	}
 	s_matMode = qfalse;
@@ -838,16 +1035,107 @@ static void LE_MatToolSelect( qboolean priDown, qboolean secDown )
 	}
 }
 
-static void LE_MatToolProps( qboolean secDown, int wheel, qboolean fine )
+// Value of the active property of a material for a copy. Gives qfalse for "no value" (the targets lose the field).
+static qboolean LE_MatPropValue( const rtxMaterialDesc_t *d, int prop, float *val )
+{
+	const rtxMaterialOverride_t	*e = &d->effective;
+
+	switch ( prop )
+	{
+	case LEMP_KIND:
+		*val = (float)e->kind;
+		return (qboolean)( ( e->fields & RTX_MAT_F_KIND ) != 0 );
+	case LEMP_EMISSION:
+		if ( d->emissiveIndex >= 0 )
+		{
+			return s_api->GetEmissiveShader( d->emissiveIndex, NULL, 0, val, NULL );
+		}
+		break;
+	case LEMP_TINT_HUE:
+	case LEMP_TINT_SAT:
+	{
+		float	h, s, v;
+
+		if ( !( e->fields & RTX_MAT_F_TINT ) )
+		{
+			return qfalse;
+		}
+		LE_ColorToHSV( e->emissionTint, &h, &s, &v );
+		*val = prop == LEMP_TINT_HUE ? h : s;
+		return qtrue;
+	}
+	}
+	if ( !( e->fields & LE_MatPropField( prop ) ) )
+	{
+		return qfalse;
+	}
+	*val = *LE_MatPropPtr( (rtxMaterialOverride_t *)e, prop );
+	return qtrue;
+}
+
+// Tool 5 fire: the active property of the aimed material goes to every other selected material, one undo group.
+// A property without an override removes the field of the write layer on the targets.
+static void LE_MatCopyProp( void )
+{
+	rtxMaterialDesc_t	src;
+	const char			*prop = s_matPropNames[s_matProp];
+	float				val = 0.0f;
+	int					done = 0;
+
+	if ( !s_matAim.name[0] || !LE_MatGet( s_matAim, &src ) )
+	{
+		LE_Msg( "light edit: aim at the material to copy from" );
+		return;
+	}
+	if ( s_matProp == LEMP_KIND && src.baseKind == RTX_MATK_OTHER )
+	{
+		LE_Msg( "light edit: %s has no kind to copy", LE_MatShort( src.name ) );
+		return;
+	}
+	const qboolean	keep = (qboolean)!LE_MatPropValue( &src, s_matProp, &val );
+	char			label[48];
+
+	Com_sprintf( label, sizeof( label ), "copy %s", prop );
+	LE_MatPinBegin();
+	LE_UndoBegin( label );
+	s_matNoEmiRefused = qfalse;
+	for ( size_t i = 0; i < s_matSel.size(); i++ )
+	{
+		if ( Q_stricmp( s_matSel[i].name, s_matAim.name ) && LE_MatApply( s_matSel[i], s_matProp, &val, 1, keep, label ) )
+		{
+			done++;
+		}
+	}
+	LE_UndoEnd();
+	if ( !done )
+	{
+		if ( !s_matNoEmiRefused )
+		{
+			LE_Msg( "light edit: select the materials to change, then aim at the one to copy from" );
+		}
+		return;
+	}
+	if ( keep )
+	{
+		LE_Msg( "light edit: %s has the default %s: removed from the %s layer of %d material%s", LE_MatShort( src.name ), prop,
+			s_matLayerNames[s_matLayer], done, done == 1 ? "" : "s" );
+	}
+	else
+	{
+		LE_Msg( "light edit: %s of %s copied to %d material%s (%s layer)", prop, LE_MatShort( src.name ), done, done == 1 ? "" : "s",
+			s_matLayerNames[s_matLayer] );
+	}
+	LE_MatPinReport();
+}
+
+static void LE_MatToolProps( qboolean priDown, qboolean secDown, int wheel, qboolean fine )
 {
 	std::vector<ledMatRef_t>	targets;
 	int							done = 0;
 
-	if ( wheel && s_matProp == LEMP_SCOPE )
+	if ( priDown )
 	{
-		s_matLayer = wheel > 0 ? RTX_MAT_LAYER_GLOBAL : RTX_MAT_LAYER_MAP;
-		LE_Msg( "light edit: edits go to the %s layer", s_matLayerNames[s_matLayer] );
-		return;
+		LE_MatCopyProp();
 	}
 	if ( !wheel && !secDown )
 	{
@@ -859,10 +1147,7 @@ static void LE_MatToolProps( qboolean secDown, int wheel, qboolean fine )
 		LE_Msg( "light edit: aim at a surface or select some" );
 		return;
 	}
-	if ( s_matProp == LEMP_SCOPE )
-	{
-		return;
-	}
+	LE_MatPinBegin();
 	if ( wheel )
 	{
 		LE_UndoBeginMerge( s_matPropNames[s_matProp], LE_MatHash( 0x70 + s_matProp, targets ) );
@@ -887,6 +1172,7 @@ static void LE_MatToolProps( qboolean secDown, int wheel, qboolean fine )
 	{
 		LE_Msg( "light edit: %s does not apply to the targets", s_matPropNames[s_matProp] );
 	}
+	LE_MatPinReport();
 }
 
 void LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine )
@@ -902,7 +1188,7 @@ void LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine )
 		LE_MatToolSelect( priDown, secDown );
 		break;
 	case LEDIT_TOOL_PROPS:
-		LE_MatToolProps( secDown, wheel, fine );
+		LE_MatToolProps( priDown, secDown, wheel, fine );
 		break;
 	case LEDIT_TOOL_PIPETTE:
 		LE_MatToolPipette( priDown, secDown, wheel );
@@ -923,10 +1209,40 @@ void LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine )
 	LE_MatHighlightUpdate();
 }
 
+// Target of the next tool 5/6/8 action as text: "on <aimed> only (...)", "on the N selected", ...
+// Gives qtrue when the aimed material is not selected while others are.
+static qboolean LE_MatTargetText( char *out, int size )
+{
+	const int	len = s_matAim.name[0] ? (int)strlen( s_matAim.name ) : 0;
+	const char	*aim = len > 28 ? va( "~%s", s_matAim.name + len - 27 ) : s_matAim.name;
+
+	if ( s_matAim.name[0] && LE_MatSelFind( s_matAim.name ) < 0 )
+	{
+		if ( s_matSel.empty() )
+		{
+			Com_sprintf( out, size, "on %s", aim );
+			return qfalse;
+		}
+		Com_sprintf( out, size, "on %s only (aim at a selected one for all %d)", aim, (int)s_matSel.size() );
+		return qtrue;
+	}
+	if ( s_matSel.empty() )
+	{
+		Q_strncpyz( out, "on nothing (aim at a surface or select some)", size );
+	}
+	else
+	{
+		Com_sprintf( out, size, "on the %d selected", (int)s_matSel.size() );
+	}
+	return qfalse;
+}
+
 void LE_MatHelp( const char **name, const char **fire, const char **alt, char *wheelBuf, int wheelSize )
 {
-	static char	nameBuf[64], fireBuf[96], altBuf[96];
+	static char	nameBuf[64], fireBuf[160], altBuf[160];
+	char		target[96];
 
+	LE_MatTargetText( target, sizeof( target ) );
 	switch ( s_tool )
 	{
 	case LEDIT_TOOL_SELECT:
@@ -937,18 +1253,19 @@ void LE_MatHelp( const char **name, const char **fire, const char **alt, char *w
 		break;
 	case LEDIT_TOOL_PROPS:
 		Com_sprintf( nameBuf, sizeof( nameBuf ), "5 Properties [surface: %s]", s_matPropNames[s_matProp] );
-		Com_sprintf( altBuf, sizeof( altBuf ), "%s back to keep in the %s layer", s_matPropNames[s_matProp], s_matLayerNames[s_matLayer] );
+		Com_sprintf( fireBuf, sizeof( fireBuf ), "copy the %s of the aimed material to the selection", s_matPropNames[s_matProp] );
+		Com_sprintf( altBuf, sizeof( altBuf ), "%s back to default (%s layer) %s", s_matPropNames[s_matProp], s_matLayerNames[s_matLayer],
+			target );
 		*name = nameBuf;
-		*fire = "none";
+		*fire = fireBuf;
 		*alt = altBuf;
-		Com_sprintf( wheelBuf, wheelSize, "%s (walk = fine); [ ] picks the property; Enter types a value", s_matPropNames[s_matProp] );
+		Com_sprintf( wheelBuf, wheelSize, "%s %s (walk = fine); [ ] property; Enter value", s_matPropNames[s_matProp], target );
 		break;
 	case LEDIT_TOOL_PIPETTE:
 		Com_sprintf( nameBuf, sizeof( nameBuf ), "6 Pipette [surface: %s]", LE_MatFilterName() );
 		Com_sprintf( fireBuf, sizeof( fireBuf ), "copy the overrides of the aimed material%s%s",
 			LE_MatClipValid() ? ", now: " : "", LE_MatClipValid() ? LE_MatShort( LE_MatClipName() ) : "" );
-		Com_sprintf( altBuf, sizeof( altBuf ), "paste %s on the aimed material, or on the selection (%s layer)", LE_MatFilterName(),
-			s_matLayerNames[s_matLayer] );
+		Com_sprintf( altBuf, sizeof( altBuf ), "paste %s %s (%s layer)", LE_MatFilterName(), target, s_matLayerNames[s_matLayer] );
 		*name = nameBuf;
 		*fire = fireBuf;
 		*alt = altBuf;
@@ -956,7 +1273,7 @@ void LE_MatHelp( const char **name, const char **fire, const char **alt, char *w
 		break;
 	case LEDIT_TOOL_DELETE:
 		*name = "8 Reset [surface]";
-		Com_sprintf( fireBuf, sizeof( fireBuf ), "remove the %s override of the aimed material, or of the selection", s_matLayerNames[s_matLayer] );
+		Com_sprintf( fireBuf, sizeof( fireBuf ), "remove all overrides of the %s layer %s", s_matLayerNames[s_matLayer], target );
 		*fire = fireBuf;
 		*alt = "none";
 		Q_strncpyz( wheelBuf, "none", wheelSize );
@@ -984,9 +1301,6 @@ static void LE_MatValueText( const rtxMaterialDesc_t *d, int prop, char *out, in
 	{
 	case LEMP_KIND:
 		val = (float)LE_MatStartKind( d );
-		break;
-	case LEMP_SCOPE:
-		val = (float)s_matLayer;
 		break;
 	case LEMP_EMISSION:
 		if ( d->emissiveIndex >= 0 )
@@ -1031,8 +1345,7 @@ qboolean LE_MatEntryOpen( char *text, int size )
 
 const char *LE_MatEntryName( void )
 {
-	return s_matEntryProp == LEMP_KIND ? "kind 0 keep 1 regular 2 mirror 3 glass 4 water"
-		: s_matEntryProp == LEMP_SCOPE ? "scope 0 map 1 global" : s_matPropNames[s_matEntryProp];
+	return s_matEntryProp == LEMP_KIND ? "kind 0 default 1 regular 2 mirror 3 glass 4 water" : s_matPropNames[s_matEntryProp];
 }
 
 void LE_MatEntryApply( const float *val, int count )
@@ -1049,13 +1362,8 @@ void LE_MatEntryApply( const float *val, int count )
 			return;
 		}
 	}
-	if ( s_matEntryProp == LEMP_SCOPE )
-	{
-		s_matLayer = val[0] >= 0.5f ? RTX_MAT_LAYER_GLOBAL : RTX_MAT_LAYER_MAP;
-		LE_Msg( "light edit: edits go to the %s layer", s_matLayerNames[s_matLayer] );
-		return;
-	}
 	Q_strncpyz( labelBuf, label, sizeof( labelBuf ) );
+	LE_MatPinBegin();
 	LE_UndoBegin( labelBuf );
 	s_matNoEmiRefused = qfalse;
 	for ( size_t i = 0; i < s_matEntryTargets.size(); i++ )
@@ -1074,6 +1382,7 @@ void LE_MatEntryApply( const float *val, int count )
 	{
 		LE_Msg( "light edit: %s does not apply to the targets", s_matPropNames[s_matEntryProp] );
 	}
+	LE_MatPinReport();
 }
 
 /*
@@ -1081,11 +1390,33 @@ void LE_MatEntryApply( const float *val, int count )
 Panel
 =================
 */
-// "roughness: keep (1)" or "roughness: 0.25 map (was 1)".
-static void LE_MatPropText( const rtxMaterialDesc_t *d, int prop, char *out, int size )
+// Value of a property in one layer as text.
+static void LE_MatLayerText( const rtxMaterialOverride_t *o, int prop, char *out, int size )
+{
+	if ( prop == LEMP_TINT_HUE || prop == LEMP_TINT_SAT )
+	{
+		float	h, s, v;
+
+		LE_ColorToHSV( o->emissionTint, &h, &s, &v );
+		Com_sprintf( out, size, prop == LEMP_TINT_HUE ? "%.0f" : "%.2f", prop == LEMP_TINT_HUE ? h : s );
+		return;
+	}
+	if ( prop == LEMP_KIND )
+	{
+		Q_strncpyz( out, LE_MatKindName( o->kind ), size );
+		return;
+	}
+	Com_sprintf( out, size, "%.3g", *LE_MatPropPtr( (rtxMaterialOverride_t *)o, prop ) );
+}
+
+// "roughness: default (1)", "roughness: 0.25 [map] (default 1)" or "roughness: 0.6 [map] (global 0.2, default 1)".
+// Gives qtrue when the editor writes to the global layer and the map layer hides that value on this map.
+static qboolean LE_MatPropText( const rtxMaterialDesc_t *d, int prop, char *out, int size )
 {
 	const int	field = LE_MatPropField( prop );
-	const char	*from = ( d->layer[RTX_MAT_LAYER_MAP].fields & field ) ? "map" : "global";
+	const int	inMap = d->layer[RTX_MAT_LAYER_MAP].fields & field;
+	const int	inGlobal = d->layer[RTX_MAT_LAYER_GLOBAL].fields & field;
+	char		base[16], top[24], below[24];
 
 	switch ( prop )
 	{
@@ -1093,97 +1424,99 @@ static void LE_MatPropText( const rtxMaterialDesc_t *d, int prop, char *out, int
 		if ( d->baseKind == RTX_MATK_OTHER )
 		{
 			Com_sprintf( out, size, "kind: other (sky, ...), no override" );
+			return qfalse;
 		}
-		else if ( d->effective.fields & RTX_MAT_F_KIND )
-		{
-			Com_sprintf( out, size, "kind: %s %s (was %s)", LE_MatKindName( d->effective.kind ), from, LE_MatKindName( d->baseKind ) );
-		}
-		else
-		{
-			Com_sprintf( out, size, "kind: keep (%s)", LE_MatKindName( d->baseKind ) );
-		}
-		return;
-	case LEMP_SCOPE:
-		Com_sprintf( out, size, "scope: edits go to %s%s%s", s_matLayerNames[s_matLayer],
-			d->layerChanged[RTX_MAT_LAYER_MAP] ? "  M map unsaved" : "", d->layerChanged[RTX_MAT_LAYER_GLOBAL] ? "  M global unsaved" : "" );
-		return;
+		Q_strncpyz( base, LE_MatKindName( d->baseKind ), sizeof( base ) );
+		break;
 	case LEMP_EMISSION:
 		if ( d->emissiveIndex >= 0 )
 		{
 			float	scale = 1.0f;
 
 			s_api->GetEmissiveShader( d->emissiveIndex, NULL, 0, &scale, NULL );
-			Com_sprintf( out, size, "emission: x%g (light factor, emissive %d)", scale, d->emissiveIndex );
-			return;
+			Com_sprintf( out, size, "emission: x%g (light factor in the map .lgt, emissive %d)", scale, d->emissiveIndex );
+			return qfalse;
 		}
 		if ( !d->hasEmission )
 		{
-			Com_sprintf( out, size, ( d->effective.fields & RTX_MAT_F_EMISSION ) ? "emission: no emission (x%g %s does nothing)"
-				: "emission: no emission", d->effective.emission, from );
-			return;
+			Com_sprintf( out, size, ( d->effective.fields & RTX_MAT_F_EMISSION ) ? "emission: no emission (x%g [%s] does nothing)"
+				: "emission: no emission", d->effective.emission, inMap ? "map" : "global" );
+			return qfalse;
 		}
+		Com_sprintf( base, sizeof( base ), "%g", LE_MatBase( d, prop ) );
 		break;
 	case LEMP_TINT_HUE:
 	case LEMP_TINT_SAT:
 		if ( d->emissiveIndex < 0 && !d->hasEmission )
 		{
-			Com_sprintf( out, size, ( d->effective.fields & RTX_MAT_F_TINT ) ? "%s: no emission (%s tint does nothing)" : "%s: no emission",
-				s_matPropNames[prop], from );
-			return;
+			Com_sprintf( out, size, ( d->effective.fields & RTX_MAT_F_TINT ) ? "%s: no emission ([%s] tint does nothing)" : "%s: no emission",
+				s_matPropNames[prop], inMap ? "map" : "global" );
+			return qfalse;
 		}
-		if ( d->effective.fields & RTX_MAT_F_TINT )
-		{
-			float	h, s, v;
-
-			LE_ColorToHSV( d->effective.emissionTint, &h, &s, &v );
-			Com_sprintf( out, size, prop == LEMP_TINT_HUE ? "tint hue: %.0f %s" : "tint saturation: %.2f %s", prop == LEMP_TINT_HUE ? h : s, from );
-		}
-		else
-		{
-			Com_sprintf( out, size, "%s: keep (white)", s_matPropNames[prop] );
-		}
-		return;
+		Q_strncpyz( base, "white", sizeof( base ) );
+		break;
 	case LEMP_BUMP:
 		if ( !d->hasNormalMap )
 		{
 			Com_sprintf( out, size, "bump: no normal map" );
-			return;
+			return qfalse;
 		}
+		Com_sprintf( base, sizeof( base ), "%g", LE_MatBase( d, prop ) );
+		break;
+	case LEMP_ROUGHNESS:
+	case LEMP_METALNESS:
+		if ( d->hasPhysicalMap )
+		{
+			Q_strncpyz( base, "texture", sizeof( base ) );
+			break;
+		}
+		// fall through
+	default:
+		Com_sprintf( base, sizeof( base ), "%g", LE_MatBase( d, prop ) );
 		break;
 	}
-
-	char	base[16];
-
-	if ( ( prop == LEMP_ROUGHNESS || prop == LEMP_METALNESS ) && d->hasPhysicalMap )
+	if ( !inMap && !inGlobal )
 	{
-		Q_strncpyz( base, "texture", sizeof( base ) );
+		Com_sprintf( out, size, "%s: default (%s)", s_matPropNames[prop], base );
+		return qfalse;
+	}
+	LE_MatLayerText( &d->layer[inMap ? RTX_MAT_LAYER_MAP : RTX_MAT_LAYER_GLOBAL], prop, top, sizeof( top ) );
+	if ( inMap && inGlobal )
+	{
+		LE_MatLayerText( &d->layer[RTX_MAT_LAYER_GLOBAL], prop, below, sizeof( below ) );
+		Com_sprintf( out, size, "%s: %s [map] (global %s, default %s)", s_matPropNames[prop], top, below, base );
 	}
 	else
 	{
-		Com_sprintf( base, sizeof( base ), "%g", LE_MatBase( d, prop ) );
+		Com_sprintf( out, size, "%s: %s [%s] (default %s)", s_matPropNames[prop], top, inMap ? "map" : "global", base );
 	}
-	if ( d->effective.fields & field )
+	if ( inMap && s_matLayer == RTX_MAT_LAYER_GLOBAL )
 	{
-		Com_sprintf( out, size, "%s: %.3g %s (was %s)", s_matPropNames[prop], *LE_MatPropPtr( (rtxMaterialOverride_t *)&d->effective, prop ),
-			from, base );
+		Q_strcat( out, size, " - hidden by map" );
+		return qtrue;
 	}
-	else
-	{
-		Com_sprintf( out, size, "%s: keep (%s)", s_matPropNames[prop], base );
-	}
+	return qfalse;
 }
 
 void LE_MatDrawPanel( int y )
 {
-	char				lines[LEDIT_MAT_PANEL_LINES][96];
+	char				lines[LEDIT_MAT_PANEL_LINES][112];
 	const float			*cols[LEDIT_MAT_PANEL_LINES];
 	int					n = 0, maxw = 0;
 	const int			h = LE_TextH();
 	rtxMaterialDesc_t	d;
 	const ledMatRef_t	*shown = !s_matSel.empty() ? &s_matSel.back() : ( s_matAim.name[0] ? &s_matAim : NULL );
+	const int			unsaved[RTX_MAT_NUM_LAYERS] = { LE_MatUnsaved( RTX_MAT_LAYER_MAP ), LE_MatUnsaved( RTX_MAT_LAYER_GLOBAL ) };
 
 	Com_sprintf( lines[n], sizeof( lines[0] ), "aim: %s", s_matAim.name[0] ? LE_MatShort( s_matAim.name ) : "-" );
 	cols[n++] = colMatGrey;
+	if ( s_tool == LEDIT_TOOL_PROPS || s_tool == LEDIT_TOOL_PIPETTE || s_tool == LEDIT_TOOL_DELETE )
+	{
+		char	target[96];
+
+		cols[n] = LE_MatTargetText( target, sizeof( target ) ) ? colMatActive : colMatText;
+		Com_sprintf( lines[n++], sizeof( lines[0] ), "next edit: %s", target );
+	}
 	if ( s_tool == LEDIT_TOOL_PIPETTE )
 	{
 		Com_sprintf( lines[n], sizeof( lines[0] ), "clipboard: %s, paste %s", LE_MatClipValid() ? LE_MatShort( LE_MatClipName() ) : "empty",
@@ -1199,7 +1532,7 @@ void LE_MatDrawPanel( int y )
 	{
 		if ( s_matSel.size() > 1 )
 		{
-			Com_sprintf( lines[n], sizeof( lines[0] ), "%d materials (primary last)", (int)s_matSel.size() );
+			Com_sprintf( lines[n], sizeof( lines[0] ), "%d materials selected (values of the last one)", (int)s_matSel.size() );
 			cols[n++] = colMatText;
 		}
 		Com_sprintf( lines[n], sizeof( lines[0] ), "%s%s", s_matSel.empty() ? "aimed: " : "", LE_MatShort( d.name ) );
@@ -1207,12 +1540,17 @@ void LE_MatDrawPanel( int y )
 		Com_sprintf( lines[n], sizeof( lines[0] ), "normal map %s, physical map %s%s", d.hasNormalMap ? "yes" : "no",
 			d.hasPhysicalMap ? "yes" : "no", d.shader < 0 ? ", no drawn surface" : ( d.active ? "" : ", not built" ) );
 		cols[n++] = colMatGrey;
-		for ( int p = 0; p < LEMP_NUM && n < LEDIT_MAT_PANEL_LINES; p++ )
+		for ( int p = 0; p < LEMP_NUM && n < LEDIT_MAT_PANEL_LINES - 1; p++ )
 		{
-			LE_MatPropText( &d, p, lines[n], sizeof( lines[0] ) );
+			const qboolean	hidden = LE_MatPropText( &d, p, lines[n], sizeof( lines[0] ) );
+
 			if ( s_tool == LEDIT_TOOL_PROPS && p == s_matProp )
 			{
 				cols[n] = colMatActive;
+			}
+			else if ( hidden )
+			{
+				cols[n] = colMatGrey;
 			}
 			else
 			{
@@ -1221,6 +1559,10 @@ void LE_MatDrawPanel( int y )
 			n++;
 		}
 	}
+	Com_sprintf( lines[n], sizeof( lines[0] ), "edits go to: %s%s   unsaved: map %d, global %d",
+		s_matLayer == RTX_MAT_LAYER_GLOBAL ? "GLOBAL (every map)" : "map", s_matHlOn ? "" : ", pulse off",
+		unsaved[RTX_MAT_LAYER_MAP], unsaved[RTX_MAT_LAYER_GLOBAL] );
+	cols[n++] = s_matLayer == RTX_MAT_LAYER_GLOBAL ? colMatSet : colMatGrey;
 	for ( int i = 0; i < n; i++ )
 	{
 		maxw = Q_max( maxw, LE_TextW( lines[i] ) );
@@ -1424,18 +1766,16 @@ void LE_CmdMatSet( void )
 	}
 	if ( ( prop < 0 && !tint ) || !a2[0] || ( tint && !keep && argc < 5 ) )
 	{
-		LE_Msg( "usage: ledit_mat_set <kind keep|regular|mirror|glass|water | roughness v | metalness v | specular v | bump v | albedo v | emission v | tint r g b> (value keep: no override)" );
+		LE_Msg( "usage: ledit_mat_set <kind default|regular|mirror|glass|water | roughness v | metalness v | specular v | bump v | albedo v | emission v | tint r g b> (value keep: no override)" );
 		return;
 	}
 	if ( prop == LEMP_KIND && !keep )
 	{
-		int	k;
+		const int	k = LE_MatParseKind( a2 );
 
-		for ( k = 0; k < RTX_MATK_COUNT && Q_stricmp( a2, s_matKindNames[k] ); k++ )
-			;
-		if ( k == RTX_MATK_COUNT )
+		if ( k < 0 )
 		{
-			LE_Msg( "light edit: unknown kind %s (keep regular mirror glass water)", a2 );
+			LE_Msg( "light edit: unknown kind %s (default regular mirror glass water)", a2 );
 			return;
 		}
 		val[0] = (float)k;
@@ -1457,6 +1797,7 @@ void LE_CmdMatSet( void )
 	char		labelBuf[48];
 
 	Q_strncpyz( labelBuf, label, sizeof( labelBuf ) );
+	LE_MatPinBegin();
 	LE_UndoBegin( labelBuf );
 	s_matNoEmiRefused = qfalse;
 	for ( size_t i = 0; i < s_matSel.size(); i++ )
@@ -1514,6 +1855,7 @@ void LE_CmdMatSet( void )
 	{
 		LE_Msg( "light edit: %d material%s: %s set in the %s layer", done, done == 1 ? "" : "s", what, s_matLayerNames[s_matLayer] );
 	}
+	LE_MatPinReport();
 }
 
 // ledit_mat_reset <name|aim|all>: removes overrides of the layer that the editor writes to.
@@ -1553,9 +1895,41 @@ void LE_CmdMatReset( void )
 	LE_MatResetList( targets );
 }
 
-// ledit_mat_scope <map|global>: the editor writes to that layer; the selected materials move their entry of the
-// other layer into it (its fields win), one undo group.
+// ledit_mat_scope <map|global>: the layer that the editor writes to. Moves nothing (ledit_mat_move does).
 void LE_CmdMatScope( void )
+{
+	const int	layer = LE_MatParseLayer( CG_Argv( 1 ) );
+	int			other = 0;
+
+	if ( !LE_MatCmdReady() )
+	{
+		return;
+	}
+	if ( layer < 0 )
+	{
+		LE_Msg( "usage: ledit_mat_scope <map | global> (ledit_mat_move moves the entries of the selection)" );
+		return;
+	}
+	for ( size_t i = 0; i < s_matSel.size(); i++ )
+	{
+		rtxMaterialDesc_t	d;
+
+		if ( LE_MatGet( s_matSel[i], &d ) && d.layer[1 - layer].fields )
+		{
+			other++;
+		}
+	}
+	LE_MatScopeSet( layer );
+	if ( other )
+	{
+		CG_Printf( "light edit: %d selected material%s also %s an entry in the %s layer; ledit_mat_move %s moves it\n", other,
+			other == 1 ? "" : "s", other == 1 ? "has" : "have", s_matLayerNames[1 - layer], s_matLayerNames[layer] );
+	}
+}
+
+// ledit_mat_move <map|global>: the selected materials move their entry of the other layer into this one (its
+// fields win), one undo group. The write layer does not change.
+void LE_CmdMatMove( void )
 {
 	const int	layer = LE_MatParseLayer( CG_Argv( 1 ) );
 	int			moved = 0;
@@ -1566,13 +1940,17 @@ void LE_CmdMatScope( void )
 	}
 	if ( layer < 0 )
 	{
-		LE_Msg( "usage: ledit_mat_scope <map | global>" );
+		LE_Msg( "usage: ledit_mat_move <map | global>" );
+		return;
+	}
+	if ( s_matSel.empty() )
+	{
+		LE_Msg( "light edit: no material selected (tool 1 in surface mode, or ledit_mat_select)" );
 		return;
 	}
 	const int	other = 1 - layer;
 
-	s_matLayer = layer;
-	LE_UndoBegin( "material scope" );
+	LE_UndoBegin( "move material" );
 	for ( size_t i = 0; i < s_matSel.size(); i++ )
 	{
 		rtxMaterialDesc_t		d;
@@ -1595,14 +1973,25 @@ void LE_CmdMatScope( void )
 		if ( src.fields & RTX_MAT_F_EMISSION )	dst.emission = src.emission;
 		if ( src.fields & RTX_MAT_F_TINT )		VectorCopy( src.emissionTint, dst.emissionTint );
 		memset( &none, 0, sizeof( none ) );
-		if ( LE_MatWrite( s_matSel[i].name, layer, dst, "material scope" ) && LE_MatWrite( s_matSel[i].name, other, none, "material scope" ) )
+		if ( LE_MatWrite( s_matSel[i].name, layer, dst, "move material" ) && LE_MatWrite( s_matSel[i].name, other, none, "move material" ) )
 		{
 			moved++;
 		}
 	}
 	LE_UndoEnd();
-	LE_Msg( "light edit: edits go to the %s layer; %d material%s moved from the %s layer", s_matLayerNames[layer], moved,
-		moved == 1 ? "" : "s", s_matLayerNames[other] );
+	LE_Msg( "light edit: %d material%s moved from the %s layer to the %s layer%s; edits still go to %s", moved, moved == 1 ? "" : "s",
+		s_matLayerNames[other], s_matLayerNames[layer], layer == RTX_MAT_LAYER_GLOBAL ? " (every map)" : "", s_matLayerNames[s_matLayer] );
+}
+
+// ledit_mat_highlight [0|1]: the pulse on the selected materials. No argument toggles it.
+void LE_CmdMatHighlight( void )
+{
+	if ( !CG_LightEdit_Active() )
+	{
+		LE_Msg( "light edit: not active" );
+		return;
+	}
+	LE_MatHighlightSet( cgi_Argc() > 1 ? (qboolean)( atoi( CG_Argv( 1 ) ) != 0 ) : (qboolean)!s_matHlOn );
 }
 
 // ledit_mat_copy <name|aim>: the effective override of the material goes to the clipboard of tool 6.

@@ -43,6 +43,7 @@ qboolean	RTX_MaterialEdit_GetByIndex( int layer, int i, char *name, int nameSize
 int			RTX_MaterialEdit_Generation( void );
 qboolean	RTX_MaterialEdit_LayerChanged( int layer );	// the entries differ from the last load or save
 void		RTX_MaterialEdit_ClearChanged( int layer );	// after a load or a save of the layer: keeps the entries as saved
+int			RTX_MaterialEdit_CountUnsaved( int layer );	// materials whose entry differs from the last load or save
 const char	*RTX_MaterialEdit_LastError( void );
 
 // True when the shader casts light through the emissive list (its emission is the emissive factor).

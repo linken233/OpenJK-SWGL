@@ -1881,6 +1881,11 @@ static qboolean LE_GetMaterialOverride( int layer, int i, char *name, int nameSi
 	return LE_NotReady() ? qfalse : RTX_MaterialEdit_GetByIndex( layer, i, name, nameSize, out );
 }
 
+static int LE_CountUnsavedMaterials( int layer )
+{
+	return RTX_LightEdit_IsReady() ? RTX_MaterialEdit_CountUnsaved( layer ) : 0;
+}
+
 /*
 =================
 The table that the game gets
@@ -1925,6 +1930,7 @@ static qboolean	LS_PickMaterial( int *shader, char *name, int nameSize ) { R_Syn
 static void		LS_SetMaterialHighlight( const char * const *names, int count ) { R_SyncRenderThread(); LE_SetMaterialHighlight( names, count ); }
 static int		LS_CountMaterialOverrides( int layer )			{ R_SyncRenderThread(); return LE_CountMaterialOverrides( layer ); }
 static qboolean	LS_GetMaterialOverride( int layer, int i, char *name, int nameSize, rtxMaterialOverride_t *out ) { R_SyncRenderThread(); return LE_GetMaterialOverride( layer, i, name, nameSize, out ); }
+static int		LS_CountUnsavedMaterials( int layer )			{ R_SyncRenderThread(); return LE_CountUnsavedMaterials( layer ); }
 
 static rtxLightEditAPI_t g_apiSync = {
 	RTX_LIGHTEDIT_API_VERSION,
@@ -1968,7 +1974,8 @@ static rtxLightEditAPI_t g_apiSync = {
 	LS_PickMaterial,
 	LS_SetMaterialHighlight,
 	LS_CountMaterialOverrides,
-	LS_GetMaterialOverride
+	LS_GetMaterialOverride,
+	LS_CountUnsavedMaterials
 };
 
 void *RTX_LightEdit_GetExtension( const char *name )

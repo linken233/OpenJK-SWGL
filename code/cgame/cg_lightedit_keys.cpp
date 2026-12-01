@@ -310,6 +310,27 @@ static qboolean LE_ShortcutKey( int key, int mods )
 				LE_MatSetMode( (qboolean)!LE_MatMode() );
 			}
 			return qtrue;
+		case A_CAP_G:
+		case A_LOW_G:
+		case A_CAP_H:
+		case A_LOW_H:
+			// Surface mode only: in light mode the keys follow the binds.
+			if ( !LE_MatMode() )
+			{
+				return qfalse;
+			}
+			if ( !repeat )
+			{
+				if ( key == A_CAP_G || key == A_LOW_G )
+				{
+					LE_MatScopeToggle();
+				}
+				else
+				{
+					LE_MatHighlightToggle();
+				}
+			}
+			return qtrue;
 		}
 		return qfalse;
 	}

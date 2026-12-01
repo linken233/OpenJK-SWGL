@@ -866,6 +866,7 @@ static void LE_PublishSelection( void )
 			cgi_Cvar_Set( names[i], va( "%d", want[i] ) );
 		}
 	}
+	LE_MatPublish();
 }
 
 /*
@@ -1146,11 +1147,13 @@ static void LE_Cmd_LightEdit( void )
 		else
 		{
 			rtxLightStats_t	st;
+			const int		mats = LE_MatUnsaved( RTX_MAT_LAYER_MAP ) + LE_MatUnsaved( RTX_MAT_LAYER_GLOBAL );
 
 			s_api->GetStats( &st );
-			if ( st.unsavedChanges > 0 )
+			if ( st.unsavedChanges > 0 || mats > 0 )
 			{
-				LE_Msg( "light edit: %d unsaved changes kept in memory until the next map load (ledit_save to write them, lightedit 0 discard to drop them)", st.unsavedChanges );
+				LE_Msg( "light edit: %d unsaved changes and %d unsaved materials kept in memory until the next map load (ledit_save to write them, lightedit 0 discard to drop them)",
+					st.unsavedChanges, mats );
 			}
 		}
 	}
@@ -1695,6 +1698,8 @@ qboolean CG_LightEdit_ConsoleCommand( const char *cmd )
 		{ "ledit_mat_set",	LE_CmdMatSet },
 		{ "ledit_mat_reset",	LE_CmdMatReset },
 		{ "ledit_mat_scope",	LE_CmdMatScope },
+		{ "ledit_mat_move",	LE_CmdMatMove },
+		{ "ledit_mat_highlight",	LE_CmdMatHighlight },
 		{ "ledit_mat_copy",	LE_CmdMatCopy },
 		{ "ledit_mat_paste",	LE_CmdMatPaste },
 	};
@@ -1760,7 +1765,7 @@ void CG_LightEdit_InitConsoleCommands( void )
 		"ledit_sky", "ledit_sun", "ledit_sun_here", "ledit_sun_color", "ledit_sun_brightness",
 		"ledit_sun_angle", "ledit_sky_reset", "ledit_sky_diffuse", "ledit_ambient", "ledit_ambient_reset",
 		"ledit_surface", "ledit_mat_list", "ledit_mat_select", "ledit_mat_set", "ledit_mat_reset", "ledit_mat_scope",
-		"ledit_mat_copy", "ledit_mat_paste"
+		"ledit_mat_copy", "ledit_mat_paste", "ledit_mat_move", "ledit_mat_highlight"
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( names ); i++ )
@@ -2201,17 +2206,33 @@ static int LE_EntryHeight( void )
 	return LE_KeysEntryLine( line, sizeof( line ) ) ? 2 * LE_TextH() + 10 : 0;
 }
 
+// True while the ui menu of the light editor is open (ui_lightedit.cpp sets ui_ledit_open).
+static qboolean LE_MenuOpen( void )
+{
+	char	open[8];
+
+	gi.Cvar_VariableStringBuffer( "ui_ledit_open", open, sizeof( open ) );
+	return (qboolean)( atoi( open ) == 1 );
+}
+
 static void LE_DrawHelp( void )
 {
 	const char	*name, *fire, *alt, *wheel;
-	char		wheelBuf[96];
+	char		wheelBuf[160];
 	int			y = 24;		// below the renderer name that rd-vulkan draws at the top left
 	const int	h = LE_TextH();
 
+	// The menu covers the left half of the help lines: no help while it is open.
+	if ( LE_MenuOpen() )
+	{
+		s_panelTop = y + 5 * h + 2 + 4;
+		return;
+	}
 	if ( LE_MatMode() )
 	{
 		LE_MatHelp( &name, &fire, &alt, wheelBuf, sizeof( wheelBuf ) );
-		LE_Text( 6, y, va( "SURFACE EDIT  tool %s   (keys 1 5 6 8, Ctrl+T: lights)", name ), colWhite );
+		LE_Text( 6, y, va( "SURFACE EDIT [%s]  tool %s   (keys 1 5 6 8, Ctrl+G layer, Ctrl+H pulse, Ctrl+T: lights)",
+			LE_MatScopeName(), name ), LE_MatScope() == RTX_MAT_LAYER_GLOBAL ? colOrange : colWhite );
 		y += h + 2;
 		LE_Text( 6, y, va( "Fire: %s", fire ), colGrey );
 		y += h;
@@ -2219,7 +2240,7 @@ static void LE_DrawHelp( void )
 		y += h;
 		LE_Text( 6, y, va( "Wheel: %s", wheelBuf ), colGrey );
 		y += h;
-		LE_Text( 6, y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del reset  Enter value", colGrey );
+		LE_Text( 6, y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del remove all overrides  Enter value", colGrey );
 		y += h;
 		s_panelTop = y + 4;
 		return;
@@ -2491,10 +2512,9 @@ static int LE_PanelActiveField( void )
 // True while the ui menu shows its Materials page: the page covers the panel (ui_lightedit.cpp sets the cvars).
 static qboolean LE_MatMenuOpen( void )
 {
-	char	open[8], page[16];
+	char	page[16];
 
-	gi.Cvar_VariableStringBuffer( "ui_ledit_open", open, sizeof( open ) );
-	if ( atoi( open ) != 1 )
+	if ( !LE_MenuOpen() )
 	{
 		return qfalse;
 	}
@@ -2652,6 +2672,25 @@ static void LE_DrawEntry( void )
 	LE_Text( x, y + h, hint, colGrey );
 }
 
+// Bottom line of surface mode: the write layer first, then the unsaved marks; no light counters.
+static void LE_DrawBottomSurface( int y )
+{
+	const qboolean	global = (qboolean)( LE_MatScope() == RTX_MAT_LAYER_GLOBAL );
+	const int		unsavedMap = LE_MatUnsaved( RTX_MAT_LAYER_MAP );
+	const int		unsavedGlobal = LE_MatUnsaved( RTX_MAT_LAYER_GLOBAL );
+	const char		*head = "SURFACES -> ";
+	const char		*layer = global ? "GLOBAL" : "MAP";
+	int				x = 6;
+
+	LE_Text( x, y, head, colWhite );
+	x += LE_TextW( head );
+	LE_Text( x, y, layer, global ? colOrange : colWhite );
+	x += LE_TextW( layer );
+	LE_Text( x, y, va( "%s | map%s global%s | %s | undo %d redo %d%s", global ? " (every map)" : "", unsavedMap ? "*" : "",
+		unsavedGlobal ? "*" : "", s_stats.mapName, LE_UndoDepth(), LE_RedoDepth(),
+		s_stats.unsavedChanges > 0 || unsavedMap + unsavedGlobal > 0 ? " *" : "" ), colWhite );
+}
+
 static void LE_DrawBottom( void )
 {
 	const int	h = LE_TextH();
@@ -2674,10 +2713,15 @@ static void LE_DrawBottom( void )
 	{
 		LE_Text( 6, y - h - 2, s_msg, colWhite );
 	}
+	if ( LE_MatMode() )
+	{
+		LE_DrawBottomSurface( y );
+		return;
+	}
 	line = va( "%s | entity %d lgt %d added %d emissive %d modified %d disabled %d compacted %d | slots %d/%d | undo %d redo %d%s",
 		s_stats.mapName, s_stats.numEntity, s_stats.numLgt, s_stats.numAdded, s_stats.numEmissive, s_stats.numModified,
 		s_stats.numDisabled, s_stats.numCompacted, s_stats.slotsUsed, s_stats.maxLightPolys, LE_UndoDepth(), LE_RedoDepth(),
-		s_stats.unsavedChanges > 0 ? " *" : "" );
+		s_stats.unsavedChanges > 0 || LE_MatUnsaved( RTX_MAT_LAYER_MAP ) + LE_MatUnsaved( RTX_MAT_LAYER_GLOBAL ) > 0 ? " *" : "" );
 	Com_sprintf( full, sizeof( full ), "%s | grid %d snap %s", line, LE_GridSize(), LE_SnapOn() ? "on" : "off" );
 	if ( s_restoreMode )
 	{
@@ -2694,10 +2738,6 @@ static void LE_DrawBottom( void )
 	if ( LE_ShowMode() > 1 )
 	{
 		Q_strcat( full, sizeof( full ), va( " | show %d %s", LE_ShowMode(), LE_ShowModeName() ) );
-	}
-	if ( LE_MatMode() )
-	{
-		Q_strcat( full, sizeof( full ), va( " | SURFACES, edits go to %s", LE_MatScopeName() ) );
 	}
 	LE_Text( 6, y, full, colWhite );
 }

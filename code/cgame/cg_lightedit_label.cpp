@@ -270,6 +270,8 @@ static const char	*s_bindsText =
 	"bind KP_RIGHTARROW \"ledit_redo\"\n"
 	"// Surface mode: materials instead of lights (Ctrl+T works without a bind).\n"
 	"// bind <key> \"ledit_surface\"\n"
+	"// In surface mode Ctrl+G switches the edit layer (map / global), Ctrl+H the selection pulse.\n"
+	"// bind <key> \"ledit_mat_highlight\"\n"
 	"// Selection: delete, deselect, go to, numeric menu.\n"
 	"bind KP_DEL \"ledit_delete\"\n"
 	"bind KP_5 \"ledit_deselect\"\n"

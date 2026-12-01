@@ -301,7 +301,6 @@ typedef enum {
 	LEMP_EMISSION,
 	LEMP_TINT_HUE,
 	LEMP_TINT_SAT,
-	LEMP_SCOPE,
 	LEMP_NUM
 } ledMatProp_t;
 
@@ -312,10 +311,16 @@ void		LE_MatLeave( void );								// the editor leaves: mode off, highlight remo
 void		LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine );
 void		LE_MatPropCycle( int dir );							// invnext / invprev in surface mode
 void		LE_MatHelp( const char **name, const char **fire, const char **alt, char *wheelBuf, int wheelSize );
-void		LE_MatDrawPanel( int y );void		LE_MatDeselect( void );								// Ctrl+D in surface mode
+void		LE_MatDrawPanel( int y );
+void		LE_MatDeselect( void );								// Ctrl+D in surface mode
 void		LE_MatResetTargets( void );							// Del in surface mode: removes the overrides of the write layer
 void		LE_MatHighlightDirty( void );						// the renderer dropped the highlight (reload)
 const char	*LE_MatScopeName( void );							// layer that the editor writes to
+int			LE_MatScope( void );								// RTX_MAT_LAYER_* that the editor writes to
+void		LE_MatScopeToggle( void );							// Ctrl+G in surface mode
+void		LE_MatHighlightToggle( void );						// Ctrl+H in surface mode
+int			LE_MatUnsaved( int layer );							// materials of the layer that differ from the file
+void		LE_MatPublish( void );								// ledit_mat_sel / ledit_mat_nsel for the menu
 qboolean	LE_MatEntryOpen( char *text, int size );			// numeric entry: prefill; qfalse when there is no target
 const char	*LE_MatEntryName( void );
 void		LE_MatEntryApply( const float *val, int count );
@@ -325,6 +330,8 @@ void		LE_CmdMatSelect( void );							// ledit_mat_select <name|aim|none> [add]
 void		LE_CmdMatSet( void );								// ledit_mat_set <prop> <value|keep>
 void		LE_CmdMatReset( void );								// ledit_mat_reset <name|aim|all>
 void		LE_CmdMatScope( void );								// ledit_mat_scope <map|global>
+void		LE_CmdMatMove( void );								// ledit_mat_move <map|global>
+void		LE_CmdMatHighlight( void );							// ledit_mat_highlight [0|1]
 void		LE_CmdMatCopy( void );								// ledit_mat_copy <name|aim>
 void		LE_CmdMatPaste( void );								// ledit_mat_paste [filter]
 
