@@ -841,6 +841,8 @@ static void CG_DrawLoadingScreenWithoutBriefing(qhandle_t	levelshot, const char*
 	qhandle_t	background;
 	int weapons = 0, forcepowers = 0;
 
+	cgi_Cvar_Set("ui_missionbriefing", "");
+
 	// Print background
 	if (cgi_UI_GetMenuItemInfo(
 		"loadScreen",
