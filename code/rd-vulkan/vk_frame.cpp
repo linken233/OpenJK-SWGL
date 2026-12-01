@@ -124,6 +124,22 @@ void vk_destroy_sync_primitives( void )
 #endif
 }
 
+// True when a caller can open vk.render_pass.main_resume: G-buffer prepass, RTX scene, cubemap capture.
+static qboolean vk_main_pass_resumable( void )
+{
+    if ( vk.gbufferActive )
+        return qtrue;
+#ifdef USE_RTX
+    if ( vk.rtxActive )
+        return qtrue;
+#endif
+#ifdef VK_CUBEMAP
+    if ( vk.cubemapActive )
+        return qtrue;
+#endif
+    return qfalse;
+}
+
 void vk_create_render_passes()
 {
     uint32_t i;
@@ -184,8 +200,8 @@ void vk_create_render_passes()
     attachments[1].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     //attachments[1].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     attachments[1].stencilLoadOp = glConfig.stencilBits ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    if ( vk.bloomActive || vk.dglowActive || vk.refractionActive || vk.gbufferActive ) {
-        // gbufferActive: needs to survive past this render pass instance's end so the
+    if ( vk.bloomActive || vk.dglowActive || vk.refractionActive || vk_main_pass_resumable() ) {
+        // resumable: needs to survive past this render pass instance's end so the
         // no-clear "resume" pass (vk.render_pass.main_resume) below can LOAD it back.
         attachments[1].storeOp = VK_ATTACHMENT_STORE_OP_STORE; // keep it for post-bloom/dynamic-glow pass
         //attachments[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -234,7 +250,7 @@ void vk_create_render_passes()
 #endif
 
 
-        if ( vk.bloomActive || vk.dglowActive || vk.refractionActive || vk.gbufferActive ) {
+        if ( vk.bloomActive || vk.dglowActive || vk.refractionActive || vk_main_pass_resumable() ) {
             attachments[2].storeOp = VK_ATTACHMENT_STORE_OP_STORE; // keep it for post-bloom/dynamic-glow pass
         }
         else {
@@ -309,14 +325,14 @@ void vk_create_render_passes()
     VK_CHECK(qvkCreateRenderPass(device, &desc, NULL, &vk.render_pass.main));
     VK_SET_OBJECT_NAME(vk.render_pass.main, "render pass - main", VK_DEBUG_REPORT_OBJECT_TYPE_RENDER_PASS_EXT);
 
-    // main pass resume (r_depthPrepass): same attachment format/sample-count shape as
+    // main pass resume (see vk_main_pass_resumable): same attachment format/sample-count shape as
     // vk.render_pass.main - hence compatible with the same vk.framebuffers.main[] per
     // the Vulkan render pass compatibility rules (load/store ops don't affect
     // compatibility) - but LOAD instead of CLEAR/DONT_CARE, so RB_DrawSurfs can end the
     // main pass instance for the gbuffer extraction detour and reopen it afterward
     // without discarding whatever was already drawn into it (portal/mirror sub-views
     // queued ahead of the primary view - see RB_BeginDrawingView's comment).
-    if ( vk.gbufferActive )
+    if ( vk_main_pass_resumable() )
     {
         // REVERTED: an earlier version of this block added a dedicated depth/stencil
         // subpass dependency here on the theory that main_resume's LOAD_OP_LOAD had a

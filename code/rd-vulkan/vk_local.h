@@ -1246,7 +1246,7 @@ typedef struct {
 	// render passes
 	struct {
 		VkRenderPass main;
-		VkRenderPass main_resume;	// r_depthPrepass: same attachment shape as main, LOAD instead of CLEAR - see vk_create_render_passes()
+		VkRenderPass main_resume;	// prepass, RTX, cubemaps: same attachment shape as main, LOAD instead of CLEAR - see vk_create_render_passes()
 		VkRenderPass gamma;
 		VkRenderPass screenmap;
 		VkRenderPass capture;
