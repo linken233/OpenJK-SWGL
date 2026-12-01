@@ -1,0 +1,5 @@
+32:2026-12-01 07:41:40 ^3...ignoring r_fbo 0: RTX requires \r_fbo 1
+36:2026-12-01 07:41:40 ^3...ignoring r_velocityBuffer: requires \r_depthPrepass 1 (and \r_fbo 1)
+199:2026-12-01 07:42:22 Wrote screenshots/fb2_00_rtx_fbo0.jpg
+200:2026-12-01 07:42:22 ^9Cvar ^7r_fbo = ^9"^70^9"^7, ^7default = ^9"^71^9"^7
+204:2026-12-01 07:42:23 vk_shutdown()

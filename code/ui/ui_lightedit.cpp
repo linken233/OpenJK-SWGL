@@ -46,6 +46,7 @@ static const char s_menuTextHead[] = R"MENU(
   visible 1
   focusColor 1 1 1 1
   onESC { play "sound/interface/esc.wav" ; uiScript "ledit_close" }
+  onClose { setcvar ui_ledit_open 0 }
 
   itemDef { name panel style WINDOW_STYLE_FILLED rect 318 0 322 480 backcolor 0 0 0 .72 bordercolor 1 .682 0 .6 border 1 bordersize 1 visible 1 decoration }
   itemDef { name title text "Light edit" rect 326 4 200 14 font 2 textscale .8 textaligny 0 forecolor 1 .682 0 1 visible 1 decoration }
@@ -298,6 +299,7 @@ static int				s_seenSel = -2;				// last values of ledit_sel and ledit_emi_sel t
 static int				s_seenEmi = -2;
 static rtxSkyDesc_t		s_seenSky;					// last sky that the fields were loaded from
 static qboolean			s_seenSkyValid;
+static qboolean			s_seenMatPage;				// the Materials page was shown at the last frame
 
 /*
 =================
@@ -373,6 +375,7 @@ static void LE_EnsureCvars( void )
 	ui.Cvar_Create( "ui_ledit_intensity", "0", 0 );
 	ui.Cvar_Create( "ui_ledit_radius", "0", 0 );
 	ui.Cvar_Create( "ui_ledit_page", "lights", 0 );
+	ui.Cvar_Create( "ui_ledit_open", "0", 0 );
 	ui.Cvar_Create( "ui_ledit_name", "", 0 );
 	ui.Cvar_Create( "ui_ledit_cone_ext", "35", 0 );
 	ui.Cvar_Create( "ui_ledit_cone_int", "25", 0 );
@@ -540,10 +543,12 @@ qboolean UI_LightEdit_ConsoleCommand( void )
 	s_matRowsValid = qfalse;
 	s_seenSel = s_seenEmi = -2;
 	s_seenSkyValid = qfalse;
+	s_seenMatPage = qfalse;
 	LE_ApiOrWarn();
 
 	Menus_CloseByName( "mainhud" );
 	Menus_ActivateByName( LE_MENU_NAME );
+	ui.Cvar_Set( "ui_ledit_open", "1" );
 	UI_Cursor_Show( qtrue );
 	ui.Key_SetCatcher( ui.Key_GetCatcher() | KEYCATCH_UI );
 	return qtrue;
@@ -1278,6 +1283,31 @@ static void LE_FollowGame( const rtxLightEditAPI_t *api )
 		}
 	}
 
+	// The Materials page fills the fields from its chosen row (else the first row) when it opens.
+	LE_CvarString( "ui_ledit_page", text, sizeof( text ) );
+
+	const qboolean matPage = (qboolean)!Q_stricmp( text, "materials" );
+
+	if ( matPage && !s_seenMatPage && LE_MatApi( api ) )
+	{
+		const std::vector<ledMatRow_t> &rows = LE_MatRows( api );
+		menuDef_t *menu = Menus_FindByName( LE_MENU_NAME );
+		itemDef_t *item = menu ? Menu_FindItemByName( menu, "l_mat" ) : NULL;
+		int row = item ? item->cursorPos : -1;
+
+		if ( row < 0 || row >= (int)rows.size() )
+		{
+			row = rows.empty() ? -1 : 0;
+			LE_ShowRow( "l_mat", row );
+		}
+		if ( row >= 0 )
+		{
+			ui.Cvar_Set( "ui_ledit_mat_name", rows[row].name );
+			LE_LoadMatFields( api, rows[row].name );
+		}
+	}
+	s_seenMatPage = matPage;
+
 	rtxSkyDesc_t sky;
 
 	memset( &sky, 0, sizeof( sky ) );
@@ -1674,6 +1704,7 @@ qboolean UI_LightEdit_RunScript( const char *name )
 		ui.Key_ClearStates();
 		Menus_CloseAll();
 		Menus_ActivateByName( "mainhud" );
+		ui.Cvar_Set( "ui_ledit_open", "0" );
 		return qtrue;
 	}
 

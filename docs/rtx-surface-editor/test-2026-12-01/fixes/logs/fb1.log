@@ -1,0 +1,42 @@
+2026-12-01 07:41:18 light edit ON
+2026-12-01 07:41:18 light edit: surface mode, writes to the map layer (Ctrl+T: lights)
+2026-12-01 07:41:18 aim: shader 526 textures/bespin/u_metalgreen
+2026-12-01 07:41:18 no override
+2026-12-01 07:41:18 light edit: 1 material selected
+2026-12-01 07:41:18 FIXTEST bug2 emission on a shader with no emission
+2026-12-01 07:41:18 light edit: textures/bespin/u_metalgreen has no emission; emission and tint do nothing
+2026-12-01 07:41:18 light edit: textures/bespin/u_metalgreen has no emission; emission and tint do nothing
+2026-12-01 07:41:18 material edit: textures/bespin/u_metalgreen has no emission; emission and tint do nothing
+2026-12-01 07:41:18 Wrote screenshots/fb1_01_no_emission.jpg
+2026-12-01 07:41:18 FIXTEST bug3 emission on a light-casting shader
+2026-12-01 07:41:18 light edit: 1 material selected
+2026-12-01 07:41:18 light edit: 1 material casts light: emission goes to the emissive factor of the light file (.lgt)
+2026-12-01 07:41:18 light edit: 1 material casts light: emission goes to the emissive factor of the light file (.lgt)
+2026-12-01 07:41:18 FIXTEST control emission on an emitting shader that casts no light
+2026-12-01 07:41:18 light edit: 1 material selected
+2026-12-01 07:41:18 light edit: 1 material: emission set in the map layer
+2026-12-01 07:41:18 light edit: undo set emission (textures/bespin/u_light04)
+2026-12-01 07:41:18 FIXTEST bug8 select a shader with no drawn surface
+2026-12-01 07:41:18 light edit: textures/bespin/wall_middle selected; no drawn surface of this map uses it (overrides apply where a map draws it)
+2026-12-01 07:41:18 FIXTEST bug4 and bug6 undo back to the saved state
+2026-12-01 07:41:18 light edit: 1 material selected
+2026-12-01 07:41:18 light edit: 1 material: roughness set in the map layer
+2026-12-01 07:41:18 light edit: 1 material: albedo set in the map layer
+2026-12-01 07:41:18 map     textures/bespin/u_metalgreen: roughness 0.3 albedo 2
+2026-12-01 07:41:18         row  526: 00000488 000034cc 00000000 00004000
+2026-12-01 07:41:18 1 listed; overrides: 1 map, 0 global, map layer changed
+2026-12-01 07:41:18 light edit: undo set albedo (textures/bespin/u_metalgreen)
+2026-12-01 07:41:18 light edit: undo set roughness (textures/bespin/u_metalgreen)
+2026-12-01 07:41:18 0 listed; overrides: 0 map, 0 global
+2026-12-01 07:41:18 material file: no changes to save
+2026-12-01 07:41:18 light edit: wrote maps/duel1.lgt (0 lgt, 0 overrides, 0 added, 0 emissive, 0 emissive surfaces, sky global)
+2026-12-01 07:41:18 light edit: saved
+2026-12-01 07:41:19 FIXTEST bug7 menu
+2026-12-01 07:41:19 light edit: 1 material: roughness set in the map layer
+2026-12-01 07:41:19 light edit: material selection cleared
+2026-12-01 07:41:19 Wrote screenshots/fb1_02_menu.jpg
+2026-12-01 07:41:19 ----- CL_Shutdown -----
+2026-12-01 07:41:19 Closing SDL audio device...
+2026-12-01 07:41:19 SDL audio device shut down.
+2026-12-01 07:41:20 vk_shutdown()
+2026-12-01 07:41:20 -----------------------

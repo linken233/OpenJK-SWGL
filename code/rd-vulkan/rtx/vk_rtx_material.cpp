@@ -84,6 +84,75 @@ const rtx_material_t *vk_rtx_peek_material( uint32_t index )
 	return &rtx_materials[index];
 }
 
+// True when a stage of the material can give emission: compose_material_stages with the light at 0, where each
+// value is only "zero" or "maybe not zero". A forced rgbGen of a model instance is not known here.
+qboolean vk_rtx_material_emits( const rtx_material_t *mat )
+{
+	if ( !mat )
+		return qtrue;
+
+	if ( mat->emissive )
+		return qtrue;
+
+	qboolean	dst = qtrue;
+	qboolean	first = qtrue;
+	uint32_t	s;
+
+	for ( s = 0; s < MAX_RTX_STAGES; s++ )
+	{
+		const MaterialStage	*stage = &mat->stage[s];
+
+		if ( !( stage->blend & STAGE_BLEND_ACTIVE ) )
+			break;
+
+		const uint32_t	sf = stage->blend & 0x0fu;
+		const uint32_t	df = ( stage->blend >> 4 ) & 0x0fu;
+		const qboolean	noBlend = (qboolean)( sf == 0u && df == 0u );
+
+		// The light is 0: the lightmap stage gives black, and keeps the destination only through df.
+		if ( stage->blend & STAGE_BLEND_LIGHTMAP )
+		{
+			if ( first || noBlend || ( sf == 3u && df == 3u ) || df == 1u || df == 3u || df == 6u )
+				dst = qfalse;
+
+			first = qfalse;
+			continue;
+		}
+
+		// A bundle gives black when it is a lightmap or the light colours it (rgbGen vertex, lightingDiffuse).
+		const uint32_t	count = MIN( stage->tex_count, 2u ) + 1u;
+		const qboolean	modulate = (qboolean)( stage->tex_mode == 0u || stage->tex_mode > 6u );
+		qboolean		anyBlack = qfalse, allBlack = qtrue;
+
+		for ( uint32_t b = 0; b < count; b++ )
+		{
+			const uint32_t	gen = stage->bundle[b].rgbGen;
+			const qboolean	black = (qboolean)( ( stage->bundle[b].alphaGen & BUNDLE_SKIP )
+				|| gen == CGEN_EXACT_VERTEX || gen == CGEN_VERTEX || gen == CGEN_LIGHTING_DIFFUSE || gen == CGEN_LIGHTING_DIFFUSE_ENTITY );
+
+			anyBlack = (qboolean)( anyBlack || black );
+			allBlack = (qboolean)( allBlack && black );
+		}
+
+		const qboolean	src = modulate ? (qboolean)!anyBlack : (qboolean)!allBlack;
+
+		if ( first || noBlend )
+			dst = src;
+		else
+		{
+			// src * f(sf) + dst * f(df); f 1 is zero, src f 3 is dst, dst f 3 is src.
+			const qboolean	termSrc = (qboolean)( src && sf != 1u && !( sf == 3u && !dst ) );
+			const qboolean	termDst = (qboolean)( dst && df != 1u && !( df == 3u && !src ) );
+
+			dst = (qboolean)( termSrc || termDst );
+		}
+
+		first = qfalse;
+	}
+
+	return dst;
+}
+
 qboolean RB_IsTransparent( shader_t *shader ) 
 {
 	// skip certain objects that are transparent but should be handled like opaque objects

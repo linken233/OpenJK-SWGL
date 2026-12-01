@@ -570,6 +570,14 @@ static qboolean SaveLayer( int layer )
 	if ( !LayerPath( layer, "", path, sizeof( path ) ) )
 		return qfalse;
 
+	// An empty layer with no file gets no file.
+	if ( RTX_MaterialEdit_Count( layer ) == 0 && g_kept[layer].extra.empty() && g_kept[layer].unknown.empty()
+		&& ri.FS_ReadFile( path, NULL ) <= 0 )
+	{
+		RTX_MaterialEdit_ClearChanged( layer );
+		return qtrue;
+	}
+
 	if ( !BackupLayer( layer, path ) )
 	{
 		Fail( "cannot write the backup of %s, file not saved", path );

@@ -2488,9 +2488,27 @@ static int LE_PanelActiveField( void )
 	return -1;
 }
 
+// True while the ui menu shows its Materials page: the page covers the panel (ui_lightedit.cpp sets the cvars).
+static qboolean LE_MatMenuOpen( void )
+{
+	char	open[8], page[16];
+
+	gi.Cvar_VariableStringBuffer( "ui_ledit_open", open, sizeof( open ) );
+	if ( atoi( open ) != 1 )
+	{
+		return qfalse;
+	}
+	gi.Cvar_VariableStringBuffer( "ui_ledit_page", page, sizeof( page ) );
+	return (qboolean)!Q_stricmp( page, "materials" );
+}
+
 // Draws the selection panel on the right.
 static void LE_DrawPanel( void )
 {
+	if ( LE_MatMenuOpen() )
+	{
+		return;
+	}
 	if ( LE_MatMode() )
 	{
 		LE_MatDrawPanel( s_panelTop + LE_EntryHeight() );

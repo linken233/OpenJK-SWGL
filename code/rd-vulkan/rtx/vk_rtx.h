@@ -704,6 +704,7 @@ void			vk_rtx_clear_material_list( void ) ;
 void			vk_rtx_clear_material( uint32_t index );
 rtx_material_t	*vk_rtx_get_material( uint32_t index );
 const rtx_material_t *vk_rtx_peek_material( uint32_t index );	// NULL when not active; clears nothing
+qboolean		vk_rtx_material_emits( const rtx_material_t *mat );	// qfalse only when no stage can emit; qtrue for NULL
 uint32_t		vk_rtx_materials_changed( void );	// counts activations and clears of the material table
 
 uint32_t	vk_rtx_find_emissive_texture( const shader_t *shader, rtx_material_t *material );

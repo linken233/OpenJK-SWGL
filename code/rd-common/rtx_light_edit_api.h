@@ -19,7 +19,7 @@ by the Free Software Foundation.
 #pragma once
 
 #define RTX_LIGHTEDIT_API_NAME		"rtxLightEdit_v1"
-#define RTX_LIGHTEDIT_API_VERSION	8
+#define RTX_LIGHTEDIT_API_VERSION	9
 
 #define RTX_LIGHTEDIT_NAME_LEN		32
 
@@ -237,15 +237,17 @@ typedef struct {
 
 typedef struct {
 	char					name[RTX_MAT_NAME_LEN];
-	int						shader;			// shader index of the base values, -1 when no shader of the map has the name
+	int						shader;			// shader index of the base values, -1 when no drawn surface of the map uses the name
 	int						active;			// 1 when the tracer built the material of that shader
 	int						baseKind;		// RTX_MATK_REGULAR .. RTX_MATK_WATER, or RTX_MATK_OTHER
 	int						hasNormalMap;
 	int						hasPhysicalMap;	// 0: the tracer uses roughness 1 and metalness 0
 	int						emissiveIndex;	// index for GetEmissiveShader, -1 when the shader casts no light
-	int						layerChanged[RTX_MAT_NUM_LAYERS];	// 1 when the layer has unsaved edits (any material)
+	int						layerChanged[RTX_MAT_NUM_LAYERS];	// 1 when the layer differs from its last load or save (any material)
 	rtxMaterialOverride_t	layer[RTX_MAT_NUM_LAYERS];			// fields 0 when the layer has no entry
 	rtxMaterialOverride_t	effective;		// what the tracer applies; no emission when emissiveIndex >= 0
+	// Version 9.
+	int						hasEmission;	// 0: the stages of the shader emit nothing, emission and tint do nothing; 1 also when not known
 } rtxMaterialDesc_t;
 
 typedef struct rtxLightEditAPI_s {

@@ -33,7 +33,8 @@ struct matEntry_t {
 struct matLayer_t {
 	std::vector<matEntry_t>					entries;
 	std::unordered_map<std::string, int>	byKey;		// lower-case name -> index in entries
-	qboolean								changed;	// since the last reset of the layer
+	qboolean								changed;	// entries differ from the last load or save
+	std::unordered_map<std::string, rtxMaterialOverride_t>	saved;	// entries of the last load or save, by key
 };
 
 static matLayer_t	g_layers[RTX_MAT_NUM_LAYERS];
@@ -109,9 +110,30 @@ static qboolean ValidLayer( int layer )
 	return qfalse;
 }
 
+// True when the entries differ from the entries of the last load or save.
+static qboolean DiffersFromSaved( const matLayer_t &l )
+{
+	if ( l.entries.size() != l.saved.size() )
+		return qtrue;
+
+	std::string key;
+
+	for ( size_t i = 0; i < l.entries.size(); i++ )
+	{
+		MakeKey( l.entries[i].name.c_str(), key );
+
+		std::unordered_map<std::string, rtxMaterialOverride_t>::const_iterator it = l.saved.find( key );
+
+		if ( it == l.saved.end() || memcmp( &it->second, &l.entries[i].ov, sizeof( it->second ) ) )
+			return qtrue;
+	}
+
+	return qfalse;
+}
+
 static void Changed( int layer )
 {
-	g_layers[layer].changed = qtrue;
+	g_layers[layer].changed = DiffersFromSaved( g_layers[layer] );
 	g_generation++;
 	RTX_LightEdit_BumpGeneration();
 }
@@ -183,6 +205,7 @@ void RTX_MaterialEdit_ResetAll( void )
 	{
 		g_layers[l].entries.clear();
 		g_layers[l].byKey.clear();
+		g_layers[l].saved.clear();
 		g_layers[l].changed = qfalse;
 	}
 
@@ -355,8 +378,21 @@ qboolean RTX_MaterialEdit_LayerChanged( int layer )
 
 void RTX_MaterialEdit_ClearChanged( int layer )
 {
-	if ( layer >= 0 && layer < RTX_MAT_NUM_LAYERS )
-		g_layers[layer].changed = qfalse;
+	if ( layer < 0 || layer >= RTX_MAT_NUM_LAYERS )
+		return;
+
+	matLayer_t	&l = g_layers[layer];
+	std::string	key;
+
+	l.saved.clear();
+
+	for ( size_t i = 0; i < l.entries.size(); i++ )
+	{
+		if ( MakeKey( l.entries[i].name.c_str(), key ) )
+			l.saved[key] = l.entries[i].ov;
+	}
+
+	l.changed = qfalse;
 }
 
 qboolean RTX_MaterialEdit_IsEmissiveListed( const char *name )
@@ -495,6 +531,7 @@ qboolean RTX_MaterialEdit_Describe( int shaderHint, const char *name, rtxMateria
 	Com_Memset( out, 0, sizeof( *out ) );
 	out->shader = -1;
 	out->emissiveIndex = -1;
+	out->hasEmission = 1;
 
 	if ( !MakeKey( name, key ) )
 		return qfalse;
@@ -523,6 +560,7 @@ qboolean RTX_MaterialEdit_Describe( int shaderHint, const char *name, rtxMateria
 		out->baseKind = BaseKind( shader, mat );
 		out->hasNormalMap = mat && mat->normals ? 1 : 0;
 		out->hasPhysicalMap = mat && mat->phyiscal ? 1 : 0;
+		out->hasEmission = !mat || vk_rtx_material_emits( mat ) ? 1 : 0;
 	}
 	else
 		out->baseKind = RTX_MATK_REGULAR;
@@ -534,6 +572,7 @@ qboolean RTX_MaterialEdit_Describe( int shaderHint, const char *name, rtxMateria
 		if ( !Q_stricmp( RTX_LightEmissive_ListedName( i ), name ) )
 		{
 			out->emissiveIndex = i;
+			out->hasEmission = 1;
 			break;
 		}
 	}
@@ -830,7 +869,7 @@ void RTX_MaterialEdit_List_f( void )
 		}
 	}
 
-	Com_Printf( "%i of %i map and %i global material overrides%s%s\n", shown,
+	Com_Printf( "%i listed; overrides: %i map, %i global%s%s\n", shown,
 		(int)g_layers[RTX_MAT_LAYER_MAP].entries.size(), (int)g_layers[RTX_MAT_LAYER_GLOBAL].entries.size(),
 		g_layers[RTX_MAT_LAYER_MAP].changed ? ", map layer changed" : "",
 		g_layers[RTX_MAT_LAYER_GLOBAL].changed ? ", global layer changed" : "" );
@@ -924,6 +963,17 @@ void RTX_MaterialEdit_Set_f( void )
 	{
 		Com_Printf( "material edit: %s casts light; use pt_ledit_emissive_scale for its emission\n", name );
 		return;
+	}
+
+	if ( ( bit == RTX_MAT_F_EMISSION || bit == RTX_MAT_F_TINT ) && !keep )
+	{
+		rtxMaterialDesc_t d;
+
+		if ( RTX_MaterialEdit_Describe( -1, name, &d ) && !d.hasEmission )
+		{
+			Com_Printf( "material edit: %s has no emission; emission and tint do nothing\n", name );
+			return;
+		}
 	}
 
 	if ( keep )

@@ -133,6 +133,20 @@ static qboolean LE_MatGet( const ledMatRef_t &t, rtxMaterialDesc_t *d )
 	return s_api->GetMaterial( t.shader, t.name, d );
 }
 
+static qboolean	s_matNoEmiRefused;	// LE_MatNoEmission refused a value since the caller cleared it
+
+// True when no stage of the shader emits: emission and tint then do nothing. Prints the reason.
+static qboolean LE_MatNoEmission( const rtxMaterialDesc_t *d )
+{
+	if ( d->emissiveIndex >= 0 || d->hasEmission )
+	{
+		return qfalse;
+	}
+	LE_Msg( "light edit: %s has no emission; emission and tint do nothing", d->name );
+	s_matNoEmiRefused = qtrue;
+	return qtrue;
+}
+
 /*
 =================
 Values
@@ -362,6 +376,10 @@ static qboolean LE_MatStep( const ledMatRef_t &t, int prop, int wheel, qboolean 
 	{
 		return qfalse;
 	}
+	if ( ( prop == LEMP_EMISSION || prop == LEMP_TINT_HUE || prop == LEMP_TINT_SAT ) && LE_MatNoEmission( &d ) )
+	{
+		return qfalse;
+	}
 	ov = d.layer[s_matLayer];
 	switch ( prop )
 	{
@@ -456,6 +474,10 @@ static qboolean LE_MatApply( const ledMatRef_t &t, int prop, const float *val, i
 		return LE_MatWriteEmissive( d.emissiveIndex, keep ? 1.0f : val[0], label );
 	}
 	if ( !keep && ( ( prop == LEMP_BUMP && !d.hasNormalMap ) || ( prop == LEMP_KIND && d.baseKind == RTX_MATK_OTHER ) ) )
+	{
+		return qfalse;
+	}
+	if ( !keep && ( prop == LEMP_EMISSION || prop == LEMP_TINT_HUE || prop == LEMP_TINT_SAT ) && LE_MatNoEmission( &d ) )
 	{
 		return qfalse;
 	}
@@ -609,9 +631,12 @@ static qboolean LE_MatPasteOne( const ledMatRef_t &t, const char *label )
 	if ( take & RTX_MAT_F_SPECULAR )	{ ov.specular = clip.specular; applied |= RTX_MAT_F_SPECULAR; }
 	if ( ( take & RTX_MAT_F_BUMP ) && d.hasNormalMap )	{ ov.bump = clip.bump; applied |= RTX_MAT_F_BUMP; }
 	if ( take & RTX_MAT_F_ALBEDO )		{ ov.albedo = clip.albedo; applied |= RTX_MAT_F_ALBEDO; }
-	if ( take & RTX_MAT_F_TINT )		{ VectorCopy( clip.emissionTint, ov.emissionTint ); applied |= RTX_MAT_F_TINT; }
+	// Emission and tint do nothing on a shader that does not emit.
+	const qboolean	emits = (qboolean)( d.emissiveIndex >= 0 || d.hasEmission );
+
+	if ( ( take & RTX_MAT_F_TINT ) && emits )	{ VectorCopy( clip.emissionTint, ov.emissionTint ); applied |= RTX_MAT_F_TINT; }
 	ov.fields |= applied & ~RTX_MAT_F_KIND;		// LE_MatSetKind set the kind bit itself
-	if ( take & RTX_MAT_F_EMISSION )
+	if ( ( take & RTX_MAT_F_EMISSION ) && emits )
 	{
 		// The emission of a shader that casts light is its factor, not an override.
 		if ( d.emissiveIndex >= 0 )
@@ -846,6 +871,7 @@ static void LE_MatToolProps( qboolean secDown, int wheel, qboolean fine )
 	{
 		LE_UndoBegin( va( "reset %s", s_matPropNames[s_matProp] ) );
 	}
+	s_matNoEmiRefused = qfalse;
 	for ( size_t i = 0; i < targets.size(); i++ )
 	{
 		const qboolean	ok = wheel ? LE_MatStep( targets[i], s_matProp, wheel, fine, s_matPropNames[s_matProp] )
@@ -857,7 +883,7 @@ static void LE_MatToolProps( qboolean secDown, int wheel, qboolean fine )
 		}
 	}
 	LE_UndoEnd();
-	if ( !done )
+	if ( !done && !s_matNoEmiRefused )
 	{
 		LE_Msg( "light edit: %s does not apply to the targets", s_matPropNames[s_matProp] );
 	}
@@ -1031,6 +1057,7 @@ void LE_MatEntryApply( const float *val, int count )
 	}
 	Q_strncpyz( labelBuf, label, sizeof( labelBuf ) );
 	LE_UndoBegin( labelBuf );
+	s_matNoEmiRefused = qfalse;
 	for ( size_t i = 0; i < s_matEntryTargets.size(); i++ )
 	{
 		if ( LE_MatApply( s_matEntryTargets[i], s_matEntryProp, val, count, qfalse, labelBuf ) )
@@ -1043,7 +1070,7 @@ void LE_MatEntryApply( const float *val, int count )
 	{
 		LE_Msg( "light edit: %d material%s: %s set", done, done > 1 ? "s" : "", s_matPropNames[s_matEntryProp] );
 	}
-	else
+	else if ( !s_matNoEmiRefused )
 	{
 		LE_Msg( "light edit: %s does not apply to the targets", s_matPropNames[s_matEntryProp] );
 	}
@@ -1089,9 +1116,21 @@ static void LE_MatPropText( const rtxMaterialDesc_t *d, int prop, char *out, int
 			Com_sprintf( out, size, "emission: x%g (light factor, emissive %d)", scale, d->emissiveIndex );
 			return;
 		}
+		if ( !d->hasEmission )
+		{
+			Com_sprintf( out, size, ( d->effective.fields & RTX_MAT_F_EMISSION ) ? "emission: no emission (x%g %s does nothing)"
+				: "emission: no emission", d->effective.emission, from );
+			return;
+		}
 		break;
 	case LEMP_TINT_HUE:
 	case LEMP_TINT_SAT:
+		if ( d->emissiveIndex < 0 && !d->hasEmission )
+		{
+			Com_sprintf( out, size, ( d->effective.fields & RTX_MAT_F_TINT ) ? "%s: no emission (%s tint does nothing)" : "%s: no emission",
+				s_matPropNames[prop], from );
+			return;
+		}
 		if ( d->effective.fields & RTX_MAT_F_TINT )
 		{
 			float	h, s, v;
@@ -1166,7 +1205,7 @@ void LE_MatDrawPanel( int y )
 		Com_sprintf( lines[n], sizeof( lines[0] ), "%s%s", s_matSel.empty() ? "aimed: " : "", LE_MatShort( d.name ) );
 		cols[n++] = colMatText;
 		Com_sprintf( lines[n], sizeof( lines[0] ), "normal map %s, physical map %s%s", d.hasNormalMap ? "yes" : "no",
-			d.hasPhysicalMap ? "yes" : "no", d.shader < 0 ? ", not in this map" : ( d.active ? "" : ", not built" ) );
+			d.hasPhysicalMap ? "yes" : "no", d.shader < 0 ? ", no drawn surface" : ( d.active ? "" : ", not built" ) );
 		cols[n++] = colMatGrey;
 		for ( int p = 0; p < LEMP_NUM && n < LEDIT_MAT_PANEL_LINES; p++ )
 		{
@@ -1347,7 +1386,7 @@ void LE_CmdMatSelect( void )
 
 	if ( s_api->GetMaterial( r.shader, r.name, &d ) && d.shader < 0 )
 	{
-		LE_Msg( "light edit: %s selected; no shader of this map has the name", r.name );
+		LE_Msg( "light edit: %s selected; no drawn surface of this map uses it (overrides apply where a map draws it)", r.name );
 		return;
 	}
 	LE_Msg( "light edit: %d material%s selected", (int)s_matSel.size(), s_matSel.size() > 1 ? "s" : "" );
@@ -1359,7 +1398,7 @@ void LE_CmdMatSet( void )
 {
 	char		what[32], a2[32];
 	const int	argc = cgi_Argc();
-	int			prop = -1, done = 0;
+	int			prop = -1, done = 0, lightDone = 0;
 	float		val[3] = { 0.0f, 0.0f, 0.0f };
 
 	if ( !LE_MatCmdReady() )
@@ -1419,16 +1458,21 @@ void LE_CmdMatSet( void )
 
 	Q_strncpyz( labelBuf, label, sizeof( labelBuf ) );
 	LE_UndoBegin( labelBuf );
+	s_matNoEmiRefused = qfalse;
 	for ( size_t i = 0; i < s_matSel.size(); i++ )
 	{
-		qboolean	ok;
+		qboolean			ok;
+		rtxMaterialDesc_t	ld;
+
+		// The emission of a shader that casts light is its factor in the light file, not a layer entry.
+		const qboolean	toLight = (qboolean)( prop == LEMP_EMISSION && LE_MatGet( s_matSel[i], &ld ) && ld.emissiveIndex >= 0 );
 
 		if ( tint )
 		{
 			rtxMaterialDesc_t		d;
 			rtxMaterialOverride_t	ov;
 
-			ok = LE_MatGet( s_matSel[i], &d );
+			ok = (qboolean)( LE_MatGet( s_matSel[i], &d ) && !( !keep && LE_MatNoEmission( &d ) ) );
 			if ( ok )
 			{
 				ov = d.layer[s_matLayer];
@@ -1451,13 +1495,25 @@ void LE_CmdMatSet( void )
 		{
 			ok = LE_MatApply( s_matSel[i], prop, val, 1, keep, labelBuf );
 		}
-		if ( ok )
+		if ( ok && toLight )
+		{
+			lightDone++;
+		}
+		else if ( ok )
 		{
 			done++;
 		}
 	}
 	LE_UndoEnd();
-	LE_Msg( "light edit: %d material%s: %s set in the %s layer", done, done == 1 ? "" : "s", what, s_matLayerNames[s_matLayer] );
+	if ( lightDone )
+	{
+		LE_Msg( "light edit: %d material%s cast%s light: emission goes to the emissive factor of the light file (.lgt)", lightDone,
+			lightDone == 1 ? "" : "s", lightDone == 1 ? "s" : "" );
+	}
+	if ( done || ( !lightDone && !s_matNoEmiRefused ) )
+	{
+		LE_Msg( "light edit: %d material%s: %s set in the %s layer", done, done == 1 ? "" : "s", what, s_matLayerNames[s_matLayer] );
+	}
 }
 
 // ledit_mat_reset <name|aim|all>: removes overrides of the layer that the editor writes to.
