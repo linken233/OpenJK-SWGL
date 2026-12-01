@@ -1464,6 +1464,10 @@ const char *UI_FeederItemText(float feederID, int index, int column, qhandle_t *
 	{
 		return UI_LightEdit_EmiFeederItemText(index, column);
 	}
+	else if (feederID == FEEDER_LIGHTEDIT_MAT)
+	{
+		return UI_LightEdit_MatFeederItemText(index, column);
+	}
 	else if (feederID == FEEDER_ANIM_OVERRIDES || feederID == FEEDER_CHAR_MOVESET)
 	{
 		if (index < 0 || index >= (int)uiAnimOverrides.size())
@@ -3310,6 +3314,10 @@ static int UI_FeederCount(float feederID)
 	{
 		return UI_LightEdit_EmiFeederCount();
 	}
+	else if (feederID == FEEDER_LIGHTEDIT_MAT)
+	{
+		return UI_LightEdit_MatFeederCount();
+	}
 	else if (feederID == FEEDER_PLAYER_SPECIES)
 	{
 		return uiInfo.playerSpeciesCount;
@@ -3598,6 +3606,10 @@ static void UI_FeederSelection(float feederID, int index, itemDef_t *item)
 	else if (feederID == FEEDER_LIGHTEDIT_EMI)
 	{
 		UI_LightEdit_EmiFeederSelection(index);
+	}
+	else if (feederID == FEEDER_LIGHTEDIT_MAT)
+	{
+		UI_LightEdit_MatFeederSelection(index);
 	}
 	else if (feederID == FEEDER_PLAYER_SKIN_HEAD)
 	{

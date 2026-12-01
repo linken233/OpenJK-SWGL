@@ -1695,6 +1695,8 @@ qboolean CG_LightEdit_ConsoleCommand( const char *cmd )
 		{ "ledit_mat_set",	LE_CmdMatSet },
 		{ "ledit_mat_reset",	LE_CmdMatReset },
 		{ "ledit_mat_scope",	LE_CmdMatScope },
+		{ "ledit_mat_copy",	LE_CmdMatCopy },
+		{ "ledit_mat_paste",	LE_CmdMatPaste },
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( commands ); i++ )
@@ -1757,7 +1759,8 @@ void CG_LightEdit_InitConsoleCommands( void )
 		"ledit_emissive_select", "ledit_emissive_surfaces",
 		"ledit_sky", "ledit_sun", "ledit_sun_here", "ledit_sun_color", "ledit_sun_brightness",
 		"ledit_sun_angle", "ledit_sky_reset", "ledit_sky_diffuse", "ledit_ambient", "ledit_ambient_reset",
-		"ledit_surface", "ledit_mat_list", "ledit_mat_select", "ledit_mat_set", "ledit_mat_reset", "ledit_mat_scope"
+		"ledit_surface", "ledit_mat_list", "ledit_mat_select", "ledit_mat_set", "ledit_mat_reset", "ledit_mat_scope",
+		"ledit_mat_copy", "ledit_mat_paste"
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( names ); i++ )
@@ -2208,7 +2211,7 @@ static void LE_DrawHelp( void )
 	if ( LE_MatMode() )
 	{
 		LE_MatHelp( &name, &fire, &alt, wheelBuf, sizeof( wheelBuf ) );
-		LE_Text( 6, y, va( "SURFACE EDIT  tool %s   (keys 1 5 8, Ctrl+T: lights)", name ), colWhite );
+		LE_Text( 6, y, va( "SURFACE EDIT  tool %s   (keys 1 5 6 8, Ctrl+T: lights)", name ), colWhite );
 		y += h + 2;
 		LE_Text( 6, y, va( "Fire: %s", fire ), colGrey );
 		y += h;
@@ -2281,7 +2284,7 @@ static void LE_DrawHelp( void )
 		wheel = "cycle among the lights under the crosshair";
 		break;
 	}
-	LE_Text( 6, y, va( "LIGHT EDIT  tool %s   (keys 1 2 3 4 5 6 7 8 9)", name ), colWhite );
+	LE_Text( 6, y, va( "LIGHT EDIT  tool %s   (keys 1 2 3 4 5 6 7 8 9, Ctrl+T: surfaces)", name ), colWhite );
 	y += h + 2;
 	LE_Text( 6, y, va( "Fire: %s", fire ), colGrey );
 	y += h;

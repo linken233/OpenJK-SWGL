@@ -333,7 +333,7 @@ static qboolean LE_MatWriteEmissive( int index, float scale, const char *label )
 {
 	float	before;
 
-	if ( !s_api->GetEmissiveShader( index, NULL, 0, &before, NULL ) )
+	if ( !LE_Finite( scale ) || !s_api->GetEmissiveShader( index, NULL, 0, &before, NULL ) )
 	{
 		return qfalse;
 	}
@@ -444,6 +444,13 @@ static qboolean LE_MatApply( const ledMatRef_t &t, int prop, const float *val, i
 	{
 		return qfalse;
 	}
+	for ( int i = 0; !keep && i < count; i++ )
+	{
+		if ( !LE_Finite( val[i] ) )
+		{
+			return qfalse;
+		}
+	}
 	if ( prop == LEMP_EMISSION && d.emissiveIndex >= 0 )
 	{
 		return LE_MatWriteEmissive( d.emissiveIndex, keep ? 1.0f : val[0], label );
@@ -522,6 +529,166 @@ static void LE_MatResetList( const std::vector<ledMatRef_t> &targets )
 	}
 	LE_UndoEnd();
 	LE_Msg( "light edit: %d %s material override%s removed", done, s_matLayerNames[s_matLayer], done == 1 ? "" : "s" );
+}
+
+/*
+=================
+Pipette: copy and paste of the overrides (the clipboard and the filters are in cg_lightedit_pipette.cpp)
+=================
+*/
+// "kind roughness tint": the names of the set fields.
+static void LE_MatFieldsText( int fields, char *out, int size )
+{
+	static const struct { int bit; const char *name; } list[] = {
+		{ RTX_MAT_F_KIND, "kind" }, { RTX_MAT_F_ROUGHNESS, "roughness" }, { RTX_MAT_F_METALNESS, "metalness" },
+		{ RTX_MAT_F_SPECULAR, "specular" }, { RTX_MAT_F_BUMP, "bump" }, { RTX_MAT_F_ALBEDO, "albedo" },
+		{ RTX_MAT_F_EMISSION, "emission" }, { RTX_MAT_F_TINT, "tint" }
+	};
+
+	out[0] = 0;
+	for ( size_t i = 0; i < ARRAY_LEN( list ); i++ )
+	{
+		if ( fields & list[i].bit )
+		{
+			Q_strcat( out, size, out[0] ? va( " %s", list[i].name ) : list[i].name );
+		}
+	}
+}
+
+// The effective override of the material goes to the clipboard. A shader that casts light gives its factor as the emission.
+static qboolean LE_MatCopyFrom( const ledMatRef_t &t )
+{
+	rtxMaterialDesc_t		d;
+	rtxMaterialOverride_t	ov;
+	char					text[96];
+
+	if ( !LE_MatGet( t, &d ) )
+	{
+		LE_Msg( "light edit: material %s: %s", t.name, s_api->LastError() );
+		return qfalse;
+	}
+	ov = d.effective;
+	if ( d.emissiveIndex >= 0 && s_api->GetEmissiveShader( d.emissiveIndex, NULL, 0, &ov.emission, NULL ) )
+	{
+		ov.fields |= RTX_MAT_F_EMISSION;
+	}
+	LE_MatClean( &ov );
+	if ( !ov.fields )
+	{
+		LE_Msg( "light edit: %s has no override to copy", d.name );
+		return qfalse;
+	}
+	LE_MatClipSet( d.name, &ov );
+	LE_MatFieldsText( ov.fields, text, sizeof( text ) );
+	LE_Msg( "light edit: copied %s (%s); paste filter %s", d.name, text, LE_MatFilterName() );
+	return qtrue;
+}
+
+// Writes the clipboard fields that the filter selects into the write layer of one material. Returns qfalse when
+// no field applies: bump needs a normal map, kind does not apply to the sky.
+static qboolean LE_MatPasteOne( const ledMatRef_t &t, const char *label )
+{
+	const rtxMaterialOverride_t	&clip = *LE_MatClipOverride();
+	const int					take = clip.fields & LE_MatFilterMask();
+	rtxMaterialDesc_t			d;
+	rtxMaterialOverride_t		ov;
+	int							applied = 0;
+
+	if ( !take || !LE_MatGet( t, &d ) )
+	{
+		return qfalse;
+	}
+	ov = d.layer[s_matLayer];
+	if ( ( take & RTX_MAT_F_KIND ) && d.baseKind != RTX_MATK_OTHER )
+	{
+		LE_MatSetKind( &d, &ov, clip.kind );
+		applied |= RTX_MAT_F_KIND;
+	}
+	if ( take & RTX_MAT_F_ROUGHNESS )	{ ov.roughness = clip.roughness; applied |= RTX_MAT_F_ROUGHNESS; }
+	if ( take & RTX_MAT_F_METALNESS )	{ ov.metalness = clip.metalness; applied |= RTX_MAT_F_METALNESS; }
+	if ( take & RTX_MAT_F_SPECULAR )	{ ov.specular = clip.specular; applied |= RTX_MAT_F_SPECULAR; }
+	if ( ( take & RTX_MAT_F_BUMP ) && d.hasNormalMap )	{ ov.bump = clip.bump; applied |= RTX_MAT_F_BUMP; }
+	if ( take & RTX_MAT_F_ALBEDO )		{ ov.albedo = clip.albedo; applied |= RTX_MAT_F_ALBEDO; }
+	if ( take & RTX_MAT_F_TINT )		{ VectorCopy( clip.emissionTint, ov.emissionTint ); applied |= RTX_MAT_F_TINT; }
+	ov.fields |= applied & ~RTX_MAT_F_KIND;		// LE_MatSetKind set the kind bit itself
+	if ( take & RTX_MAT_F_EMISSION )
+	{
+		// The emission of a shader that casts light is its factor, not an override.
+		if ( d.emissiveIndex >= 0 )
+		{
+			LE_MatWriteEmissive( d.emissiveIndex, clip.emission, label );
+		}
+		else
+		{
+			ov.emission = clip.emission;
+			ov.fields |= RTX_MAT_F_EMISSION;
+		}
+		applied |= RTX_MAT_F_EMISSION;
+	}
+	if ( !applied )
+	{
+		return qfalse;
+	}
+	return LE_MatWrite( t.name, s_matLayer, ov, label );
+}
+
+// Pastes on each target as one undo group.
+static void LE_MatPaste( const std::vector<ledMatRef_t> &targets )
+{
+	int	done = 0;
+
+	if ( !LE_MatClipValid() )
+	{
+		LE_Msg( "light edit: the clipboard is empty (tool 6 fire copies the aimed material)" );
+		return;
+	}
+	if ( targets.empty() )
+	{
+		LE_Msg( "light edit: aim at a surface or select some" );
+		return;
+	}
+	if ( !( LE_MatClipOverride()->fields & LE_MatFilterMask() ) )
+	{
+		LE_Msg( "light edit: %s has nothing for the paste filter %s", LE_MatClipName(), LE_MatFilterName() );
+		return;
+	}
+	LE_UndoBegin( "paste material" );
+	for ( size_t i = 0; i < targets.size(); i++ )
+	{
+		if ( LE_MatPasteOne( targets[i], "paste material" ) )
+		{
+			done++;
+		}
+	}
+	LE_UndoEnd();
+	LE_Msg( "light edit: pasted %s of %s on %d of %d material%s (%s layer)", LE_MatFilterName(), LE_MatClipName(), done,
+		(int)targets.size(), targets.size() == 1 ? "" : "s", s_matLayerNames[s_matLayer] );
+}
+
+static void LE_MatToolPipette( qboolean priDown, qboolean secDown, int wheel )
+{
+	std::vector<ledMatRef_t>	targets;
+
+	if ( wheel )
+	{
+		LE_MatFilterStep( wheel );
+	}
+	if ( priDown )
+	{
+		if ( s_matAim.name[0] )
+		{
+			LE_MatCopyFrom( s_matAim );
+		}
+		else
+		{
+			LE_Msg( "light edit: aim at the material to copy" );
+		}
+	}
+	if ( secDown )
+	{
+		LE_MatTargets( targets );
+		LE_MatPaste( targets );
+	}
 }
 
 /*
@@ -711,6 +878,9 @@ void LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine )
 	case LEDIT_TOOL_PROPS:
 		LE_MatToolProps( secDown, wheel, fine );
 		break;
+	case LEDIT_TOOL_PIPETTE:
+		LE_MatToolPipette( priDown, secDown, wheel );
+		break;
 	case LEDIT_TOOL_DELETE:
 		if ( priDown )
 		{
@@ -720,7 +890,7 @@ void LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine )
 	default:
 		if ( priDown || secDown || wheel )
 		{
-			LE_Msg( "light edit: tool %d is not in surface mode (tools 1, 5, 8; Ctrl+T: lights)", s_tool );
+			LE_Msg( "light edit: tool %d is not in surface mode (tools 1, 5, 6, 8; Ctrl+T: lights)", s_tool );
 		}
 		break;
 	}
@@ -747,6 +917,17 @@ void LE_MatHelp( const char **name, const char **fire, const char **alt, char *w
 		*alt = altBuf;
 		Com_sprintf( wheelBuf, wheelSize, "%s (walk = fine); [ ] picks the property; Enter types a value", s_matPropNames[s_matProp] );
 		break;
+	case LEDIT_TOOL_PIPETTE:
+		Com_sprintf( nameBuf, sizeof( nameBuf ), "6 Pipette [surface: %s]", LE_MatFilterName() );
+		Com_sprintf( fireBuf, sizeof( fireBuf ), "copy the overrides of the aimed material%s%s",
+			LE_MatClipValid() ? ", now: " : "", LE_MatClipValid() ? LE_MatShort( LE_MatClipName() ) : "" );
+		Com_sprintf( altBuf, sizeof( altBuf ), "paste %s on the aimed material, or on the selection (%s layer)", LE_MatFilterName(),
+			s_matLayerNames[s_matLayer] );
+		*name = nameBuf;
+		*fire = fireBuf;
+		*alt = altBuf;
+		Com_sprintf( wheelBuf, wheelSize, "paste filter: %s (now %s)", LE_MatFilterList(), LE_MatFilterName() );
+		break;
 	case LEDIT_TOOL_DELETE:
 		*name = "8 Reset [surface]";
 		Com_sprintf( fireBuf, sizeof( fireBuf ), "remove the %s override of the aimed material, or of the selection", s_matLayerNames[s_matLayer] );
@@ -757,7 +938,7 @@ void LE_MatHelp( const char **name, const char **fire, const char **alt, char *w
 	default:
 		Com_sprintf( nameBuf, sizeof( nameBuf ), "%d (not in surface mode)", s_tool );
 		*name = nameBuf;
-		*fire = "none: use tools 1, 5 and 8, or Ctrl+T for the lights";
+		*fire = "none: use tools 1, 5, 6 and 8, or Ctrl+T for the lights";
 		*alt = "none";
 		Q_strncpyz( wheelBuf, "none", wheelSize );
 		break;
@@ -834,6 +1015,14 @@ void LE_MatEntryApply( const float *val, int count )
 	char		labelBuf[48];
 	int			done = 0;
 
+	for ( int i = 0; i < count; i++ )
+	{
+		if ( !LE_Finite( val[i] ) )
+		{
+			LE_Msg( "light edit: the value is not a finite number" );
+			return;
+		}
+	}
 	if ( s_matEntryProp == LEMP_SCOPE )
 	{
 		s_matLayer = val[0] >= 0.5f ? RTX_MAT_LAYER_GLOBAL : RTX_MAT_LAYER_MAP;
@@ -956,6 +1145,12 @@ void LE_MatDrawPanel( int y )
 
 	Com_sprintf( lines[n], sizeof( lines[0] ), "aim: %s", s_matAim.name[0] ? LE_MatShort( s_matAim.name ) : "-" );
 	cols[n++] = colMatGrey;
+	if ( s_tool == LEDIT_TOOL_PIPETTE )
+	{
+		Com_sprintf( lines[n], sizeof( lines[0] ), "clipboard: %s, paste %s", LE_MatClipValid() ? LE_MatShort( LE_MatClipName() ) : "empty",
+			LE_MatFilterName() );
+		cols[n++] = colMatActive;
+	}
 	if ( !shown || !LE_MatGet( *shown, &d ) )
 	{
 		Com_sprintf( lines[n], sizeof( lines[0] ), "no material selected" );
@@ -1211,6 +1406,11 @@ void LE_CmdMatSet( void )
 		for ( int i = 0; i < ( tint ? 3 : 1 ); i++ )
 		{
 			val[i] = (float)atof( CG_Argv( 2 + i ) );
+			if ( !LE_Finite( val[i] ) )
+			{
+				LE_Msg( "light edit: the value is not a finite number" );
+				return;
+			}
 		}
 	}
 
@@ -1347,4 +1547,39 @@ void LE_CmdMatScope( void )
 	LE_UndoEnd();
 	LE_Msg( "light edit: edits go to the %s layer; %d material%s moved from the %s layer", s_matLayerNames[layer], moved,
 		moved == 1 ? "" : "s", s_matLayerNames[other] );
+}
+
+// ledit_mat_copy <name|aim>: the effective override of the material goes to the clipboard of tool 6.
+void LE_CmdMatCopy( void )
+{
+	ledMatRef_t	r;
+
+	if ( !LE_MatCmdReady() )
+	{
+		return;
+	}
+	if ( LE_MatResolve( CG_Argv( 1 ), &r ) )
+	{
+		LE_MatCopyFrom( r );
+	}
+}
+
+// ledit_mat_paste [filter]: pastes the clipboard on the selected materials, one undo group.
+void LE_CmdMatPaste( void )
+{
+	if ( !LE_MatCmdReady() )
+	{
+		return;
+	}
+	if ( CG_Argv( 1 )[0] && !LE_MatFilterSet( CG_Argv( 1 ) ) )
+	{
+		LE_Msg( "usage: ledit_mat_paste [%s]", LE_MatFilterList() );
+		return;
+	}
+	if ( s_matSel.empty() )
+	{
+		LE_Msg( "light edit: no material selected (tool 1 in surface mode, or ledit_mat_select)" );
+		return;
+	}
+	LE_MatPaste( s_matSel );
 }

@@ -5,6 +5,7 @@
 
 #include "../rd-common/rtx_light_edit_api.h"
 #include <vector>
+#include <cmath>
 
 #define LEDIT_TOOL_SELECT		1
 #define LEDIT_TOOL_CREATE		2
@@ -30,6 +31,12 @@ struct ledBatch
 	ledBatch()	{ s_api->BeginBatch(); }
 	~ledBatch()	{ s_api->EndBatch(); }
 };
+
+// A typed or parsed number must pass this before it reaches the renderer: strtod and atof accept nan and inf.
+static inline qboolean LE_Finite( float v )
+{
+	return std::isfinite( v ) ? qtrue : qfalse;
+}
 
 void		LE_Msg( const char *fmt, ... );
 qboolean	LE_GetDesc( int id, rtxLightDesc_t *d );
@@ -189,6 +196,17 @@ void		LE_PipettePresetSet( const rtxLightDesc_t *d );		// edited preset back int
 void		LE_ToolPipette( qboolean priDown, qboolean secDown, int wheel );
 void		LE_PipetteHelp( const char **name, const char **fire, const char **alt, char *wheelBuf, int wheelSize );
 
+// Material clipboard of tool 6 in surface mode: the effective override of a material and a paste filter.
+qboolean	LE_MatClipValid( void );
+void		LE_MatClipSet( const char *name, const rtxMaterialOverride_t *ov );
+const char	*LE_MatClipName( void );
+const rtxMaterialOverride_t	*LE_MatClipOverride( void );
+int			LE_MatFilterMask( void );							// RTX_MAT_F_* bits that the filter pastes
+const char	*LE_MatFilterName( void );
+void		LE_MatFilterStep( int wheel );						// the wheel cycles the filter
+qboolean	LE_MatFilterSet( const char *name );				// by name; qfalse when unknown
+const char	*LE_MatFilterList( void );							// "all / surface / ..." for the help text
+
 // Tool 9, mute and solo, display filter, still accumulation (cg_lightedit_solo.cpp).
 void		LE_SoloInit( void );								// registers the cvar, drops the state
 void		LE_SoloUpdate( void );								// once per frame
@@ -294,8 +312,7 @@ void		LE_MatLeave( void );								// the editor leaves: mode off, highlight remo
 void		LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine );
 void		LE_MatPropCycle( int dir );							// invnext / invprev in surface mode
 void		LE_MatHelp( const char **name, const char **fire, const char **alt, char *wheelBuf, int wheelSize );
-void		LE_MatDrawPanel( int y );
-void		LE_MatDeselect( void );								// Ctrl+D in surface mode
+void		LE_MatDrawPanel( int y );void		LE_MatDeselect( void );								// Ctrl+D in surface mode
 void		LE_MatResetTargets( void );							// Del in surface mode: removes the overrides of the write layer
 void		LE_MatHighlightDirty( void );						// the renderer dropped the highlight (reload)
 const char	*LE_MatScopeName( void );							// layer that the editor writes to
@@ -308,6 +325,8 @@ void		LE_CmdMatSelect( void );							// ledit_mat_select <name|aim|none> [add]
 void		LE_CmdMatSet( void );								// ledit_mat_set <prop> <value|keep>
 void		LE_CmdMatReset( void );								// ledit_mat_reset <name|aim|all>
 void		LE_CmdMatScope( void );								// ledit_mat_scope <map|global>
+void		LE_CmdMatCopy( void );								// ledit_mat_copy <name|aim>
+void		LE_CmdMatPaste( void );								// ledit_mat_paste [filter]
 
 // Free camera (cg_lightedit_cam.cpp, declared in cg_freecam.h).
 #include "cg_freecam.h"

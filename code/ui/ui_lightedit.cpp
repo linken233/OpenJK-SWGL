@@ -22,6 +22,7 @@ by the Free Software Foundation.
 #include "ui_lightedit.h"
 
 #include <math.h>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -50,11 +51,11 @@ static const char s_menuTextHead[] = R"MENU(
   itemDef { name title text "Light edit" rect 326 4 200 14 font 2 textscale .8 textaligny 0 forecolor 1 .682 0 1 visible 1 decoration }
   itemDef { name stats ownerdraw 267 rect 326 22 308 24 font 2 textscale .45 forecolor .8 .8 .8 1 visible 1 decoration }
   itemDef { name f_page type ITEM_TYPE_MULTI text "Page:" cvar "ui_ledit_page" rect 450 4 184 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1
-   cvarStrList { "Lights" "lights" "Sky and sun" "sky" "Emissive" "emissive" }
+   cvarStrList { "Lights" "lights" "Sky and sun" "sky" "Emissive" "emissive" "Materials" "materials" }
    action { play "sound/interface/button1.wav" } }
 )MENU";
 
-// The three pages. LE_TagPage adds the page test to each item of them.
+// The pages. LE_TagPage adds the page test to each item of them.
 static const char s_menuTextLights1[] = R"MENU(
   itemDef { name f_filter type ITEM_TYPE_MULTI text "Filter:" cvar "ui_ledit_filter" rect 326 50 110 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1
    cvarStrList { "All" "all" "Added" "added" "Entity" "entity" "Lgt" "lgt" "Emissive" "emissive" "Modified" "modified" "Disabled" "disabled" "Spots" "spots" }
@@ -177,6 +178,86 @@ static const char s_menuTextEmissive[] = R"MENU(
   itemDef { name emi_note text "The multiplier scales the light and the glow of the surface. A click on a shader selects it in the game: its dots get a yellow frame (ledit_show 2)." rect 326 332 308 24 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration autowrapped }
 )MENU";
 
+static const char s_menuTextMaterials[] = R"MENU(
+  itemDef { name mat_title text "Materials with overrides" rect 326 50 120 12 font 2 textscale .6 textaligny 0 forecolor 1 1 1 1 visible 1 decoration }
+  itemDef { name e_mat_search type ITEM_TYPE_EDITFIELD text "Search:" cvar "ui_ledit_mat_search" maxchars 24 rect 450 50 184 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
+
+  itemDef { name l_mat type ITEM_TYPE_LISTBOX style WINDOW_STYLE_FILLED rect 326 66 308 104 elementwidth 300 elementheight 11 elementtype LISTBOX_TEXT feeder 35
+   font 2 textscale .42 border 1 bordersize 1 bordercolor 1 .682 0 .6 backcolor 0 0 0 .55 forecolor .85 .85 .85 1 outlinecolor 1 .682 0 .3 visible 1
+   columns 3  0 30 30  32 52 52  86 214 214
+   action { play "sound/interface/button1.wav" } }
+  itemDef { name mat_cols text "layer  KRMSBAET  shader" rect 326 172 308 12 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration }
+
+  itemDef { name b_mat_addsel type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 326 186 70 14 text "Add to sel." font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 35 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_addsel" } }
+  itemDef { name b_mat_deselect type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 398 186 60 14 text "Deselect" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 30 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_deselect" } }
+  itemDef { name b_mat_reset type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 460 186 60 14 text "Reset" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 30 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_reset" } }
+  itemDef { name b_mat_resetall type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 522 186 112 14 text "Reset all (layer)" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 56 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_resetall" } }
+  itemDef { name b_mat_surface type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 326 204 100 14 text "Surface mode" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_surface" } }
+  itemDef { name b_mat_tomap type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 430 204 100 14 text "Edits to map" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_scope_map" } }
+  itemDef { name b_mat_toglobal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 534 204 100 14 text "Edits to global" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 50 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_scope_global" } }
+
+  itemDef { name mat_vals text "Values of the selected materials" rect 326 224 308 12 font 2 textscale .6 textaligny 0 forecolor 1 1 1 1 visible 1 decoration }
+  itemDef { name f_mat_kind type ITEM_TYPE_MULTI text "Kind:" cvar "ui_ledit_mat_kind" rect 326 240 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1
+   cvarStrList { "Keep" "keep" "Regular" "regular" "Mirror" "mirror" "Glass" "glass" "Water" "water" }
+   action { play "sound/interface/button1.wav" } }
+  itemDef { name b_mat_set_kind type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 239 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_kind" } }
+  itemDef { name b_mat_keep_kind type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 239 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_kind" } }
+  itemDef { name e_mat_rough type ITEM_TYPE_EDITFIELD text "Roughness (0-1):" cvar "ui_ledit_mat_rough" maxchars 12 rect 326 258 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
+  itemDef { name b_mat_set_rough type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 257 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_rough" } }
+  itemDef { name b_mat_keep_rough type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 257 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_rough" } }
+  itemDef { name e_mat_metal type ITEM_TYPE_EDITFIELD text "Metalness (0-1):" cvar "ui_ledit_mat_metal" maxchars 12 rect 326 276 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
+  itemDef { name b_mat_set_metal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 275 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_metal" } }
+  itemDef { name b_mat_keep_metal type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 275 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_metal" } }
+  itemDef { name e_mat_spec type ITEM_TYPE_EDITFIELD text "Specular (0-4):" cvar "ui_ledit_mat_spec" maxchars 12 rect 326 294 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
+  itemDef { name b_mat_set_spec type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 293 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_spec" } }
+  itemDef { name b_mat_keep_spec type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 293 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_spec" } }
+  itemDef { name e_mat_bump type ITEM_TYPE_EDITFIELD text "Bump (0-4):" cvar "ui_ledit_mat_bump" maxchars 12 rect 326 312 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
+  itemDef { name b_mat_set_bump type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 311 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_bump" } }
+  itemDef { name b_mat_keep_bump type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 311 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_bump" } }
+  itemDef { name e_mat_albedo type ITEM_TYPE_EDITFIELD text "Albedo (0-4):" cvar "ui_ledit_mat_albedo" maxchars 12 rect 326 330 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
+  itemDef { name b_mat_set_albedo type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 329 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_albedo" } }
+  itemDef { name b_mat_keep_albedo type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 329 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_albedo" } }
+  itemDef { name e_mat_emission type ITEM_TYPE_EDITFIELD text "Emission (0-100):" cvar "ui_ledit_mat_emission" maxchars 12 rect 326 348 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
+  itemDef { name b_mat_set_emission type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 347 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_emission" } }
+  itemDef { name b_mat_keep_emission type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 347 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_emission" } }
+  itemDef { name e_mat_tint type ITEM_TYPE_EDITFIELD text "Tint r g b (0-1):" cvar "ui_ledit_mat_tint" maxchars 24 rect 326 366 190 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1 }
+  itemDef { name b_mat_set_tint type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 520 365 54 14 text "Set" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_set_tint" } }
+  itemDef { name b_mat_keep_tint type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 580 365 54 14 text "Keep" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 27 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_keep_tint" } }
+
+  itemDef { name f_mat_filter type ITEM_TYPE_MULTI text "Paste:" cvar "ui_ledit_mat_filter" rect 326 388 150 12 font 2 textscale .5 textaligny 1 forecolor 1 .682 0 1 visible 1
+   cvarStrList { "All" "all" "Surface" "surface" "Kind" "kind" "Emission" "emission" "Albedo" "albedo" }
+   action { play "sound/interface/button1.wav" } }
+  itemDef { name b_mat_copy type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 480 387 70 14 text "Copy" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 35 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_copy" } }
+  itemDef { name b_mat_paste type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 556 387 78 14 text "Paste" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 39 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_paste" } }
+  itemDef { name mat_note text "Pick a row, or aim in the game (Ctrl+T, tool 1). Set writes to the chosen layer; Keep removes the field. Paste writes the copied row on the selection." rect 326 406 308 24 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration autowrapped }
+  itemDef { name mat_legend text "K kind  R roughness  M metalness  S specular  B bump  A albedo  E emission  T tint" rect 326 432 240 24 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration autowrapped }
+)MENU";
+
 static const char s_menuTextClose[] = R"MENU(
   itemDef { name b_close type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 574 440 60 14 text "Close" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 30 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_close" } }
@@ -200,6 +281,18 @@ static qboolean			s_emiRowsValid;
 static int				s_emiRowsGeneration;
 static int				s_emiRowsCount;
 static char				s_emiRowsSearch[LE_SEARCH_LEN];
+
+typedef struct {
+	int		layer;						// RTX_MAT_LAYER_*
+	int		fields;						// RTX_MAT_F_* bits of the entry
+	char	name[RTX_MAT_NAME_LEN];
+} ledMatRow_t;
+
+static std::vector<ledMatRow_t>	s_matRows;		// overrides of both layers that pass the search
+static qboolean			s_matRowsValid;
+static int				s_matRowsGeneration;
+static int				s_matRowsCount;
+static char				s_matRowsSearch[LE_SEARCH_LEN];
 
 static int				s_seenSel = -2;				// last values of ledit_sel and ledit_emi_sel that the menu followed
 static int				s_seenEmi = -2;
@@ -294,6 +387,17 @@ static void LE_EnsureCvars( void )
 	ui.Cvar_Create( "ui_ledit_emi_search", "", 0 );
 	ui.Cvar_Create( "ui_ledit_emi_row", "-1", 0 );
 	ui.Cvar_Create( "ui_ledit_emi_scale", "1", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_search", "", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_name", "", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_kind", "keep", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_rough", "1", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_metal", "0", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_spec", "1", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_bump", "1", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_albedo", "1", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_emission", "1", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_tint", "1 1 1", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_filter", "all", 0 );
 }
 
 /*
@@ -385,6 +489,7 @@ static qboolean LE_LoadMenu( void )
 		text += LE_TagPage( s_menuTextLights2, "lights" );
 		text += LE_TagPage( s_menuTextSky, "sky" );
 		text += LE_TagPage( s_menuTextEmissive, "emissive" );
+		text += LE_TagPage( s_menuTextMaterials, "materials" );
 		text += s_menuTextClose;
 		LE_ParseBuffer( text.c_str(), "lightedit (built in)" );
 	}
@@ -432,6 +537,7 @@ qboolean UI_LightEdit_ConsoleCommand( void )
 	s_warned = qfalse;
 	s_rowsValid = qfalse;
 	s_emiRowsValid = qfalse;
+	s_matRowsValid = qfalse;
 	s_seenSel = s_seenEmi = -2;
 	s_seenSkyValid = qfalse;
 	LE_ApiOrWarn();
@@ -775,6 +881,196 @@ void UI_LightEdit_EmiFeederSelection( int index )
 
 /*
 =================
+Materials (page "materials", feeder FEEDER_LIGHTEDIT_MAT)
+
+The rows are the overrides of both layers whose shader name passes the search text.
+=================
+*/
+static const char *const s_matKinds[] = { "keep", "regular", "mirror", "glass", "water" };
+
+static qboolean LE_MatApi( const rtxLightEditAPI_t *api )
+{
+	return (qboolean)( api && api->CountMaterialOverrides && api->GetMaterialOverride && api->GetMaterial );
+}
+
+static const std::vector<ledMatRow_t> &LE_MatRows( const rtxLightEditAPI_t *api )
+{
+	char search[LE_SEARCH_LEN];
+
+	if ( !LE_MatApi( api ) )
+	{
+		s_matRows.clear();
+		s_matRowsValid = qfalse;
+		return s_matRows;
+	}
+
+	LE_CvarString( "ui_ledit_mat_search", search, sizeof( search ) );
+	Q_strlwr( search );
+
+	const int counts[RTX_MAT_NUM_LAYERS] = { api->CountMaterialOverrides( RTX_MAT_LAYER_MAP ), api->CountMaterialOverrides( RTX_MAT_LAYER_GLOBAL ) };
+	const int generation = api->Generation();
+
+	if ( s_matRowsValid && counts[0] + counts[1] == s_matRowsCount && generation == s_matRowsGeneration
+		&& !strcmp( search, s_matRowsSearch ) )
+	{
+		return s_matRows;
+	}
+
+	s_matRows.clear();
+	for ( int l = 0; l < RTX_MAT_NUM_LAYERS; l++ )
+	{
+		for ( int i = 0; i < counts[l]; i++ )
+		{
+			ledMatRow_t				row;
+			rtxMaterialOverride_t	o;
+			char					lower[RTX_MAT_NAME_LEN];
+
+			if ( !api->GetMaterialOverride( l, i, row.name, sizeof( row.name ), &o ) )
+			{
+				continue;
+			}
+			Q_strncpyz( lower, row.name, sizeof( lower ) );
+			Q_strlwr( lower );
+			if ( search[0] && !strstr( lower, search ) )
+			{
+				continue;
+			}
+			row.layer = l;
+			row.fields = o.fields;
+			s_matRows.push_back( row );
+		}
+	}
+
+	s_matRowsValid = qtrue;
+	s_matRowsCount = counts[0] + counts[1];
+	s_matRowsGeneration = generation;
+	Q_strncpyz( s_matRowsSearch, search, sizeof( s_matRowsSearch ) );
+	return s_matRows;
+}
+
+int UI_LightEdit_MatFeederCount( void )
+{
+	return (int)LE_MatRows( LE_Api() ).size();
+}
+
+// Columns: layer, the letters of the fields that are set (KRMSBAET), shader name.
+const char *UI_LightEdit_MatFeederItemText( int index, int column )
+{
+	static char	buffers[8][RTX_MAT_NAME_LEN + 8];
+	static int	next;
+	static const struct { int bit; char letter; } fieldLetters[] = {
+		{ RTX_MAT_F_KIND, 'K' }, { RTX_MAT_F_ROUGHNESS, 'R' }, { RTX_MAT_F_METALNESS, 'M' }, { RTX_MAT_F_SPECULAR, 'S' },
+		{ RTX_MAT_F_BUMP, 'B' }, { RTX_MAT_F_ALBEDO, 'A' }, { RTX_MAT_F_EMISSION, 'E' }, { RTX_MAT_F_TINT, 'T' }
+	};
+
+	const std::vector<ledMatRow_t> &rows = LE_MatRows( LE_Api() );
+
+	if ( index < 0 || index >= (int)rows.size() )
+	{
+		return "";
+	}
+
+	char *out = buffers[next++ & 7];
+	const ledMatRow_t &row = rows[index];
+
+	switch ( column )
+	{
+	case 0:
+		Q_strncpyz( out, row.layer == RTX_MAT_LAYER_MAP ? "map" : "global", sizeof( buffers[0] ) );
+		break;
+	case 1:
+		for ( int i = 0; i < 8; i++ )
+		{
+			out[i] = ( row.fields & fieldLetters[i].bit ) ? fieldLetters[i].letter : '.';
+		}
+		out[8] = 0;
+		break;
+	case 2:
+		Q_strncpyz( out, row.name, sizeof( buffers[0] ) );
+		break;
+	default:
+		return "";
+	}
+	return out;
+}
+
+// Fills the value fields from the effective override of the material, else from the start values of the tracer.
+static void LE_LoadMatFields( const rtxLightEditAPI_t *api, const char *name )
+{
+	rtxMaterialDesc_t	d;
+
+	if ( !api->GetMaterial( -1, name, &d ) )
+	{
+		return;
+	}
+
+	const rtxMaterialOverride_t *e = &d.effective;
+	float						scale = 1.0f;
+
+	ui.Cvar_Set( "ui_ledit_mat_kind", s_matKinds[( e->fields & RTX_MAT_F_KIND ) && e->kind >= 0 && e->kind < RTX_MATK_COUNT ? e->kind : 0] );
+	LE_CvarFloat( "ui_ledit_mat_rough", ( e->fields & RTX_MAT_F_ROUGHNESS ) ? e->roughness : ( d.hasPhysicalMap ? 0.5f : 1.0f ) );
+	LE_CvarFloat( "ui_ledit_mat_metal", ( e->fields & RTX_MAT_F_METALNESS ) ? e->metalness : 0.0f );
+	LE_CvarFloat( "ui_ledit_mat_spec", ( e->fields & RTX_MAT_F_SPECULAR ) ? e->specular : 1.0f );
+	LE_CvarFloat( "ui_ledit_mat_bump", ( e->fields & RTX_MAT_F_BUMP ) ? e->bump : 1.0f );
+	LE_CvarFloat( "ui_ledit_mat_albedo", ( e->fields & RTX_MAT_F_ALBEDO ) ? e->albedo : 1.0f );
+	if ( d.emissiveIndex >= 0 && api->GetEmissiveShader )
+	{
+		api->GetEmissiveShader( d.emissiveIndex, NULL, 0, &scale, NULL );
+	}
+	else if ( e->fields & RTX_MAT_F_EMISSION )
+	{
+		scale = e->emission;
+	}
+	LE_CvarFloat( "ui_ledit_mat_emission", scale );
+	if ( e->fields & RTX_MAT_F_TINT )
+	{
+		ui.Cvar_Set( "ui_ledit_mat_tint", va( "%g %g %g", e->emissionTint[0], e->emissionTint[1], e->emissionTint[2] ) );
+	}
+	else
+	{
+		ui.Cvar_Set( "ui_ledit_mat_tint", "1 1 1" );
+	}
+}
+
+// Writes the name in quotes into out. Returns qfalse for a name that a command line cannot carry.
+static qboolean LE_QuoteName( const char *name, char *out, int size )
+{
+	if ( !name[0] || (int)strlen( name ) + 3 > size )
+	{
+		return qfalse;
+	}
+	for ( const char *c = name; *c; c++ )
+	{
+		if ( *c == '"' || *c == ';' || *c == '\\' || *c == '\n' || *c == '\r' )
+		{
+			return qfalse;
+		}
+	}
+	Com_sprintf( out, size, "\"%s\"", name );
+	return qtrue;
+}
+
+// A click on a row stores the name in ui_ledit_mat_name, loads the fields and selects the material in the cgame.
+void UI_LightEdit_MatFeederSelection( int index )
+{
+	const rtxLightEditAPI_t *api = LE_Api();
+	const std::vector<ledMatRow_t> &rows = LE_MatRows( api );
+	char quoted[RTX_MAT_NAME_LEN + 2];
+
+	if ( !LE_MatApi( api ) || index < 0 || index >= (int)rows.size() )
+	{
+		return;
+	}
+	ui.Cvar_Set( "ui_ledit_mat_name", rows[index].name );
+	LE_LoadMatFields( api, rows[index].name );
+	if ( LE_QuoteName( rows[index].name, quoted, sizeof( quoted ) ) )
+	{
+		LE_Exec( "ledit_mat_select %s", quoted );
+	}
+}
+
+/*
+=================
 LE_HsvToRgb / LE_RgbToHsv
 
 Hue in degrees (0..360), saturation and value in 0..1.
@@ -1079,7 +1375,7 @@ static qboolean LE_ParseNumber( const char *cvarName, float *out )
 
 	LE_CvarString( cvarName, text, sizeof( text ) );
 	*out = (float)strtod( text, &end );
-	if ( end == text || *end )
+	if ( end == text || *end || !std::isfinite( *out ) )
 	{
 		Com_Printf( "light edit: %s is not a number\n", cvarName );
 		return qfalse;
@@ -1221,6 +1517,139 @@ static void LE_RunEmiScript( const rtxLightEditAPI_t *api, const char *name )
 	}
 }
 
+// The uiScript names "mat_*" of the materials page. They only send the ledit_mat_* commands of the cgame.
+static void LE_RunMatScript( const char *name )
+{
+	static const struct { const char *script; const char *prop; const char *cvar; } numeric[] = {
+		{ "rough", "roughness", "ui_ledit_mat_rough" }, { "metal", "metalness", "ui_ledit_mat_metal" },
+		{ "spec", "specular", "ui_ledit_mat_spec" }, { "bump", "bump", "ui_ledit_mat_bump" },
+		{ "albedo", "albedo", "ui_ledit_mat_albedo" }, { "emission", "emission", "ui_ledit_mat_emission" }
+	};
+	char	row[RTX_MAT_NAME_LEN], quoted[RTX_MAT_NAME_LEN + 2];
+	float	v;
+
+	LE_CvarString( "ui_ledit_mat_name", row, sizeof( row ) );
+
+	if ( !Q_stricmp( name, "surface" ) )
+	{
+		LE_Exec( "ledit_surface" );
+	}
+	else if ( !Q_stricmp( name, "deselect" ) )
+	{
+		LE_Exec( "ledit_mat_select none" );
+	}
+	else if ( !Q_stricmp( name, "resetall" ) )
+	{
+		LE_Exec( "ledit_mat_reset all" );
+	}
+	else if ( !Q_stricmp( name, "scope_map" ) )
+	{
+		LE_Exec( "ledit_mat_scope map" );
+	}
+	else if ( !Q_stricmp( name, "scope_global" ) )
+	{
+		LE_Exec( "ledit_mat_scope global" );
+	}
+	else if ( !Q_stricmp( name, "paste" ) )
+	{
+		char	filter[16];
+
+		LE_CvarString( "ui_ledit_mat_filter", filter, sizeof( filter ) );
+		for ( const char *c = filter; *c; c++ )
+		{
+			if ( !isalpha( (unsigned char)*c ) )
+			{
+				filter[0] = 0;	// a command separator in the cvar: paste with the filter of the editor
+				break;
+			}
+		}
+		LE_Exec( "ledit_mat_paste %s", filter );
+	}
+	else if ( !Q_stricmp( name, "addsel" ) || !Q_stricmp( name, "reset" ) || !Q_stricmp( name, "copy" ) )
+	{
+		if ( !LE_QuoteName( row, quoted, sizeof( quoted ) ) )
+		{
+			Com_Printf( "light edit: choose a material in the list first\n" );
+		}
+		else if ( !Q_stricmp( name, "addsel" ) )
+		{
+			LE_Exec( "ledit_mat_select %s add", quoted );
+		}
+		else
+		{
+			LE_Exec( "ledit_mat_%s %s", Q_stricmp( name, "reset" ) ? "copy" : "reset", quoted );
+		}
+	}
+	else if ( !Q_stricmpn( name, "keep_", 5 ) )
+	{
+		for ( int i = 0; i < 8; i++ )
+		{
+			static const char *const props[] = { "kind", "roughness", "metalness", "specular", "bump", "albedo", "emission", "tint" };
+			static const char *const scripts[] = { "kind", "rough", "metal", "spec", "bump", "albedo", "emission", "tint" };
+
+			if ( !Q_stricmp( name + 5, scripts[i] ) )
+			{
+				LE_Exec( "ledit_mat_set %s keep", props[i] );
+			}
+		}
+	}
+	else if ( !Q_stricmp( name, "set_kind" ) )
+	{
+		char	kind[16];
+
+		LE_CvarString( "ui_ledit_mat_kind", kind, sizeof( kind ) );
+		for ( int i = 0; i < RTX_MATK_COUNT; i++ )
+		{
+			if ( !Q_stricmp( kind, s_matKinds[i] ) )
+			{
+				LE_Exec( "ledit_mat_set kind %s", s_matKinds[i] );
+			}
+		}
+	}
+	else if ( !Q_stricmp( name, "set_tint" ) )
+	{
+		char	text[64], *p = text;
+		float	rgb[3];
+		int		n = 0;
+
+		LE_CvarString( "ui_ledit_mat_tint", text, sizeof( text ) );
+		while ( n < 3 )
+		{
+			char	*end;
+
+			rgb[n] = (float)strtod( p, &end );
+			if ( end == p || !std::isfinite( rgb[n] ) )
+			{
+				break;
+			}
+			n++;
+			p = end;
+		}
+		while ( *p == ' ' )
+		{
+			p++;
+		}
+		if ( n == 3 && !*p )
+		{
+			LE_Exec( "ledit_mat_set tint %g %g %g", rgb[0], rgb[1], rgb[2] );
+		}
+		else
+		{
+			Com_Printf( "light edit: the tint is three numbers: r g b\n" );
+		}
+	}
+	else if ( !Q_stricmpn( name, "set_", 4 ) )
+	{
+		for ( size_t i = 0; i < ARRAY_LEN( numeric ); i++ )
+		{
+			if ( !Q_stricmp( name + 4, numeric[i].script ) && LE_ParseNumber( numeric[i].cvar, &v ) )
+			{
+				LE_Exec( "ledit_mat_set %s %g", numeric[i].prop, v );
+			}
+		}
+	}
+}
+
 /*
 =================
 UI_LightEdit_RunScript
@@ -1262,6 +1691,10 @@ qboolean UI_LightEdit_RunScript( const char *name )
 	else if ( !Q_stricmpn( name, "emi_", 4 ) )
 	{
 		LE_RunEmiScript( api, name + 4 );
+	}
+	else if ( !Q_stricmpn( name, "mat_", 4 ) )
+	{
+		LE_RunMatScript( name + 4 );
 	}
 	else if ( !Q_stricmp( name, "endsolo" ) )
 	{

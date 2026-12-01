@@ -29,6 +29,11 @@ int			UI_LightEdit_EmiFeederCount( void );
 const char	*UI_LightEdit_EmiFeederItemText( int index, int column );
 void		UI_LightEdit_EmiFeederSelection( int index );
 
+// Feeder FEEDER_LIGHTEDIT_MAT: the material overrides of both layers.
+int			UI_LightEdit_MatFeederCount( void );
+const char	*UI_LightEdit_MatFeederItemText( int index, int column );
+void		UI_LightEdit_MatFeederSelection( int index );
+
 // Ownerdraw items UI_LIGHTEDIT_SWATCH, UI_LIGHTEDIT_STATS and UI_LIGHTEDIT_SKY.
 void		UI_LightEdit_DrawSwatch( float x, float y, float w, float h );
 void		UI_LightEdit_DrawStats( float x, float y, float scale, const vec4_t color, int fontIndex );

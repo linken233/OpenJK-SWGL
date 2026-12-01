@@ -215,7 +215,7 @@ static qboolean LE_EmiSetScale( int shader, float scale, const char *label )
 	float	before;
 
 	scale = Com_Clamp( 0.0f, LEDIT_EMI_SCALE_MAX, scale );
-	if ( !LE_EmiInfo( shader, NULL, 0, &before, NULL ) )
+	if ( !LE_Finite( scale ) || !LE_EmiInfo( shader, NULL, 0, &before, NULL ) )
 	{
 		return qfalse;
 	}
@@ -555,11 +555,17 @@ void LE_CmdEmissive( void )
 		return;
 	}
 	const int	shader = LE_EmiFind( CG_Argv( 1 ) );
-	const float	scale = Com_Clamp( 0.0f, LEDIT_EMI_SCALE_MAX, (float)atof( CG_Argv( 2 ) ) );
+	const float	typed = (float)atof( CG_Argv( 2 ) );
+	const float	scale = Com_Clamp( 0.0f, LEDIT_EMI_SCALE_MAX, typed );
 	char		name[LEDIT_EMI_NAME_LEN];
 
 	if ( shader < 0 )
 	{
+		return;
+	}
+	if ( !LE_Finite( typed ) )
+	{
+		LE_Msg( "light edit: the scale is not a finite number" );
 		return;
 	}
 	LE_UndoBegin( "emissive scale" );

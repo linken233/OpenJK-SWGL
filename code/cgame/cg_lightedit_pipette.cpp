@@ -20,8 +20,11 @@ static qboolean			s_clipValid = qfalse;
 static rtxLightDesc_t	s_clip;				// intensity in the units of an added light
 static int				s_filter = LEF_ALL;
 
+static void LE_MatPipetteReset( void );
+
 void LE_PipetteInit( void )
 {
+	LE_MatPipetteReset();
 	s_clipValid = qfalse;
 	memset( &s_clip, 0, sizeof( s_clip ) );
 	s_filter = LEF_ALL;
@@ -241,4 +244,94 @@ void LE_PipetteHelp( const char **name, const char **fire, const char **alt, cha
 	}
 	*alt = altBuf;
 	Com_sprintf( wheelBuf, wheelSize, "paste filter: all / colour / intensity / shape (now %s)", s_filterNames[s_filter] );
+}
+
+/*
+=================
+Material clipboard (surface mode)
+
+The clipboard holds the effective override of one material. The filter chooses the fields that a paste writes.
+The copy and paste themselves are in cg_lightedit_material.cpp.
+=================
+*/
+typedef struct {
+	const char	*name;
+	int			mask;
+} ledMatFilter_t;
+
+static const ledMatFilter_t	s_matFilters[] = {
+	{ "all",		RTX_MAT_F_ALL },
+	{ "surface",	RTX_MAT_F_ROUGHNESS | RTX_MAT_F_METALNESS | RTX_MAT_F_SPECULAR | RTX_MAT_F_BUMP },
+	{ "kind",		RTX_MAT_F_KIND },
+	{ "emission",	RTX_MAT_F_EMISSION | RTX_MAT_F_TINT },
+	{ "albedo",		RTX_MAT_F_ALBEDO }
+};
+#define LEDIT_MAT_FILTERS	( (int)( sizeof( s_matFilters ) / sizeof( s_matFilters[0] ) ) )
+
+static qboolean					s_matClipValid = qfalse;
+static char						s_matClipName[RTX_MAT_NAME_LEN];
+static rtxMaterialOverride_t	s_matClip;
+static int						s_matFilter = 0;
+
+static void LE_MatPipetteReset( void )
+{
+	s_matClipValid = qfalse;
+	s_matClipName[0] = 0;
+	memset( &s_matClip, 0, sizeof( s_matClip ) );
+	s_matFilter = 0;
+}
+
+qboolean LE_MatClipValid( void )
+{
+	return s_matClipValid;
+}
+
+void LE_MatClipSet( const char *name, const rtxMaterialOverride_t *ov )
+{
+	Q_strncpyz( s_matClipName, name, sizeof( s_matClipName ) );
+	s_matClip = *ov;
+	s_matClipValid = qtrue;
+}
+
+const char *LE_MatClipName( void )
+{
+	return s_matClipName;
+}
+
+const rtxMaterialOverride_t *LE_MatClipOverride( void )
+{
+	return &s_matClip;
+}
+
+int LE_MatFilterMask( void )
+{
+	return s_matFilters[s_matFilter].mask;
+}
+
+const char *LE_MatFilterName( void )
+{
+	return s_matFilters[s_matFilter].name;
+}
+
+void LE_MatFilterStep( int wheel )
+{
+	s_matFilter = ( ( s_matFilter + wheel ) % LEDIT_MAT_FILTERS + LEDIT_MAT_FILTERS ) % LEDIT_MAT_FILTERS;
+}
+
+qboolean LE_MatFilterSet( const char *name )
+{
+	for ( int i = 0; i < LEDIT_MAT_FILTERS; i++ )
+	{
+		if ( !Q_stricmp( name, s_matFilters[i].name ) )
+		{
+			s_matFilter = i;
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+const char *LE_MatFilterList( void )
+{
+	return "all / surface / kind / emission / albedo";
 }

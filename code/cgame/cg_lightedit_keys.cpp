@@ -43,7 +43,8 @@ static void LE_EntryClose( void )
 
 void LE_KeysUpdate( void )
 {
-	if ( s_entryOpen && ( !CG_LightEdit_Active() || ( s_entryMat ? !LE_MatMode() : s_selList.empty() ) || cg.time - s_entryTime > LEDIT_ENTRY_TIMEOUT
+	// A mode change (Ctrl+T, ledit_surface) closes the entry: its target belongs to the other mode.
+	if ( s_entryOpen && ( !CG_LightEdit_Active() || ( s_entryMat ? !LE_MatMode() : ( LE_MatMode() || s_selList.empty() ) ) || cg.time - s_entryTime > LEDIT_ENTRY_TIMEOUT
 		|| cg.time < s_entryTime ) )
 	{
 		LE_EntryClose();
@@ -111,7 +112,7 @@ static int LE_EntryParse( float *val )
 			return -1;
 		}
 		v = strtod( p, &end );
-		if ( end == p || ( *end && *end != ' ' ) )
+		if ( end == p || ( *end && *end != ' ' ) || !LE_Finite( (float)v ) )
 		{
 			return -1;
 		}
@@ -305,6 +306,7 @@ static qboolean LE_ShortcutKey( int key, int mods )
 		case A_LOW_T:
 			if ( !repeat )
 			{
+				LE_EntryClose();
 				LE_MatSetMode( (qboolean)!LE_MatMode() );
 			}
 			return qtrue;

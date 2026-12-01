@@ -23,6 +23,7 @@ by the Free Software Foundation.
 #include <stdlib.h>
 #include <ctype.h>
 #include <math.h>
+#include <cmath>
 #include <map>
 #include <array>
 
@@ -451,7 +452,7 @@ qboolean RTX_LightEmissive_Get( int shader, char *name, int nameSize, float *sca
 
 qboolean RTX_LightEmissive_Set( int shader, float scale )
 {
-	if ( !RTX_LightEdit_IsReady() || shader < 0 || shader >= (int)g_shaders.size() )
+	if ( !RTX_LightEdit_IsReady() || shader < 0 || shader >= (int)g_shaders.size() || !std::isfinite( scale ) )
 		return qfalse;
 
 	scale = Com_Clamp( 0.0f, EMISSIVE_MAX_SCALE, scale );
