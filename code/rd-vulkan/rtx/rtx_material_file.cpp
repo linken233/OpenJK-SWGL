@@ -31,6 +31,9 @@ by the Free Software Foundation.
 #define MFILE_MAX_KEYS		64		// per block
 #define MFILE_MAX_VALUES	16		// per key
 #define MFILE_GLOBAL_PATH	"materials/global.mat"
+#define MFILE_PRESETS_PATH	"materials/presets.mat"
+#define MFILE_MAX_PRESETS	64
+#define MFILE_PRESET_NAME	RTX_MAT_PRESET_NAME_LEN
 
 struct matKV_t {
 	std::string					key;
@@ -51,8 +54,15 @@ struct matKept_t {
 	std::map<std::string, matExtra_t>	extra;		// by lower-case shader name
 };
 
+struct matPreset_t {
+	std::string				name;
+	rtxMaterialOverride_t	ov;
+};
+
 static matKept_t	g_kept[RTX_MAT_NUM_LAYERS];
 static char			g_mapName[MAX_QPATH] = "";
+static std::vector<matPreset_t>	g_presets;
+static qboolean		g_presetsLoaded = qfalse;
 
 static const char * const g_kinds[RTX_MATK_COUNT] = { "keep", "regular", "mirror", "glass", "water" };
 static const char * const g_layerNames[RTX_MAT_NUM_LAYERS] = { "map", "global" };
@@ -241,23 +251,10 @@ static qboolean ReadNumberKey( const matKV_t &kv, const char *path, float *targe
 	return qtrue;
 }
 
-// Applies one block to a layer. Gives qtrue when an entry was stored.
-static qboolean ApplyBlock( const matBlock_t &blk, int layer, const char *path, std::unordered_set<std::string> &seen )
+// Reads the known keys of a block into ov. The keys that are not used (unknown or bad) go to extra.
+static void ReadKeys( const matBlock_t &blk, const matKV_t *nameKey, const char *path, rtxMaterialOverride_t &ov, std::vector<matKV_t> &extra )
 {
-	const matKV_t *shader = FindKey( blk, "shader" );
-
-	if ( !shader || shader->vals.empty() || shader->vals[0].empty() || shader->vals[0].size() >= MAX_QPATH )
-	{
-		Com_Printf( "material file: %s: block without a usable shader name is kept, not applied\n", path );
-		g_kept[layer].unknown.push_back( blk );
-		return qfalse;
-	}
-
-	rtxMaterialOverride_t	ov;
-	matExtra_t				extra;
-
 	Com_Memset( &ov, 0, sizeof( ov ) );
-	extra.name = shader->vals[0];
 
 	for ( size_t i = 0; i < blk.kv.size(); i++ )
 	{
@@ -265,7 +262,7 @@ static qboolean ApplyBlock( const matBlock_t &blk, int layer, const char *path, 
 		const char		*k = kv.key.c_str();
 		qboolean		ok = qfalse;
 
-		if ( &kv == shader )
+		if ( &kv == nameKey )
 			continue;
 
 		if ( !Q_stricmp( k, "kind" ) )
@@ -314,8 +311,27 @@ static qboolean ApplyBlock( const matBlock_t &blk, int layer, const char *path, 
 		}
 
 		if ( !ok )
-			extra.kv.push_back( kv );
+			extra.push_back( kv );
 	}
+}
+
+// Applies one block to a layer. Gives qtrue when an entry was stored.
+static qboolean ApplyBlock( const matBlock_t &blk, int layer, const char *path, std::unordered_set<std::string> &seen )
+{
+	const matKV_t *shader = FindKey( blk, "shader" );
+
+	if ( !shader || shader->vals.empty() || shader->vals[0].empty() || shader->vals[0].size() >= MAX_QPATH )
+	{
+		Com_Printf( "material file: %s: block without a usable shader name is kept, not applied\n", path );
+		g_kept[layer].unknown.push_back( blk );
+		return qfalse;
+	}
+
+	rtxMaterialOverride_t	ov;
+	matExtra_t				extra;
+
+	extra.name = shader->vals[0];
+	ReadKeys( blk, shader, path, ov, extra.kv );
 
 	if ( ov.fields == 0 )
 	{
@@ -383,6 +399,156 @@ static void LoadLayer( int layer )
 	Com_Printf( "material file: %s: %i overrides\n", path, RTX_MaterialEdit_Count( layer ) );
 }
 
+/*
+=================
+Presets
+=================
+*/
+
+// Built-in presets, used when materials/presets.mat is missing or has no usable block.
+static void DefaultPresets( void )
+{
+	static const struct { const char *name; int fields; int kind; float rough, metal, spec, emission; } defs[] = {
+		{ "polished_metal", RTX_MAT_F_KIND | RTX_MAT_F_ROUGHNESS | RTX_MAT_F_METALNESS, RTX_MATK_REGULAR, 0.08f, 1.0f, 0, 0 },
+		{ "brushed_metal", RTX_MAT_F_KIND | RTX_MAT_F_ROUGHNESS | RTX_MAT_F_METALNESS, RTX_MATK_REGULAR, 0.35f, 1.0f, 0, 0 },
+		{ "mirror", RTX_MAT_F_KIND | RTX_MAT_F_ROUGHNESS, RTX_MATK_MIRROR, 0.0f, 0, 0, 0 },
+		{ "clear_glass", RTX_MAT_F_KIND, RTX_MATK_GLASS, 0, 0, 0, 0 },
+		{ "water", RTX_MAT_F_KIND, RTX_MATK_WATER, 0, 0, 0, 0 },
+		{ "matte", RTX_MAT_F_KIND | RTX_MAT_F_ROUGHNESS | RTX_MAT_F_METALNESS | RTX_MAT_F_SPECULAR, RTX_MATK_REGULAR, 1.0f, 0.0f, 0.5f, 0 },
+		{ "glossy_plastic", RTX_MAT_F_KIND | RTX_MAT_F_ROUGHNESS | RTX_MAT_F_METALNESS | RTX_MAT_F_SPECULAR, RTX_MATK_REGULAR, 0.15f, 0.0f, 1.0f, 0 },
+		{ "emissive", RTX_MAT_F_EMISSION, 0, 0, 0, 0, 4.0f }
+	};
+
+	g_presets.clear();
+
+	for ( size_t i = 0; i < ARRAY_LEN( defs ); i++ )
+	{
+		matPreset_t p;
+
+		Com_Memset( &p.ov, 0, sizeof( p.ov ) );
+		p.name = defs[i].name;
+		p.ov.fields = defs[i].fields;
+		p.ov.kind = defs[i].kind;
+		p.ov.roughness = defs[i].rough;
+		p.ov.metalness = defs[i].metal;
+		p.ov.specular = defs[i].spec;
+		p.ov.emission = defs[i].emission;
+		g_presets.push_back( p );
+	}
+}
+
+// A preset name is a command argument: letters, digits, '_', '-' and '.' only.
+static qboolean ValidPresetName( const std::string &name )
+{
+	if ( name.empty() || name.size() >= MFILE_PRESET_NAME )
+		return qfalse;
+
+	for ( size_t i = 0; i < name.size(); i++ )
+	{
+		const unsigned char c = (unsigned char)name[i];
+
+		if ( !isalnum( c ) && c != '_' && c != '-' && c != '.' )
+			return qfalse;
+	}
+
+	return qtrue;
+}
+
+// Reads materials/presets.mat: blocks as in a layer file, with "preset <name>" (or "shader <name>") as the name.
+static void LoadPresets( void )
+{
+	void	*buffer = NULL;
+	const long len = ri.FS_ReadFile( MFILE_PRESETS_PATH, &buffer );
+
+	g_presets.clear();
+	g_presetsLoaded = qtrue;
+
+	if ( len > 0 && buffer && len <= MFILE_MAX_BYTES )
+	{
+		std::vector<matBlock_t>	blocks;
+
+		ParseText( (const char *)buffer, MFILE_PRESETS_PATH, blocks );
+
+		for ( size_t b = 0; b < blocks.size(); b++ )
+		{
+			const matKV_t			*nameKey = FindKey( blocks[b], "preset" );
+			matPreset_t				p;
+			rtxMaterialOverride_t	ov;
+			std::vector<matKV_t>	unused;
+
+			if ( !nameKey )
+				nameKey = FindKey( blocks[b], "shader" );
+
+			if ( !nameKey || nameKey->vals.empty() || !ValidPresetName( nameKey->vals[0] ) )
+			{
+				Com_Printf( "material file: %s: preset block without a usable name (1 to %i of A-Z a-z 0-9 _ - .), ignored\n",
+					MFILE_PRESETS_PATH, MFILE_PRESET_NAME - 1 );
+				continue;
+			}
+
+			ReadKeys( blocks[b], nameKey, MFILE_PRESETS_PATH, ov, unused );
+
+			for ( size_t k = 0; k < unused.size(); k++ )
+				Com_Printf( "material file: %s: preset %s: key %s ignored\n", MFILE_PRESETS_PATH, nameKey->vals[0].c_str(), unused[k].key.c_str() );
+
+			if ( !ov.fields || !RTX_MaterialEdit_Sanitize( &ov, &p.ov ) )
+			{
+				Com_Printf( "material file: %s: preset %s has no usable key, ignored\n", MFILE_PRESETS_PATH, nameKey->vals[0].c_str() );
+				continue;
+			}
+
+			p.name = nameKey->vals[0];
+
+			size_t n = 0;
+
+			while ( n < g_presets.size() && Q_stricmp( g_presets[n].name.c_str(), p.name.c_str() ) )
+				n++;
+
+			if ( n < g_presets.size() )
+			{
+				Com_Printf( "material file: %s: preset %s appears twice, the last block wins\n", MFILE_PRESETS_PATH, p.name.c_str() );
+				g_presets[n] = p;
+			}
+			else if ( (int)g_presets.size() < MFILE_MAX_PRESETS )
+				g_presets.push_back( p );
+			else
+				Com_Printf( "material file: %s: more than %i presets, %s ignored\n", MFILE_PRESETS_PATH, MFILE_MAX_PRESETS, p.name.c_str() );
+		}
+	}
+	else if ( len > MFILE_MAX_BYTES )
+		Com_Printf( "material file: %s is larger than %i bytes, not read\n", MFILE_PRESETS_PATH, MFILE_MAX_BYTES );
+
+	if ( buffer )
+		ri.FS_FreeFile( buffer );
+
+	if ( g_presets.empty() )
+		DefaultPresets();
+	else
+		Com_Printf( "material file: %s: %i presets\n", MFILE_PRESETS_PATH, (int)g_presets.size() );
+}
+
+int RTX_MaterialFile_CountPresets( void )
+{
+	if ( !g_presetsLoaded )
+		LoadPresets();
+
+	return (int)g_presets.size();
+}
+
+qboolean RTX_MaterialFile_GetPreset( int i, char *name, int nameSize, rtxMaterialOverride_t *out )
+{
+	if ( i < 0 || i >= RTX_MaterialFile_CountPresets() )
+		return qfalse;
+
+	if ( name && nameSize > 0 )
+		Q_strncpyz( name, g_presets[i].name.c_str(), nameSize );
+
+	if ( out )
+		*out = g_presets[i].ov;
+
+	return qtrue;
+}
+
 void RTX_MaterialFile_Load( const char *mapname )
 {
 	if ( mapname != g_mapName )
@@ -398,6 +564,7 @@ void RTX_MaterialFile_Load( const char *mapname )
 
 	LoadLayer( RTX_MAT_LAYER_GLOBAL );
 	LoadLayer( RTX_MAT_LAYER_MAP );
+	LoadPresets();
 }
 
 /*

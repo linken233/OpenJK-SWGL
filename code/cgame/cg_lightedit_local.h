@@ -206,6 +206,9 @@ const char	*LE_MatFilterName( void );
 void		LE_MatFilterStep( int wheel );						// the wheel cycles the filter
 qboolean	LE_MatFilterSet( const char *name );				// by name; qfalse when unknown
 const char	*LE_MatFilterList( void );							// "all / surface / ..." for the help text
+int			LE_MatFilterIndex( void );							// 0 .. LE_MatFilterCount() - 1
+int			LE_MatFilterCount( void );
+void		LE_MatFilterSetIndex( int i );
 
 // Tool 9, mute and solo, display filter, still accumulation (cg_lightedit_solo.cpp).
 void		LE_SoloInit( void );								// registers the cvar, drops the state
@@ -334,6 +337,8 @@ void		LE_CmdMatMove( void );								// ledit_mat_move <map|global>
 void		LE_CmdMatHighlight( void );							// ledit_mat_highlight [0|1]
 void		LE_CmdMatCopy( void );								// ledit_mat_copy <name|aim>
 void		LE_CmdMatPaste( void );								// ledit_mat_paste [filter]
+void		LE_CmdMatPreset( void );							// ledit_mat_preset [name|number]
+void		LE_MatCompare( qboolean on );						// Ctrl+B held: selection without overrides
 
 // Free camera (cg_lightedit_cam.cpp, declared in cg_freecam.h).
 #include "cg_freecam.h"

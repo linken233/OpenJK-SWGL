@@ -313,6 +313,21 @@ const char *LE_MatFilterName( void )
 	return s_matFilters[s_matFilter].name;
 }
 
+int LE_MatFilterIndex( void )
+{
+	return s_matFilter;
+}
+
+int LE_MatFilterCount( void )
+{
+	return LEDIT_MAT_FILTERS;
+}
+
+void LE_MatFilterSetIndex( int i )
+{
+	s_matFilter = ( i % LEDIT_MAT_FILTERS + LEDIT_MAT_FILTERS ) % LEDIT_MAT_FILTERS;
+}
+
 void LE_MatFilterStep( int wheel )
 {
 	s_matFilter = ( ( s_matFilter + wheel ) % LEDIT_MAT_FILTERS + LEDIT_MAT_FILTERS ) % LEDIT_MAT_FILTERS;

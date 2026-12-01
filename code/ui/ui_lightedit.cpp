@@ -260,7 +260,18 @@ static const char s_menuTextMaterials[] = R"MENU(
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_copy" } }
   itemDef { name b_mat_paste type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 556 387 78 14 text "Paste" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 39 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_paste" } }
-  itemDef { name mat_note text "The values are those of the material selected in the game (a row click or tool 1 selects it). Set writes them to the edit layer; Default removes the field. Move moves the entries of the selection from the other layer." rect 326 406 308 36 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration autowrapped }
+)MENU";
+
+// Second part of the Materials page: presets. A separate literal keeps each one under the compiler limit.
+static const char s_menuTextMaterials2[] = R"MENU(
+  itemDef { name l_mat_preset type ITEM_TYPE_LISTBOX style WINDOW_STYLE_FILLED rect 326 405 228 34 elementwidth 220 elementheight 10 elementtype LISTBOX_TEXT feeder 36
+   font 2 textscale .4 border 1 bordersize 1 bordercolor 1 .682 0 .6 backcolor 0 0 0 .55 forecolor .85 .85 .85 1 outlinecolor 1 .682 0 .3 visible 1
+   columns 2  0 100 100  104 116 116
+   action { play "sound/interface/button1.wav" } }
+  itemDef { name b_mat_preset type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 558 405 76 14 text "Apply preset" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 38 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
+   action { play "sound/interface/button1.wav" ; uiScript "ledit_mat_preset" } }
+  itemDef { name mat_preset_note text "on the selection (edit layer)" rect 558 421 76 18 font 2 textscale .35 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration autowrapped }
+  itemDef { name mat_note text "Fields: game selection. Default removes a field." rect 326 442 244 12 font 2 textscale .35 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration }
 )MENU";
 
 static const char s_menuTextClose[] = R"MENU(
@@ -294,6 +305,15 @@ typedef struct {
 } ledMatRow_t;
 
 static std::vector<ledMatRow_t>	s_matRows;		// overrides of both layers that pass the search
+
+typedef struct {
+	int		fields;
+	char	name[RTX_MAT_PRESET_NAME_LEN];
+} ledPresetRow_t;
+
+static std::vector<ledPresetRow_t>	s_presetRows;	// presets of the renderer
+static qboolean			s_presetRowsValid;
+static int				s_presetRowsGeneration;		// a reload of the presets also changes Generation
 static qboolean			s_matRowsValid;
 static int				s_matRowsGeneration;
 static int				s_matRowsCount;
@@ -410,6 +430,7 @@ static void LE_EnsureCvars( void )
 	ui.Cvar_Create( "ui_ledit_mat_tint", "1 1 1", 0 );
 	ui.Cvar_Create( "ui_ledit_mat_filter", "all", 0 );
 	ui.Cvar_Create( "ui_ledit_mat_head", "", 0 );
+	ui.Cvar_Create( "ui_ledit_mat_preset", "", 0 );
 }
 
 /*
@@ -502,6 +523,7 @@ static qboolean LE_LoadMenu( void )
 		text += LE_TagPage( s_menuTextSky, "sky" );
 		text += LE_TagPage( s_menuTextEmissive, "emissive" );
 		text += LE_TagPage( s_menuTextMaterials, "materials" );
+		text += LE_TagPage( s_menuTextMaterials2, "materials" );
 		text += s_menuTextClose;
 		LE_ParseBuffer( text.c_str(), "lightedit (built in)" );
 	}
@@ -969,6 +991,7 @@ int UI_LightEdit_MatFeederCount( void )
 
 // Columns: layer, shader name, short names of the fields that are set ("kind rough ..", cut at LE_MAT_SET_SHOWN).
 #define LE_MAT_SET_SHOWN	20
+#define LE_MAT_NAME_SHOWN	30
 
 const char *UI_LightEdit_MatFeederItemText( int index, int column )
 {
@@ -995,8 +1018,20 @@ const char *UI_LightEdit_MatFeederItemText( int index, int column )
 		Q_strncpyz( out, row.layer == RTX_MAT_LAYER_MAP ? "map" : "global", sizeof( buffers[0] ) );
 		break;
 	case 1:
-		Q_strncpyz( out, row.name, sizeof( buffers[0] ) );
+	{
+		// Cut at the start: the column has room for LE_MAT_NAME_SHOWN characters; the end of a name differs most.
+		const int len = (int)strlen( row.name );
+
+		if ( len > LE_MAT_NAME_SHOWN )
+		{
+			Com_sprintf( out, sizeof( buffers[0] ), "~%s", row.name + len - ( LE_MAT_NAME_SHOWN - 1 ) );
+		}
+		else
+		{
+			Q_strncpyz( out, row.name, sizeof( buffers[0] ) );
+		}
 		break;
+	}
 	case 2:
 		out[0] = 0;
 		for ( size_t i = 0; i < ARRAY_LEN( fieldWords ); i++ )
@@ -1089,6 +1124,99 @@ void UI_LightEdit_MatFeederSelection( int index )
 	if ( LE_QuoteName( rows[index].name, quoted, sizeof( quoted ) ) )
 	{
 		LE_Exec( "ledit_mat_select %s", quoted );
+	}
+}
+
+/*
+=================
+Presets (page "materials", feeder FEEDER_LIGHTEDIT_PRESET)
+=================
+*/
+static const std::vector<ledPresetRow_t> &LE_PresetRows( const rtxLightEditAPI_t *api )
+{
+	if ( !api || !api->CountMaterialPresets || !api->GetMaterialPreset )
+	{
+		s_presetRows.clear();
+		s_presetRowsValid = qfalse;
+		return s_presetRows;
+	}
+
+	const int generation = api->Generation();
+
+	if ( s_presetRowsValid && generation == s_presetRowsGeneration )
+	{
+		return s_presetRows;
+	}
+
+	const int count = api->CountMaterialPresets();
+
+	s_presetRows.clear();
+	for ( int i = 0; i < count; i++ )
+	{
+		ledPresetRow_t			row;
+		rtxMaterialOverride_t	o;
+
+		if ( api->GetMaterialPreset( i, row.name, sizeof( row.name ), &o ) )
+		{
+			row.fields = o.fields;
+			s_presetRows.push_back( row );
+		}
+	}
+	s_presetRowsValid = qtrue;
+	s_presetRowsGeneration = generation;
+	return s_presetRows;
+}
+
+int UI_LightEdit_PresetFeederCount( void )
+{
+	return (int)LE_PresetRows( LE_Api() ).size();
+}
+
+// Columns: name, fields that the preset sets.
+const char *UI_LightEdit_PresetFeederItemText( int index, int column )
+{
+	static char	buffers[4][64];
+	static int	next;
+	static const struct { int bit; const char *word; } fieldWords[] = {
+		{ RTX_MAT_F_KIND, "kind" }, { RTX_MAT_F_ROUGHNESS, "rough" }, { RTX_MAT_F_METALNESS, "metal" }, { RTX_MAT_F_SPECULAR, "spec" },
+		{ RTX_MAT_F_BUMP, "bump" }, { RTX_MAT_F_ALBEDO, "albedo" }, { RTX_MAT_F_EMISSION, "emit" }, { RTX_MAT_F_TINT, "tint" }
+	};
+
+	const std::vector<ledPresetRow_t> &rows = LE_PresetRows( LE_Api() );
+
+	if ( index < 0 || index >= (int)rows.size() )
+	{
+		return "";
+	}
+
+	char *out = buffers[next++ & 3];
+
+	out[0] = 0;
+	if ( column == 0 )
+	{
+		Q_strncpyz( out, rows[index].name, sizeof( buffers[0] ) );
+	}
+	else if ( column == 1 )
+	{
+		for ( size_t i = 0; i < ARRAY_LEN( fieldWords ); i++ )
+		{
+			if ( rows[index].fields & fieldWords[i].bit )
+			{
+				Q_strcat( out, sizeof( buffers[0] ), out[0] ? va( " %s", fieldWords[i].word ) : fieldWords[i].word );
+			}
+		}
+	}
+	return out;
+}
+
+// A click on a row only chooses the preset; "Apply preset" sends it.
+void UI_LightEdit_PresetFeederSelection( int index )
+{
+	const std::vector<ledPresetRow_t> &rows = LE_PresetRows( LE_Api() );
+
+	if ( index >= 0 && index < (int)rows.size() )
+	{
+		ui.Cvar_Set( "ui_ledit_mat_preset", rows[index].name );
 	}
 }
 
@@ -1679,9 +1807,24 @@ static void LE_RunMatScript( const char *name )
 			LE_Exec( "ledit_mat_move %s", !Q_stricmp( name, "move_map" ) ? "map" : "global" );
 		}
 	}
-	else if ( ( !Q_stricmpn( name, "set_", 4 ) || !Q_stricmpn( name, "keep_", 5 ) || !Q_stricmp( name, "paste" ) ) && !LE_MatNeedSelection() )
+	else if ( ( !Q_stricmpn( name, "set_", 4 ) || !Q_stricmpn( name, "keep_", 5 ) || !Q_stricmp( name, "paste" ) || !Q_stricmp( name, "preset" ) )
+		&& !LE_MatNeedSelection() )
 	{
 		// Set, Default and Paste write to the selection of the game: nothing to do without one.
+	}
+	else if ( !Q_stricmp( name, "preset" ) )
+	{
+		char	preset[RTX_MAT_PRESET_NAME_LEN];
+
+		LE_CvarString( "ui_ledit_mat_preset", preset, sizeof( preset ) );
+		if ( !LE_QuoteName( preset, quoted, sizeof( quoted ) ) )
+		{
+			Com_Printf( "light edit: choose a preset in the list first\n" );
+		}
+		else
+		{
+			LE_Exec( "ledit_mat_preset %s", quoted );
+		}
 	}
 	else if ( !Q_stricmp( name, "paste" ) )
 	{

@@ -271,6 +271,8 @@ static const char	*s_bindsText =
 	"// Surface mode: materials instead of lights (Ctrl+T works without a bind).\n"
 	"// bind <key> \"ledit_surface\"\n"
 	"// In surface mode Ctrl+G switches the edit layer (map / global), Ctrl+H the selection pulse.\n"
+	"// Hold Ctrl+B to see the selection without its overrides (A/B compare).\n"
+	"// ledit_mat_preset lists the material presets; ledit_mat_preset <name> applies one.\n"
 	"// bind <key> \"ledit_mat_highlight\"\n"
 	"// Selection: delete, deselect, go to, numeric menu.\n"
 	"bind KP_DEL \"ledit_delete\"\n"

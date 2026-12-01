@@ -19,7 +19,7 @@ by the Free Software Foundation.
 #pragma once
 
 #define RTX_LIGHTEDIT_API_NAME		"rtxLightEdit_v1"
-#define RTX_LIGHTEDIT_API_VERSION	10
+#define RTX_LIGHTEDIT_API_VERSION	11
 
 #define RTX_LIGHTEDIT_NAME_LEN		32
 
@@ -222,6 +222,7 @@ enum {
 #define RTX_MAT_MAX_EMISSION	100.0f
 
 #define RTX_MAT_NAME_LEN		64		// MAX_QPATH
+#define RTX_MAT_PRESET_NAME_LEN	32		// version 11: preset names, with the terminating zero
 
 typedef struct {
 	int		fields;			// RTX_MAT_F_* bits: the values that are set; 0 = no override
@@ -385,4 +386,15 @@ typedef struct rtxLightEditAPI_s {
 	// Materials of the layer whose entry differs from the last load or save (added, changed or removed).
 	// rtxLightStats_t::unsavedChanges does not count them. 0 when RTX is not ready.
 	int			(*CountUnsavedMaterials)( int layer );
+
+	// Version 11.
+
+	// Presets: named overrides from materials/presets.mat, else a built-in list. The values are clamped as in
+	// SetMaterial. A map load and Reload read the file again. i is 0 .. count - 1.
+	int			(*CountMaterialPresets)( void );
+	qboolean	(*GetMaterialPreset)( int i, char *name, int nameSize, rtxMaterialOverride_t *out );
+
+	// A/B compare: the materials of these names render without their overrides (both layers) and without the
+	// pulse. Not an edit: no data change, nothing unsaved. count 0 ends it; a map load ends it.
+	void		(*SetMaterialBypass)( const char * const *names, int count );
 } rtxLightEditAPI_t;

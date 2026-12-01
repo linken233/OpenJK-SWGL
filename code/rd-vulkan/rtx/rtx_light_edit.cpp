@@ -1886,6 +1886,23 @@ static int LE_CountUnsavedMaterials( int layer )
 	return RTX_LightEdit_IsReady() ? RTX_MaterialEdit_CountUnsaved( layer ) : 0;
 }
 
+static int LE_CountMaterialPresets( void )
+{
+	return RTX_LightEdit_IsReady() ? RTX_MaterialFile_CountPresets() : 0;
+}
+
+static qboolean LE_GetMaterialPreset( int i, char *name, int nameSize, rtxMaterialOverride_t *out )
+{
+	return LE_NotReady() ? qfalse : RTX_MaterialFile_GetPreset( i, name, nameSize, out );
+}
+
+// Ending the compare works without RTX too, as the highlight.
+static void LE_SetMaterialBypass( const char * const *names, int count )
+{
+	if ( RTX_LightEdit_IsReady() || count <= 0 )
+		RTX_MaterialEdit_SetBypass( names, count );
+}
+
 /*
 =================
 The table that the game gets
@@ -1931,6 +1948,9 @@ static void		LS_SetMaterialHighlight( const char * const *names, int count ) { R
 static int		LS_CountMaterialOverrides( int layer )			{ R_SyncRenderThread(); return LE_CountMaterialOverrides( layer ); }
 static qboolean	LS_GetMaterialOverride( int layer, int i, char *name, int nameSize, rtxMaterialOverride_t *out ) { R_SyncRenderThread(); return LE_GetMaterialOverride( layer, i, name, nameSize, out ); }
 static int		LS_CountUnsavedMaterials( int layer )			{ R_SyncRenderThread(); return LE_CountUnsavedMaterials( layer ); }
+static int		LS_CountMaterialPresets( void )					{ R_SyncRenderThread(); return LE_CountMaterialPresets(); }
+static qboolean	LS_GetMaterialPreset( int i, char *name, int nameSize, rtxMaterialOverride_t *out ) { R_SyncRenderThread(); return LE_GetMaterialPreset( i, name, nameSize, out ); }
+static void		LS_SetMaterialBypass( const char * const *names, int count ) { R_SyncRenderThread(); LE_SetMaterialBypass( names, count ); }
 
 static rtxLightEditAPI_t g_apiSync = {
 	RTX_LIGHTEDIT_API_VERSION,
@@ -1975,7 +1995,10 @@ static rtxLightEditAPI_t g_apiSync = {
 	LS_SetMaterialHighlight,
 	LS_CountMaterialOverrides,
 	LS_GetMaterialOverride,
-	LS_CountUnsavedMaterials
+	LS_CountUnsavedMaterials,
+	LS_CountMaterialPresets,
+	LS_GetMaterialPreset,
+	LS_SetMaterialBypass
 };
 
 void *RTX_LightEdit_GetExtension( const char *name )

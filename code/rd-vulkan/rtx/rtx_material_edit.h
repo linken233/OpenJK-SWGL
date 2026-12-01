@@ -46,6 +46,9 @@ void		RTX_MaterialEdit_ClearChanged( int layer );	// after a load or a save of t
 int			RTX_MaterialEdit_CountUnsaved( int layer );	// materials whose entry differs from the last load or save
 const char	*RTX_MaterialEdit_LastError( void );
 
+// Clamps the set values of an override as Set does. False with the last error on a non-finite value or a bad kind.
+qboolean	RTX_MaterialEdit_Sanitize( const rtxMaterialOverride_t *in, rtxMaterialOverride_t *out );
+
 // True when the shader casts light through the emissive list (its emission is the emissive factor).
 qboolean	RTX_MaterialEdit_IsEmissiveListed( const char *name );
 
@@ -53,6 +56,9 @@ qboolean	RTX_MaterialEdit_IsEmissiveListed( const char *name );
 qboolean	RTX_MaterialEdit_Describe( int shaderHint, const char *name, rtxMaterialDesc_t *out );
 qboolean	RTX_MaterialEdit_PickName( int *shader, char *name, int nameSize );
 void		RTX_MaterialEdit_SetHighlight( const char * const *names, int count );
+
+// API version 11: the materials of these names get no override row and no pulse (A/B compare). Not an edit.
+void		RTX_MaterialEdit_SetBypass( const char * const *names, int count );
 
 // Tint of the light that the polygons of a material cast, from its row. O(1). 1 1 1 without a tint.
 void		RTX_MaterialEdit_EmissionTint( const rtx_material_t *material, vec3_t out );

@@ -34,6 +34,11 @@ int			UI_LightEdit_MatFeederCount( void );
 const char	*UI_LightEdit_MatFeederItemText( int index, int column );
 void		UI_LightEdit_MatFeederSelection( int index );
 
+// Feeder FEEDER_LIGHTEDIT_PRESET: the material presets of the renderer.
+int			UI_LightEdit_PresetFeederCount( void );
+const char	*UI_LightEdit_PresetFeederItemText( int index, int column );
+void		UI_LightEdit_PresetFeederSelection( int index );
+
 // Ownerdraw items UI_LIGHTEDIT_SWATCH, UI_LIGHTEDIT_STATS and UI_LIGHTEDIT_SKY.
 void		UI_LightEdit_DrawSwatch( float x, float y, float w, float h );
 void		UI_LightEdit_DrawStats( float x, float y, float scale, const vec4_t color, int fontIndex );

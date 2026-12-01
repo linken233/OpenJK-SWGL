@@ -56,6 +56,9 @@ static int			g_rowsHighlightGeneration;
 
 static std::unordered_set<std::string>	g_highlight;	// lower-case names
 static int			g_highlightGeneration = 0;
+static std::unordered_set<std::string>	g_bypass;		// lower-case names drawn without their overrides (A/B compare)
+static int			g_bypassGeneration = 0;
+static int			g_rowsBypassGeneration;
 
 static const char * const g_kindNames[RTX_MATK_COUNT] = { "keep", "regular", "mirror", "glass", "water" };
 static const char * const g_layerNames[RTX_MAT_NUM_LAYERS] = { "map", "global" };
@@ -193,6 +196,11 @@ static qboolean Sanitize( const rtxMaterialOverride_t *in, rtxMaterialOverride_t
 	return qtrue;
 }
 
+qboolean RTX_MaterialEdit_Sanitize( const rtxMaterialOverride_t *in, rtxMaterialOverride_t *out )
+{
+	return Sanitize( in, out );
+}
+
 /*
 =================
 Store
@@ -212,6 +220,8 @@ void RTX_MaterialEdit_ResetAll( void )
 	g_pick = -1;
 	g_highlight.clear();
 	g_highlightGeneration++;
+	g_bypass.clear();
+	g_bypassGeneration++;
 	g_generation++;
 	RTX_LightEdit_BumpGeneration();
 }
@@ -533,6 +543,25 @@ void RTX_MaterialEdit_SetHighlight( const char * const *names, int count )
 	RTX_LightEdit_BumpGeneration();
 }
 
+void RTX_MaterialEdit_SetBypass( const char * const *names, int count )
+{
+	std::unordered_set<std::string>	set;
+	std::string						key;
+
+	for ( int i = 0; names && i < count; i++ )
+	{
+		if ( names[i] && MakeKey( names[i], key ) )
+			set.insert( key );
+	}
+
+	if ( set == g_bypass )
+		return;
+
+	g_bypass.swap( set );
+	g_bypassGeneration++;
+	RTX_LightEdit_BumpGeneration();
+}
+
 static qboolean Effective( const std::string &key, rtxMaterialOverride_t *out );
 
 // RTX_MATK_* of a baked kind, or RTX_MATK_OTHER for a kind that an override does not replace.
@@ -718,7 +747,7 @@ void RTX_MaterialEdit_UpdateRows( void )
 
 	if ( g_rowsValid && g_rowsGeneration == g_generation && g_rowsMaterials == materials
 		&& g_rowsEmissiveGeneration == emissiveGeneration && g_rowsEmissiveCount == emissiveCount
-		&& g_rowsHighlightGeneration == g_highlightGeneration )
+		&& g_rowsHighlightGeneration == g_highlightGeneration && g_rowsBypassGeneration == g_bypassGeneration )
 		return;
 
 	g_rowsValid = qtrue;
@@ -727,6 +756,7 @@ void RTX_MaterialEdit_UpdateRows( void )
 	g_rowsEmissiveGeneration = emissiveGeneration;
 	g_rowsEmissiveCount = emissiveCount;
 	g_rowsHighlightGeneration = g_highlightGeneration;
+	g_rowsBypassGeneration = g_bypassGeneration;
 
 	Com_Memset( g_rows, 0, sizeof( g_rows ) );
 	RTX_MaterialEdit_MarkStagingDirty();
@@ -753,6 +783,10 @@ void RTX_MaterialEdit_UpdateRows( void )
 		rtxMaterialOverride_t	ov;
 
 		if ( !mat || mat->parent || !shader || !MakeKey( shader->name, key ) )
+			continue;
+
+		// A/B compare: the row stays zero, no override and no pulse.
+		if ( !g_bypass.empty() && g_bypass.count( key ) )
 			continue;
 
 		if ( Effective( key, &ov ) )

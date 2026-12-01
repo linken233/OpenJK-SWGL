@@ -1152,8 +1152,23 @@ static void LE_Cmd_LightEdit( void )
 			s_api->GetStats( &st );
 			if ( st.unsavedChanges > 0 || mats > 0 )
 			{
-				LE_Msg( "light edit: %d unsaved changes and %d unsaved materials kept in memory until the next map load (ledit_save to write them, lightedit 0 discard to drop them)",
-					st.unsavedChanges, mats );
+				char	what[96];
+
+				// A zero term is left out.
+				if ( st.unsavedChanges > 0 && mats > 0 )
+				{
+					Com_sprintf( what, sizeof( what ), "%d unsaved changes and %d unsaved materials", st.unsavedChanges, mats );
+				}
+				else if ( mats > 0 )
+				{
+					Com_sprintf( what, sizeof( what ), "%d unsaved material%s", mats, mats == 1 ? "" : "s" );
+				}
+				else
+				{
+					Com_sprintf( what, sizeof( what ), "%d unsaved change%s", st.unsavedChanges, st.unsavedChanges == 1 ? "" : "s" );
+				}
+				LE_Msg( "light edit: %s kept in memory until the next map load (ledit_save to write them, lightedit 0 discard to drop them)",
+					what );
 			}
 		}
 	}
@@ -1702,6 +1717,7 @@ qboolean CG_LightEdit_ConsoleCommand( const char *cmd )
 		{ "ledit_mat_highlight",	LE_CmdMatHighlight },
 		{ "ledit_mat_copy",	LE_CmdMatCopy },
 		{ "ledit_mat_paste",	LE_CmdMatPaste },
+		{ "ledit_mat_preset",	LE_CmdMatPreset },
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( commands ); i++ )
@@ -1765,7 +1781,7 @@ void CG_LightEdit_InitConsoleCommands( void )
 		"ledit_sky", "ledit_sun", "ledit_sun_here", "ledit_sun_color", "ledit_sun_brightness",
 		"ledit_sun_angle", "ledit_sky_reset", "ledit_sky_diffuse", "ledit_ambient", "ledit_ambient_reset",
 		"ledit_surface", "ledit_mat_list", "ledit_mat_select", "ledit_mat_set", "ledit_mat_reset", "ledit_mat_scope",
-		"ledit_mat_copy", "ledit_mat_paste", "ledit_mat_move", "ledit_mat_highlight"
+		"ledit_mat_copy", "ledit_mat_paste", "ledit_mat_move", "ledit_mat_highlight", "ledit_mat_preset"
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( names ); i++ )
@@ -2231,7 +2247,7 @@ static void LE_DrawHelp( void )
 	if ( LE_MatMode() )
 	{
 		LE_MatHelp( &name, &fire, &alt, wheelBuf, sizeof( wheelBuf ) );
-		LE_Text( 6, y, va( "SURFACE EDIT [%s]  tool %s   (keys 1 5 6 8, Ctrl+G layer, Ctrl+H pulse, Ctrl+T: lights)",
+		LE_Text( 6, y, va( "SURFACE EDIT [%s]  tool %s   (keys 1 5 6 8, Ctrl+G layer, Ctrl+H pulse, hold Ctrl+B A/B, Ctrl+T: lights)",
 			LE_MatScopeName(), name ), LE_MatScope() == RTX_MAT_LAYER_GLOBAL ? colOrange : colWhite );
 		y += h + 2;
 		LE_Text( 6, y, va( "Fire: %s", fire ), colGrey );

@@ -116,6 +116,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define FEEDER_LIGHTEDIT_EMI				0x21			// Emissive shaders of the light edit menu
 #define FEEDER_CHAR_MOVESET					0x22			// Movesets (animation overrides) of the character (character menu)
 #define FEEDER_LIGHTEDIT_MAT				0x23			// Material overrides of the light edit menu
+#define FEEDER_LIGHTEDIT_PRESET				0x24			// Material presets of the light edit menu
 
 #define UI_VERSION				200
 #define UI_HANDICAP				200

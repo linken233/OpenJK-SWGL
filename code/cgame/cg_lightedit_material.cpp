@@ -33,6 +33,9 @@ static qboolean					s_matHlOn = qtrue;			// Ctrl+H, ledit_mat_highlight
 static int						s_matHlQuietUntil = 0;		// cg.time until which an edit hides the pulse
 static char						s_matPubName[RTX_MAT_NAME_LEN + 1];	// last ledit_mat_sel value; 0xff: not written
 static int						s_matPubCount = -1;
+static int						s_matPreset = -1;			// tool 6 paste source: -1 the clipboard, else a preset index
+static qboolean					s_matCompare = qfalse;		// Ctrl+B held: the compared materials render without overrides
+static std::vector<ledMatRef_t>	s_matCmpPushed;				// names given to SetMaterialBypass
 
 // Fields that the writes of one action pinned in the map layer or wrote under a map value (LE_MatPin*).
 static struct {
@@ -73,6 +76,9 @@ void LE_MatInit( void )
 	s_matPubName[0] = (char)0xff;
 	s_matPubName[1] = 0;
 	s_matPubCount = -1;
+	s_matPreset = -1;
+	s_matCompare = qfalse;
+	s_matCmpPushed.clear();
 }
 
 qboolean LE_MatMode( void )
@@ -749,12 +755,10 @@ static qboolean LE_MatCopyFrom( const ledMatRef_t &t )
 	return qtrue;
 }
 
-// Writes the clipboard fields that the filter selects into the write layer of one material. Returns qfalse when
-// no field applies: bump needs a normal map, kind does not apply to the sky.
-static qboolean LE_MatPasteOne( const ledMatRef_t &t, const char *label )
+// Writes the fields "take" of clip into the write layer of one material. Returns qfalse when no field applies:
+// bump needs a normal map, kind does not apply to the sky.
+static qboolean LE_MatPasteFields( const ledMatRef_t &t, const rtxMaterialOverride_t &clip, int take, const char *label )
 {
-	const rtxMaterialOverride_t	&clip = *LE_MatClipOverride();
-	const int					take = clip.fields & LE_MatFilterMask();
 	rtxMaterialDesc_t			d;
 	rtxMaterialOverride_t		ov;
 	int							applied = 0;
@@ -800,6 +804,120 @@ static qboolean LE_MatPasteOne( const ledMatRef_t &t, const char *label )
 	return LE_MatWrite( t.name, s_matLayer, ov, label );
 }
 
+// Writes the clipboard fields that the filter selects.
+static qboolean LE_MatPasteOne( const ledMatRef_t &t, const char *label )
+{
+	const rtxMaterialOverride_t	&clip = *LE_MatClipOverride();
+
+	return LE_MatPasteFields( t, clip, clip.fields & LE_MatFilterMask(), label );
+}
+
+/*
+=================
+Presets: named overrides of the renderer (materials/presets.mat or the built-in list)
+=================
+*/
+static int LE_MatPresetCount( void )
+{
+	return s_api && s_api->CountMaterialPresets ? s_api->CountMaterialPresets() : 0;
+}
+
+static qboolean LE_MatPresetGet( int i, char *name, int size, rtxMaterialOverride_t *ov )
+{
+	return (qboolean)( s_api && s_api->GetMaterialPreset && s_api->GetMaterialPreset( i, name, size, ov ) );
+}
+
+// Preset index of a name, else of a number (1 = first). -1 when unknown.
+static int LE_MatPresetFind( const char *arg )
+{
+	const int	count = LE_MatPresetCount();
+	char		name[RTX_MAT_PRESET_NAME_LEN];
+
+	for ( int i = 0; i < count; i++ )
+	{
+		if ( LE_MatPresetGet( i, name, sizeof( name ), NULL ) && !Q_stricmp( name, arg ) )
+		{
+			return i;
+		}
+	}
+	if ( arg[0] >= '0' && arg[0] <= '9' )
+	{
+		const int	n = atoi( arg );
+
+		return n >= 1 && n <= count ? n - 1 : -1;
+	}
+	return -1;
+}
+
+// Writes the fields of a preset into the write layer of each target, one undo group. Other fields stay.
+static void LE_MatApplyPreset( const std::vector<ledMatRef_t> &targets, int index )
+{
+	char					name[RTX_MAT_PRESET_NAME_LEN], label[48];
+	rtxMaterialOverride_t	ov;
+	int						done = 0;
+
+	if ( !LE_MatPresetGet( index, name, sizeof( name ), &ov ) || !ov.fields )
+	{
+		LE_Msg( "light edit: no preset %d (ledit_mat_preset lists them)", index + 1 );
+		return;
+	}
+	if ( targets.empty() )
+	{
+		LE_Msg( "light edit: aim at a surface or select some" );
+		return;
+	}
+	Com_sprintf( label, sizeof( label ), "preset %s", name );
+	LE_MatPinBegin();
+	LE_UndoBegin( label );
+	for ( size_t i = 0; i < targets.size(); i++ )
+	{
+		if ( LE_MatPasteFields( targets[i], ov, ov.fields, label ) )
+		{
+			done++;
+		}
+	}
+	LE_UndoEnd();
+	LE_Msg( "light edit: preset %s on %d of %d material%s (%s layer)", name, done, (int)targets.size(), targets.size() == 1 ? "" : "s",
+		s_matLayerNames[s_matLayer] );
+	LE_MatPinReport();
+}
+
+// Name of the tool 6 paste source: "clipboard, filter all" or "preset mirror".
+static const char *LE_MatSourceName( void )
+{
+	static char	buf[64];
+	char		name[RTX_MAT_PRESET_NAME_LEN];
+
+	if ( s_matPreset >= 0 && LE_MatPresetGet( s_matPreset, name, sizeof( name ), NULL ) )
+	{
+		Com_sprintf( buf, sizeof( buf ), "preset %s", name );
+	}
+	else
+	{
+		Com_sprintf( buf, sizeof( buf ), "clipboard, filter %s", LE_MatFilterName() );
+	}
+	return buf;
+}
+
+// The tool 6 wheel: the paste filters of the clipboard, then the presets.
+static void LE_MatSourceStep( int wheel )
+{
+	const int	filters = LE_MatFilterCount();
+	const int	total = filters + LE_MatPresetCount();
+	int			pos = s_matPreset >= 0 ? filters + s_matPreset : LE_MatFilterIndex();
+
+	pos = ( ( pos + wheel ) % total + total ) % total;
+	if ( pos < filters )
+	{
+		s_matPreset = -1;
+		LE_MatFilterSetIndex( pos );
+	}
+	else
+	{
+		s_matPreset = pos - filters;
+	}
+}
+
 // Pastes on each target as one undo group.
 static void LE_MatPaste( const std::vector<ledMatRef_t> &targets )
 {
@@ -839,25 +957,36 @@ static void LE_MatToolPipette( qboolean priDown, qboolean secDown, int wheel )
 {
 	std::vector<ledMatRef_t>	targets;
 
+	if ( s_matPreset >= LE_MatPresetCount() )
+	{
+		s_matPreset = -1;	// the preset list got shorter (reload)
+	}
 	if ( wheel )
 	{
-		LE_MatFilterStep( wheel );
+		LE_MatSourceStep( wheel );
 	}
 	if ( priDown )
 	{
-		if ( s_matAim.name[0] )
-		{
-			LE_MatCopyFrom( s_matAim );
-		}
-		else
+		if ( !s_matAim.name[0] )
 		{
 			LE_Msg( "light edit: aim at the material to copy" );
+		}
+		else if ( LE_MatCopyFrom( s_matAim ) )
+		{
+			s_matPreset = -1;	// the next paste uses the copy
 		}
 	}
 	if ( secDown )
 	{
 		LE_MatTargets( targets );
-		LE_MatPaste( targets );
+		if ( s_matPreset >= 0 )
+		{
+			LE_MatApplyPreset( targets, s_matPreset );
+		}
+		else
+		{
+			LE_MatPaste( targets );
+		}
 	}
 }
 
@@ -897,6 +1026,74 @@ static void LE_MatHighlightUpdate( void )
 void LE_MatHighlightDirty( void )
 {
 	s_matHlValid = qfalse;
+	s_matCmpPushed.clear();
+	if ( s_matCompare && s_api && s_api->SetMaterialBypass )
+	{
+		s_api->SetMaterialBypass( NULL, 0 );
+	}
+	s_matCompare = qfalse;
+}
+
+/*
+=================
+A/B compare: while Ctrl+B is held, the selection (else the aimed material) renders without its overrides.
+The renderer skips the rows; nothing changes in the layers, no undo entry, nothing unsaved.
+=================
+*/
+static void LE_MatCompareUpdate( void )
+{
+	static const std::vector<ledMatRef_t>	none;
+	const std::vector<ledMatRef_t>			*want = &none;
+	std::vector<ledMatRef_t>				aimed;
+
+	if ( !s_api || !s_api->SetMaterialBypass )
+	{
+		return;
+	}
+	if ( s_matCompare && s_matMode )
+	{
+		if ( !s_matSel.empty() )
+		{
+			want = &s_matSel;
+		}
+		else if ( s_matAim.name[0] )
+		{
+			aimed.push_back( s_matAim );
+			want = &aimed;
+		}
+	}
+	qboolean	same = (qboolean)( want->size() == s_matCmpPushed.size() );
+
+	for ( size_t i = 0; same && i < want->size(); i++ )
+	{
+		same = (qboolean)!Q_stricmp( ( *want )[i].name, s_matCmpPushed[i].name );
+	}
+	if ( same )
+	{
+		return;
+	}
+	std::vector<const char *>	names;
+
+	for ( size_t i = 0; i < want->size(); i++ )
+	{
+		names.push_back( ( *want )[i].name );
+	}
+	s_api->SetMaterialBypass( names.empty() ? NULL : &names[0], (int)names.size() );
+	s_matCmpPushed = *want;
+}
+
+void LE_MatCompare( qboolean on )
+{
+	if ( on == s_matCompare )
+	{
+		return;
+	}
+	if ( on && ( !s_api || !s_api->SetMaterialBypass ) )
+	{
+		return;
+	}
+	s_matCompare = on;
+	LE_MatCompareUpdate();
 }
 
 static void LE_MatHighlightSet( qboolean on )
@@ -968,6 +1165,7 @@ void LE_MatSetMode( qboolean on )
 		return;
 	}
 	s_matMode = qfalse;
+	LE_MatCompare( qfalse );
 	LE_MatHighlightUpdate();
 	LE_Msg( "light edit: light mode" );
 }
@@ -975,6 +1173,7 @@ void LE_MatSetMode( qboolean on )
 void LE_MatLeave( void )
 {
 	s_matMode = qfalse;
+	LE_MatCompare( qfalse );
 	LE_MatHighlightUpdate();
 	memset( &s_matAim, 0, sizeof( s_matAim ) );
 	s_matAim.shader = -1;
@@ -1207,6 +1406,7 @@ void LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine )
 		break;
 	}
 	LE_MatHighlightUpdate();
+	LE_MatCompareUpdate();
 }
 
 // Target of the next tool 5/6/8 action as text: "on <aimed> only (...)", "on the N selected", ...
@@ -1262,14 +1462,15 @@ void LE_MatHelp( const char **name, const char **fire, const char **alt, char *w
 		Com_sprintf( wheelBuf, wheelSize, "%s %s (walk = fine); [ ] property; Enter value", s_matPropNames[s_matProp], target );
 		break;
 	case LEDIT_TOOL_PIPETTE:
-		Com_sprintf( nameBuf, sizeof( nameBuf ), "6 Pipette [surface: %s]", LE_MatFilterName() );
+		Com_sprintf( nameBuf, sizeof( nameBuf ), "6 Pipette [surface: %s]", LE_MatSourceName() );
 		Com_sprintf( fireBuf, sizeof( fireBuf ), "copy the overrides of the aimed material%s%s",
 			LE_MatClipValid() ? ", now: " : "", LE_MatClipValid() ? LE_MatShort( LE_MatClipName() ) : "" );
-		Com_sprintf( altBuf, sizeof( altBuf ), "paste %s %s (%s layer)", LE_MatFilterName(), target, s_matLayerNames[s_matLayer] );
+		Com_sprintf( altBuf, sizeof( altBuf ), "paste %s %s (%s layer)", LE_MatSourceName(), target, s_matLayerNames[s_matLayer] );
 		*name = nameBuf;
 		*fire = fireBuf;
 		*alt = altBuf;
-		Com_sprintf( wheelBuf, wheelSize, "paste filter: %s (now %s)", LE_MatFilterList(), LE_MatFilterName() );
+		Com_sprintf( wheelBuf, wheelSize, "paste filter: %s, then %d presets (now %s)", LE_MatFilterList(), LE_MatPresetCount(),
+			LE_MatSourceName() );
 		break;
 	case LEDIT_TOOL_DELETE:
 		*name = "8 Reset [surface]";
@@ -1508,6 +1709,12 @@ void LE_MatDrawPanel( int y )
 	const ledMatRef_t	*shown = !s_matSel.empty() ? &s_matSel.back() : ( s_matAim.name[0] ? &s_matAim : NULL );
 	const int			unsaved[RTX_MAT_NUM_LAYERS] = { LE_MatUnsaved( RTX_MAT_LAYER_MAP ), LE_MatUnsaved( RTX_MAT_LAYER_GLOBAL ) };
 
+	if ( s_matCompare )
+	{
+		Com_sprintf( lines[n], sizeof( lines[0] ), "A/B: %d material%s WITHOUT overrides (release Ctrl+B)", (int)s_matCmpPushed.size(),
+			s_matCmpPushed.size() == 1 ? "" : "s" );
+		cols[n++] = colMatActive;
+	}
 	Com_sprintf( lines[n], sizeof( lines[0] ), "aim: %s", s_matAim.name[0] ? LE_MatShort( s_matAim.name ) : "-" );
 	cols[n++] = colMatGrey;
 	if ( s_tool == LEDIT_TOOL_PROPS || s_tool == LEDIT_TOOL_PIPETTE || s_tool == LEDIT_TOOL_DELETE )
@@ -1519,8 +1726,15 @@ void LE_MatDrawPanel( int y )
 	}
 	if ( s_tool == LEDIT_TOOL_PIPETTE )
 	{
-		Com_sprintf( lines[n], sizeof( lines[0] ), "clipboard: %s, paste %s", LE_MatClipValid() ? LE_MatShort( LE_MatClipName() ) : "empty",
-			LE_MatFilterName() );
+		if ( s_matPreset >= 0 )
+		{
+			Com_sprintf( lines[n], sizeof( lines[0] ), "paste: %s (wheel: filters, presets)", LE_MatSourceName() );
+		}
+		else
+		{
+			Com_sprintf( lines[n], sizeof( lines[0] ), "clipboard: %s, paste %s", LE_MatClipValid() ? LE_MatShort( LE_MatClipName() ) : "empty",
+				LE_MatFilterName() );
+		}
 		cols[n++] = colMatActive;
 	}
 	if ( !shown || !LE_MatGet( *shown, &d ) )
@@ -2027,4 +2241,47 @@ void LE_CmdMatPaste( void )
 		return;
 	}
 	LE_MatPaste( s_matSel );
+}
+
+// ledit_mat_preset [name|number]: no argument lists the presets; else the preset goes on the selected materials,
+// one undo group, in the write layer.
+void LE_CmdMatPreset( void )
+{
+	const int	count = LE_MatPresetCount();
+	char		arg[RTX_MAT_PRESET_NAME_LEN + 8];
+
+	if ( !LE_MatCmdReady() )
+	{
+		return;
+	}
+	Q_strncpyz( arg, CG_Argv( 1 ), sizeof( arg ) );
+	if ( !arg[0] )
+	{
+		for ( int i = 0; i < count; i++ )
+		{
+			char					name[RTX_MAT_PRESET_NAME_LEN], fields[96];
+			rtxMaterialOverride_t	ov;
+
+			if ( LE_MatPresetGet( i, name, sizeof( name ), &ov ) )
+			{
+				LE_MatFieldsText( ov.fields, fields, sizeof( fields ) );
+				CG_Printf( "%2d %-16s %s\n", i + 1, name, fields );
+			}
+		}
+		LE_Msg( "light edit: %d presets; ledit_mat_preset <name|number> applies one to the selection", count );
+		return;
+	}
+	const int	index = LE_MatPresetFind( arg );
+
+	if ( index < 0 )
+	{
+		LE_Msg( "light edit: no preset %s (ledit_mat_preset lists them)", arg );
+		return;
+	}
+	if ( s_matSel.empty() )
+	{
+		LE_Msg( "light edit: no material selected (tool 1 in surface mode, or ledit_mat_select)" );
+		return;
+	}
+	LE_MatApplyPreset( s_matSel, index );
 }

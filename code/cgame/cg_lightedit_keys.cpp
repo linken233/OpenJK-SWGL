@@ -331,6 +331,15 @@ static qboolean LE_ShortcutKey( int key, int mods )
 				}
 			}
 			return qtrue;
+		case A_CAP_B:
+		case A_LOW_B:
+			// Surface mode only: held, the selection renders without its overrides. The release ends it.
+			if ( !LE_MatMode() )
+			{
+				return qfalse;
+			}
+			LE_MatCompare( qtrue );
+			return qtrue;
 		}
 		return qfalse;
 	}
@@ -375,6 +384,11 @@ qboolean CG_LightEdit_KeyEvent( int key, qboolean down, int mods )
 	}
 	if ( !down )
 	{
+		// The release of B ends the A/B compare, also after Ctrl or Shift changed.
+		if ( key == A_CAP_B || key == A_LOW_B )
+		{
+			LE_MatCompare( qfalse );
+		}
 		eaten = (qboolean)s_consumed[key];
 		s_consumed[key] = 0;
 		return (qboolean)( eaten && CG_LightEdit_Active() );
