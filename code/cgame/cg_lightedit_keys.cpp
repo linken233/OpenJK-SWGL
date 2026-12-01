@@ -338,7 +338,10 @@ static qboolean LE_ShortcutKey( int key, int mods )
 			{
 				return qfalse;
 			}
-			LE_MatCompare( qtrue );
+			if ( !repeat )
+			{
+				LE_MatCompareDown( A_LOW_B );
+			}
 			return qtrue;
 		}
 		return qfalse;
@@ -384,10 +387,10 @@ qboolean CG_LightEdit_KeyEvent( int key, qboolean down, int mods )
 	}
 	if ( !down )
 	{
-		// The release of B ends the A/B compare, also after Ctrl or Shift changed.
+		// The release of B releases the A/B compare of B (one id for both cases), also after Ctrl or Shift changed.
 		if ( key == A_CAP_B || key == A_LOW_B )
 		{
-			LE_MatCompare( qfalse );
+			LE_MatCompareUp( A_LOW_B );
 		}
 		eaten = (qboolean)s_consumed[key];
 		s_consumed[key] = 0;

@@ -339,6 +339,11 @@ void		LE_CmdMatCopy( void );								// ledit_mat_copy <name|aim>
 void		LE_CmdMatPaste( void );								// ledit_mat_paste [filter]
 void		LE_CmdMatPreset( void );							// ledit_mat_preset [name|number]
 void		LE_MatCompare( qboolean on );						// Ctrl+B held: selection without overrides
+void		LE_MatCompareDown( int key );						// key holds the A/B compare (Ctrl+B down); -1: console
+void		LE_MatCompareUp( int key );							// key releases it (B up); 0: all keys
+void		LE_CmdMatCompareDown( void );						// +ledit_mat_compare [key time]
+void		LE_CmdMatCompareUp( void );							// -ledit_mat_compare [key time]
+qboolean	LE_MenuOpen( void );								// the light-edit ui menu is open
 
 // Free camera (cg_lightedit_cam.cpp, declared in cg_freecam.h).
 #include "cg_freecam.h"

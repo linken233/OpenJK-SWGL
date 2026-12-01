@@ -1199,6 +1199,8 @@ static void LE_Cmd_Reload( void )
 	{
 		return;
 	}
+	const int	mats = LE_MatUnsaved( RTX_MAT_LAYER_MAP ) + LE_MatUnsaved( RTX_MAT_LAYER_GLOBAL );
+
 	LE_EndGrab();
 	if ( s_api->Reload() )
 	{
@@ -1206,6 +1208,11 @@ static void LE_Cmd_Reload( void )
 		LE_SelClear();
 		LE_MatHighlightDirty();
 		LE_Msg( "light edit: reloaded" );
+		// As for the lights, no confirmation: the message tells what the reload dropped.
+		if ( mats > 0 )
+		{
+			LE_Msg( "light edit: %d unsaved material%s dropped (ledit_save writes them before a reload)", mats, mats == 1 ? "" : "s" );
+		}
 	}
 	else
 	{
@@ -1718,6 +1725,8 @@ qboolean CG_LightEdit_ConsoleCommand( const char *cmd )
 		{ "ledit_mat_copy",	LE_CmdMatCopy },
 		{ "ledit_mat_paste",	LE_CmdMatPaste },
 		{ "ledit_mat_preset",	LE_CmdMatPreset },
+		{ "+ledit_mat_compare",	LE_CmdMatCompareDown },
+		{ "-ledit_mat_compare",	LE_CmdMatCompareUp },
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( commands ); i++ )
@@ -1781,7 +1790,8 @@ void CG_LightEdit_InitConsoleCommands( void )
 		"ledit_sky", "ledit_sun", "ledit_sun_here", "ledit_sun_color", "ledit_sun_brightness",
 		"ledit_sun_angle", "ledit_sky_reset", "ledit_sky_diffuse", "ledit_ambient", "ledit_ambient_reset",
 		"ledit_surface", "ledit_mat_list", "ledit_mat_select", "ledit_mat_set", "ledit_mat_reset", "ledit_mat_scope",
-		"ledit_mat_copy", "ledit_mat_paste", "ledit_mat_move", "ledit_mat_highlight", "ledit_mat_preset"
+		"ledit_mat_copy", "ledit_mat_paste", "ledit_mat_move", "ledit_mat_highlight", "ledit_mat_preset",
+		"+ledit_mat_compare", "-ledit_mat_compare"
 	};
 
 	for ( size_t i = 0; i < ARRAY_LEN( names ); i++ )
@@ -2223,12 +2233,127 @@ static int LE_EntryHeight( void )
 }
 
 // True while the ui menu of the light editor is open (ui_lightedit.cpp sets ui_ledit_open).
-static qboolean LE_MenuOpen( void )
+qboolean LE_MenuOpen( void )
 {
 	char	open[8];
 
 	gi.Cvar_VariableStringBuffer( "ui_ledit_open", open, sizeof( open ) );
 	return (qboolean)( atoi( open ) == 1 );
+}
+
+#define LE_HELP_X			6
+#define LE_HELP_INDENT		12		// continuation lines start this much to the right
+#define LE_HELP_MAX_LINES	3		// lines of one help item; the last one is cut with "..."
+
+// Longest cut of s that fits in w: the middle ("ab...yz") or the end ("abc...").
+static void LE_FitText( const char *s, int w, qboolean middle, char *out, int outSize )
+{
+	const int	len = (int)strlen( s );
+	int			lo = 0, hi = len;
+
+	Q_strncpyz( out, s, outSize );
+	if ( LE_TextW( out ) <= w )
+	{
+		return;
+	}
+	while ( lo < hi )
+	{
+		const int	keep = ( lo + hi + 1 ) / 2;
+		const int	head = middle ? keep / 2 : keep;
+
+		Com_sprintf( out, outSize, "%.*s...%s", head, s, s + len - ( keep - head ) );
+		if ( LE_TextW( out ) <= w )
+		{
+			lo = keep;
+		}
+		else
+		{
+			hi = keep - 1;
+		}
+	}
+	const int	head = middle ? lo / 2 : lo;
+	Com_sprintf( out, outSize, "%.*s...%s", head, s, s + len - ( lo - head ) );
+}
+
+// Draws one help item; wraps it at spaces to the screen width. Gives the y of its last line.
+static int LE_DrawHelpLine( int y, const char *text, const vec4_t col )
+{
+	char		src[512], line[256];
+	const char	*p = src;
+
+	Q_strncpyz( src, text, sizeof( src ) );
+	for ( int n = 0; ; n++ )
+	{
+		const int	x = n ? LE_HELP_X + LE_HELP_INDENT : LE_HELP_X;
+		const int	w = 640 - LE_HELP_X - x;
+		int			cut = 0;
+
+		Q_strncpyz( line, p, sizeof( line ) );
+		if ( strlen( p ) < sizeof( line ) && LE_TextW( line ) <= w )
+		{
+			LE_Text( x, y, line, col );
+			return y;
+		}
+		if ( n == LE_HELP_MAX_LINES - 1 )
+		{
+			LE_FitText( p, w, qfalse, line, sizeof( line ) );
+			LE_Text( x, y, line, col );
+			return y;
+		}
+		for ( const char *q = p; *q && q - p < (int)sizeof( line ) - 1; q++ )
+		{
+			if ( *q != ' ' )
+			{
+				continue;
+			}
+			Q_strncpyz( line, p, (int)( q - p ) + 1 );
+			if ( LE_TextW( line ) > w )
+			{
+				break;
+			}
+			cut = (int)( q - p );
+		}
+		if ( cut > 0 )
+		{
+			Q_strncpyz( line, p, cut + 1 );
+		}
+		else
+		{
+			// The first word alone is wider than the line: cut it in the middle.
+			char	word[256];
+
+			cut = (int)strcspn( p, " " );
+			Q_strncpyz( word, p, Q_min( cut + 1, (int)sizeof( word ) ) );
+			LE_FitText( word, w, qtrue, line, sizeof( line ) );
+		}
+		LE_Text( x, y, line, col );
+		p += cut;
+		while ( *p == ' ' )
+		{
+			p++;
+		}
+		if ( !*p )
+		{
+			return y;
+		}
+		y += LE_TextH();
+	}
+}
+
+// Help title and its key hint on one line; the hint goes to a second line when the line is wider than the screen.
+static int LE_DrawTitle( int y, const char *title, const char *hint, const vec4_t col )
+{
+	char	line[256];
+
+	Com_sprintf( line, sizeof( line ), "%s   %s", title, hint );
+	if ( LE_HELP_X + LE_TextW( line ) <= 640 - LE_HELP_X )
+	{
+		LE_Text( LE_HELP_X, y, line, col );
+		return y;
+	}
+	y = LE_DrawHelpLine( y, title, col );
+	y += LE_TextH();
+	return LE_DrawHelpLine( y, hint, col );
 }
 
 static void LE_DrawHelp( void )
@@ -2247,16 +2372,17 @@ static void LE_DrawHelp( void )
 	if ( LE_MatMode() )
 	{
 		LE_MatHelp( &name, &fire, &alt, wheelBuf, sizeof( wheelBuf ) );
-		LE_Text( 6, y, va( "SURFACE EDIT [%s]  tool %s   (keys 1 5 6 8, Ctrl+G layer, Ctrl+H pulse, hold Ctrl+B A/B, Ctrl+T: lights)",
-			LE_MatScopeName(), name ), LE_MatScope() == RTX_MAT_LAYER_GLOBAL ? colOrange : colWhite );
+		y = LE_DrawTitle( y, va( "SURFACE EDIT [%s]  tool %s", LE_MatScopeName(), name ),
+			"(keys 1 5 6 8, Ctrl+G layer, Ctrl+H pulse, hold Ctrl+B A/B, Ctrl+T: lights)",
+			LE_MatScope() == RTX_MAT_LAYER_GLOBAL ? colOrange : colWhite );
 		y += h + 2;
-		LE_Text( 6, y, va( "Fire: %s", fire ), colGrey );
+		y = LE_DrawHelpLine( y, va( "Fire: %s", fire ), colGrey );
 		y += h;
-		LE_Text( 6, y, va( "Alt: %s", alt ), colGrey );
+		y = LE_DrawHelpLine( y, va( "Alt: %s", alt ), colGrey );
 		y += h;
-		LE_Text( 6, y, va( "Wheel: %s", wheelBuf ), colGrey );
+		y = LE_DrawHelpLine( y, va( "Wheel: %s", wheelBuf ), colGrey );
 		y += h;
-		LE_Text( 6, y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del remove all overrides  Enter value", colGrey );
+		y = LE_DrawHelpLine( y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del remove all overrides  Enter value", colGrey );
 		y += h;
 		s_panelTop = y + 4;
 		return;
@@ -2321,15 +2447,15 @@ static void LE_DrawHelp( void )
 		wheel = "cycle among the lights under the crosshair";
 		break;
 	}
-	LE_Text( 6, y, va( "LIGHT EDIT  tool %s   (keys 1 2 3 4 5 6 7 8 9, Ctrl+T: surfaces)", name ), colWhite );
+	y = LE_DrawTitle( y, va( "LIGHT EDIT  tool %s", name ), "(keys 1 2 3 4 5 6 7 8 9, Ctrl+T: surfaces)", colWhite );
 	y += h + 2;
-	LE_Text( 6, y, va( "Fire: %s", fire ), colGrey );
+	y = LE_DrawHelpLine( y, va( "Fire: %s", fire ), colGrey );
 	y += h;
-	LE_Text( 6, y, va( "Alt: %s", alt ), colGrey );
+	y = LE_DrawHelpLine( y, va( "Alt: %s", alt ), colGrey );
 	y += h;
-	LE_Text( 6, y, va( "Wheel: %s", wheel ), colGrey );
+	y = LE_DrawHelpLine( y, va( "Wheel: %s", wheel ), colGrey );
 	y += h;
-	LE_Text( 6, y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del delete  Enter value  Use: go to", colGrey );
+	y = LE_DrawHelpLine( y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del delete  Enter value  Use: go to", colGrey );
 	y += h;
 	s_panelTop = y + 4;
 }
@@ -2547,6 +2673,11 @@ static void LE_DrawPanel( void )
 	}
 	if ( LE_MatMode() )
 	{
+		// Each menu page covers the surface panel.
+		if ( LE_MenuOpen() )
+		{
+			return;
+		}
 		LE_MatDrawPanel( s_panelTop + LE_EntryHeight() );
 		return;
 	}

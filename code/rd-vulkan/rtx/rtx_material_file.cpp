@@ -841,7 +841,7 @@ void RTX_MaterialFile_Save_f( void )
 	RTX_MaterialFile_Save( layer );
 }
 
-// pt_mat_reload: drops the unsaved edits and reads both files again.
+// pt_mat_reload: drops the unsaved edits and reads both files again. As the light reload, no confirmation.
 void RTX_MaterialFile_Reload_f( void )
 {
 	if ( !CommandReady() )
@@ -853,5 +853,11 @@ void RTX_MaterialFile_Reload_f( void )
 		return;
 	}
 
+	const int unsaved = RTX_MaterialEdit_CountUnsaved( RTX_MAT_LAYER_MAP ) + RTX_MaterialEdit_CountUnsaved( RTX_MAT_LAYER_GLOBAL );
+
 	RTX_MaterialFile_Load( g_mapName );
+
+	if ( unsaved > 0 )
+		Com_Printf( S_COLOR_YELLOW "material file: %i unsaved material%s dropped (pt_mat_save writes them before a reload)\n", unsaved,
+			unsaved == 1 ? "" : "s" );
 }
