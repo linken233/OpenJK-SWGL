@@ -1,0 +1,25 @@
+version 1
+{
+	preset rusty_iron
+	kind regular
+	roughness 0.7
+	metalness 0.6
+	albedo 0.8
+}
+{
+	preset shiny_red
+	roughness nan
+	metalness 1
+	foo 3
+}
+{
+	preset "bad name"
+	kind mirror
+}
+{
+	preset rusty_iron
+	kind regular
+	roughness 0.75
+	metalness 0.6
+	albedo 0.8
+}

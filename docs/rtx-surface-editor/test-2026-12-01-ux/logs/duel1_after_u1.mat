@@ -1,0 +1,6 @@
+version 1
+
+{
+	shader "textures/bespin/u_metalgreen"
+	albedo 2
+}

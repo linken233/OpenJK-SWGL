@@ -1,0 +1,219 @@
+Job pool: 10 worker threads (com_jobThreads)
+2026-12-01 19:59:25 Running Jedi Academy Mode
+2026-12-01 19:59:25 ----- Client Initialization -----
+2026-12-01 19:59:25 ----- Initializing Renderer ----
+2026-12-01 19:59:25 Trying to load "rdsp-vulkan_x86_64.dll" from "C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin"...
+2026-12-01 19:59:25 -------------------------------
+2026-12-01 19:59:25 ----- Client Initialization Complete -----
+2026-12-01 19:59:25 ----- R_Init -----
+2026-12-01 19:59:25 SDL using driver "windows"
+2026-12-01 19:59:25 Initializing display
+2026-12-01 19:59:25 Display aspect: 1.778
+2026-12-01 19:59:25 ...setting mode -1: 1280 720
+2026-12-01 19:59:25 Available modes: '1280x720 1366x768 1600x900 1920x1080 2560x1440 3840x2160 1176x664 1360x768 1280x768 1280x800 1440x900 1680x1050 1920x1200 1600x1024 720x480 640x480 800x600 1024x768 1152x864 1280x960 1440x1080 1600x1200 1920x1440 720x576 1280x1024'
+2026-12-01 19:59:25 
+2026-12-01 19:59:25 
+2026-12-01 19:59:25 ----- Available physical devices -----
+2026-12-01 19:59:25  0: Discrete NVIDIA GeForce RTX 5070 Ti, 0x2c05
+2026-12-01 19:59:25  1: Integrated AMD Radeon(TM) Graphics, 0x13c0
+2026-12-01 19:59:25 selected physical device: 0
+2026-12-01 19:59:25 
+2026-12-01 19:59:25 ...ray tracing: supported, ENABLED (handle 32, align 64, scratch align 128)
+2026-12-01 19:59:25 ----- Vulkan -----
+2026-12-01 19:59:25 VK_VENDOR: NVIDIA
+2026-12-01 19:59:25 VK_RENDERER: Discrete NVIDIA GeForce RTX 5070 Ti, 0x2c05
+2026-12-01 19:59:25 VK_VERSION: API: 1.4.351, Driver: 617.42.0.0
+2026-12-01 19:59:25 use the gfxinfo command for details 
+2026-12-01 19:59:25 
+2026-12-01 19:59:25 ...device memory size: 15995MB
+2026-12-01 19:59:25 
+2026-12-01 19:59:25 VK_MAX_TEXTURE_SIZE: 2048
+2026-12-01 19:59:25 VK_MAX_TEXTURE_UNITS: 8
+2026-12-01 19:59:25 MSAA max: 15x, using 1x
+2026-12-01 19:59:25 Anisotropy max: 16x, using 4x
+2026-12-01 19:59:25 
+2026-12-01 19:59:25 ^3...ignoring r_velocityBuffer: requires \r_depthPrepass 1 (and \r_fbo 1)
+2026-12-01 19:59:25 GPU timestamps: 64 bits, 1.00 ns per tick
+2026-12-01 19:59:25 ----- Presentation modes -----
+2026-12-01 19:59:25  FIFO
+2026-12-01 19:59:25  FIFO_RELAXED
+2026-12-01 19:59:25  MAILBOX
+2026-12-01 19:59:25  IMMEDIATE
+2026-12-01 19:59:25  FIFO_LATEST_READY
+2026-12-01 19:59:25 selected presentation mode: MAILBOX, image count: 3, r_swapInterval 3
+2026-12-01 19:59:26 ^3Resizing image scratch buffer from 0.00 MB to 64.00 MB
+2026-12-01 19:59:26 ^3Resizing image scratch buffer from 0.00 MB to 4.00 MB
+2026-12-01 19:59:26 
+2026-12-01 19:59:26 ------- sound initialization -------
+2026-12-01 19:59:26 SDL_Init( SDL_INIT_AUDIO )... OK
+2026-12-01 19:59:26 SDL audio driver is "wasapi".
+2026-12-01 19:59:26 SDL_AudioSpec:
+2026-12-01 19:59:26   Format:   AUDIO_S16LSB
+2026-12-01 19:59:26   Freq:     44100
+2026-12-01 19:59:26   Samples:  1024
+2026-12-01 19:59:26   Channels: 2
+2026-12-01 19:59:26 Starting SDL audio callback...
+2026-12-01 19:59:26 SDL audio initialized.
+2026-12-01 19:59:31 UI_BuildPlayerModel_List: Errors parsing 'models/players/luke_eu/PlayerChoice.txt'
+2026-12-01 19:59:32 UI_BuildPlayerModel_List: Errors parsing 'models/players/plana_beniko/PlayerChoice.txt'
+2026-12-01 19:59:34 UI_BuildPlayerModel_List: Errors parsing 'models/players/fotiepilot/PlayerChoice.txt'
+2026-12-01 19:59:34 UI_BuildPlayerModel_List: Errors parsing 'models/players/atatpilot/PlayerChoice.txt'
+2026-12-01 19:59:40 UI menu load time = 993 milli seconds
+2026-12-01 19:59:40 --- Common Initialization Complete ---
+2026-12-01 19:59:40 SDL Version Compiled: 2.30.12
+2026-12-01 19:59:40 SDL Version Linked: 2.30.12
+2026-12-01 19:59:40 ------ Server Initialization ------
+2026-12-01 19:59:40 SWGL SP: v1.0.1.1 win_msvc-x86_64 Dec  1 2026
+2026-12-01 19:59:40 Server: mp/duel1
+2026-12-01 19:59:40 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL\swglgamex86_64.dll: Le module spécifié est introuvable."
+2026-12-01 19:59:40 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\swglgamex86_64.dll: Le module spécifié est introuvable."
+2026-12-01 19:59:40 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\base\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\base\swglgamex86_64.dll: Le module spécifié est introuvable."
+2026-12-01 19:59:40 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\swglgamex86_64.dll: Le module spécifié est introuvable."
+2026-12-01 19:59:40 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL\swglgamex86_64.dll: Le module spécifié est introuvable."
+2026-12-01 19:59:40 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\swglgamex86_64.dll: Le module spécifié est introuvable."
+2026-12-01 19:59:40 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\swglgamex86_64.dll: Le module spécifié est introuvable."
+2026-12-01 19:59:40 Found 31 External files
+2026-12-01 19:59:40 Parsing weapon_plasma_grenade.wpn
+2026-12-01 19:59:40 Parsing weapon_cyan_blaster.wpn
+2026-12-01 19:59:40 Parsing weapon_plasma_rifle.wpn
+2026-12-01 19:59:40 Parsing weapon_plasma_pistol.wpn
+2026-12-01 19:59:40 Parsing weapon_h3_flamer.wpn
+2026-12-01 19:59:40 Parsing weapon_h3_assault_rifle.wpn
+2026-12-01 19:59:40 Parsing weapon_plasma_cutter.wpn
+2026-12-01 19:59:40 Parsing weapon_flame_thrower.wpn
+2026-12-01 19:59:40 Parsing weapon_z6.wpn
+2026-12-01 19:59:40 Parsing weapon_dt-57.wpn
+2026-12-01 19:59:40 Parsing weapon_clonerandom_noz6.wpn
+2026-12-01 19:59:40 Parsing weapon_dc_15x.wpn
+2026-12-01 19:59:40 Parsing weapon_defender_pistol.wpn
+2026-12-01 19:59:40 Parsing weapon_dlt_19.wpn
+2026-12-01 19:59:40 Parsing weapon_dlt_19x.wpn
+2026-12-01 19:59:40 Parsing weapon_dlt20a.wpn
+2026-12-01 19:59:40 Parsing weapon_elg3a.wpn
+2026-12-01 19:59:40 Parsing weapon_geo_sonic_blaster.wpn
+2026-12-01 19:59:40 Parsing weapon_ion_blaster.wpn
+2026-12-01 19:59:40 Parsing weapon_ec-17.wpn
+2026-12-01 19:59:40 Parsing weapon_rt97c.wpn
+2026-12-01 19:59:40 Parsing weapon_s5_heavy_pistol.wpn
+2026-12-01 19:59:40 Parsing weapon_t_21.wpn
+2026-12-01 19:59:40 Parsing weapon_e5c.wpn
+2026-12-01 19:59:40 Parsing weapon_cr-2.wpn
+2026-12-01 19:59:40 Parsing weapon_plx1.wpn
+2026-12-01 19:59:40 Parsing weapon_cis_launcher.wpn
+2026-12-01 19:59:40 Parsing weapon_imp_launcher.wpn
+2026-12-01 19:59:40 Parsing weapon_reb_launcher.wpn
+2026-12-01 19:59:40 Parsing weapon_rk_3.wpn
+2026-12-01 19:59:40 Parsing weapon_clonerandom.wpn
+2026-12-01 19:59:40 Found 1 External files
+2026-12-01 19:59:40 Parsing swgl.fac
+2026-12-01 19:59:40 Found 29 External files
+2026-12-01 19:59:40 Parsing odst.cha
+2026-12-01 19:59:40 Parsing arbiter.cha
+2026-12-01 19:59:40 Parsing swgl_m.cha
+2026-12-01 19:59:40 Parsing swgl_r.cha
+2026-12-01 19:59:40 Parsing swgl_a.cha
+2026-12-01 19:59:40 Parsing swgl_z.cha
+2026-12-01 19:59:40 Parsing swgl_h.cha
+2026-12-01 19:59:40 Parsing swgl_e.cha
+2026-12-01 19:59:40 Parsing swgl_w.cha
+2026-12-01 19:59:40 Parsing swgl_y.cha
+2026-12-01 19:59:40 Parsing swgl_0-9.cha
+2026-12-01 19:59:40 Parsing swgl_n.cha
+2026-12-01 19:59:40 Parsing swgl_f.cha
+2026-12-01 19:59:40 Parsing swgl_k.cha
+2026-12-01 19:59:40 Parsing swgl_p.cha
+2026-12-01 19:59:40 Parsing swgl_q.cha
+2026-12-01 19:59:40 Parsing swgl_b.cha
+2026-12-01 19:59:40 Parsing swgl_d.cha
+2026-12-01 19:59:40 Parsing swgl_t.cha
+2026-12-01 19:59:40 Parsing swgl_l.cha
+2026-12-01 19:59:40 Parsing swgl_j.cha
+2026-12-01 19:59:40 Parsing swgl_o.cha
+2026-12-01 19:59:40 Parsing swgl_x.cha
+2026-12-01 19:59:40 Parsing swgl_c.cha
+2026-12-01 19:59:40 Parsing swgl_g.cha
+2026-12-01 19:59:40 Parsing swgl_s.cha
+2026-12-01 19:59:40 Parsing swgl_i.cha
+2026-12-01 19:59:40 Parsing swgl_u.cha
+2026-12-01 19:59:40 Parsing swgl_v.cha
+2026-12-01 19:59:40 ------- Game Initialization -------
+2026-12-01 19:59:40 gamename: SWGL SP: v1.0.1.1
+2026-12-01 19:59:40 gamedate: Dec  1 2026
+2026-12-01 19:59:40 Found 13 External files
+2026-12-01 19:59:40 Parsing itm_ammo_h3_assault_rifle.itm
+2026-12-01 19:59:40 Parsing itm_ammo_flamer.itm
+2026-12-01 19:59:40 Parsing itm_noghri.itm
+2026-12-01 19:59:40 Parsing itm_tusken_rifle.itm
+2026-12-01 19:59:40 Parsing itm_wrist_flamer.itm
+2026-12-01 19:59:40 Parsing itm_jetpack.itm
+2026-12-01 19:59:40 Parsing itm_jetpack_501st.itm
+2026-12-01 19:59:40 Parsing itm_jetpack_bokatan.itm
+2026-12-01 19:59:40 Parsing itm_jetpack_bokatan2.itm
+2026-12-01 19:59:40 Parsing itm_jetpack_colt.itm
+2026-12-01 19:59:40 Parsing itm_jetpack_koska.itm
+2026-12-01 19:59:40 Parsing itm_jetpack_supercommando.itm
+2026-12-01 19:59:40 WARNING: icon too long in external ITEMS.DAT 'gfx/hud/i_icon_jetpack_supercommando'
+2026-12-01 19:59:40 Parsing itm_jetpack_tarro.itm
+2026-12-01 19:59:40 ^1ERROR: info_player_duel2 is not a spawn function @(768 40 24)
+2026-12-01 19:59:40 ^1ERROR: info_player_duel2 is not a spawn function @(896 40 24)
+2026-12-01 19:59:40 ^1ERROR: info_player_duel1 is not a spawn function @(832 816 152)
+2026-12-01 19:59:40 ^1ERROR: info_player_duel is not a spawn function @(832 40 24)
+2026-12-01 19:59:40 ^1ERROR: info_player_duel is not a spawn function @(832 848 152)
+2026-12-01 19:59:40 ^1ERROR: info_player_intermission is not a spawn function @(472 128 56)
+2026-12-01 19:59:40 -----------------------------------
+2026-12-01 19:59:40 -----------------------------------
+2026-12-01 19:59:40 execing u6.cfg
+2026-12-01 19:59:40 ----- R_Init -----
+2026-12-01 19:59:44 UI_BuildPlayerModel_List: Errors parsing 'models/players/luke_eu/PlayerChoice.txt'
+2026-12-01 19:59:45 UI_BuildPlayerModel_List: Errors parsing 'models/players/plana_beniko/PlayerChoice.txt'
+2026-12-01 19:59:47 UI_BuildPlayerModel_List: Errors parsing 'models/players/fotiepilot/PlayerChoice.txt'
+2026-12-01 19:59:47 UI_BuildPlayerModel_List: Errors parsing 'models/players/atatpilot/PlayerChoice.txt'
+2026-12-01 19:59:53 ^3WARNING: Unknown item keyword '1' Line #1613 of File 'ui/IngameSWGLChars.menu'
+2026-12-01 19:59:54 UI_ParseMenu: Unable to load menu ui/weapontest.menu
+2026-12-01 19:59:54 UI menu load time = 2856 milli seconds
+2026-12-01 19:59:54 connection: client challenging, server running (game), client slot connected, cl_paused 0, sv_paused 0, loading 0, catcher 0, sv.time 1700
+2026-12-01 19:59:54 connection: client connected, server running (game), client slot connected, cl_paused 0, sv_paused 0, loading 0, catcher 0, sv.time 1900
+2026-12-01 19:59:55 ^3Resizing image scratch buffer from 4.00 MB to 16.00 MB
+2026-12-01 19:59:56 ...found 630 VBO surfaces (6764 vertexes, 15138 indexes)
+2026-12-01 19:59:56 rtx: 1781 world triangles split at cluster boundaries, 4616 triangles added
+2026-12-01 19:59:56 rtx: 26 light polys collected from 664 world surfaces
+2026-12-01 19:59:56 rtx: 0 of 0 spot lights aimed at their target
+2026-12-01 19:59:56 rtx: 0 entity lights added from 26 entities (0 light-ish classnames, 0 inside solid)
+2026-12-01 19:59:56 lightgen: cannot read maps/duel1.bsp
+2026-12-01 19:59:56 ^6
+2026-12-01 19:59:56 
+2026-12-01 19:59:56 
+2026-12-01 19:59:56 Total interactions: 1038,
+2026-12-01 19:59:56 
+2026-12-01 19:59:56 rtx: entity lights: 0 spot, 0 sky, 0 ambient
+2026-12-01 19:59:57 ^5^5^5^5^5^5^5^5^5^5^3Resizing image scratch buffer from 0.00 MB to 32.00 MB
+2026-12-01 19:59:59 ^5^5^5^5^5^5^5^5^5^5^5^5^5^5^5^5^5^5^5^5^5^3Resizing image pool from 1024 to 2048 entries
+2026-12-01 20:00:01 ^5^5^5^5^5^5sound/weapons/h3_flamer/loop2.wav is a stereo wav file
+2026-12-01 20:00:01 sound/weapons/h3_flamer/loop1.wav is a stereo wav file
+2026-12-01 20:00:02 ^3R_RegisterMD3: unknown ident for models/weapons2/DC_15X/disruptor_barrel.md3
+2026-12-01 20:00:03 Error: File Not Found: trueview.cfg
+2026-12-01 20:00:03 connection: client primed, server running (game), client slot primed, cl_paused 0, sv_paused 0, loading 0, catcher 0, sv.time 1900
+2026-12-01 20:00:03 connection: client primed, server running (game), client slot active, cl_paused 0, sv_paused 0, loading 0, catcher 0, sv.time 2100
+2026-12-01 20:00:03 connection: client active, server running (game), client slot active, cl_paused 0, sv_paused 0, loading 0, catcher 0, sv.time 2200
+2026-12-01 20:00:07 light edit ON
+2026-12-01 20:00:07 light edit: surface mode, writes to the map layer (Ctrl+G: layer, Ctrl+H: pulse, Ctrl+T: lights)
+2026-12-01 20:00:07 UXTEST regression light mode
+2026-12-01 20:00:07 light edit: light mode
+2026-12-01 20:00:07 light edit: added light 7
+2026-12-01 20:00:07 light edit: 1 light: intensity set
+2026-12-01 20:00:07 light edit: 1 light: color set
+2026-12-01 20:00:07 light 7 (added, sphere) flags: 
+2026-12-01 20:00:07   now:      origin 374.6 337.3 16.1  color 1.000 0.300 0.300  intensity 5000.00  radius 8.00  name ''
+2026-12-01 20:00:09 Wrote screenshots/u6_01_light_placed.jpg
+2026-12-01 20:00:09 light edit: wrote maps/duel1.lgt (0 lgt, 0 overrides, 1 added, 0 emissive, 0 emissive surfaces, sky global)
+2026-12-01 20:00:09 light edit: saved
+2026-12-01 20:00:09 UXTEST surface part
+2026-12-01 20:00:09 light edit: surface mode, writes to the map layer (Ctrl+G: layer, Ctrl+H: pulse, Ctrl+T: lights)
+2026-12-01 20:00:09 light edit: 1 material selected
+2026-12-01 20:00:09 light edit: preset mirror on 1 of 1 material (map layer)
+2026-12-01 20:00:11 Wrote screenshots/u6_02_menu.jpg
+2026-12-01 20:00:11 ----- CL_Shutdown -----
+2026-12-01 20:00:11 Closing SDL audio device...
+2026-12-01 20:00:11 SDL audio device shut down.
+2026-12-01 20:00:11 vk_shutdown()
+2026-12-01 20:00:11 -----------------------
