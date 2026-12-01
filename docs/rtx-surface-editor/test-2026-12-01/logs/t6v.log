@@ -1,0 +1,99 @@
+2026-12-01 07:16:03 rtx: 1781 world triangles split at cluster boundaries, 4616 triangles added
+2026-12-01 07:16:03 rtx: 26 light polys collected from 664 world surfaces
+2026-12-01 07:16:03 rtx: 0 of 0 spot lights aimed at their target
+2026-12-01 07:16:03 rtx: 0 entity lights added from 26 entities (0 light-ish classnames, 0 inside solid)
+2026-12-01 07:16:03 material file: materials/global.mat: 1 overrides
+2026-12-01 07:16:03 material file: maps/duel1.mat: 0 overrides
+2026-12-01 07:16:03 
+2026-12-01 07:16:03 
+2026-12-01 07:16:03 
+2026-12-01 07:16:03 Total interactions: 1038,
+2026-12-01 07:16:03 
+2026-12-01 07:16:03 rtx: entity lights: 0 spot, 0 sky, 0 ambient
+2026-12-01 07:16:03 light edit: maps/duel1.lgt: 0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, 0 ignored
+Validation Error: [ VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580 ] | MessageID = 0xb58fa745
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pNext<VkWriteDescriptorSetAccelerationStructureKHR>.pAccelerationStructures[0] is VK_NULL_HANDLE but the nullDescriptor feature was not enabled.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, each element of pAccelerationStructures must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580)
+Validation Error: [ VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580 ] | MessageID = 0xb58fa745
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pNext<VkWriteDescriptorSetAccelerationStructureKHR>.pAccelerationStructures[1] is VK_NULL_HANDLE but the nullDescriptor feature was not enabled.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, each element of pAccelerationStructures must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580)
+Validation Error: [ VUID-VkDescriptorBufferInfo-buffer-02998 ] | MessageID = 0x98cdf1db
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[6].buffer is VK_NULL_HANDLE, and descriptorType is VK_DESCRIPTOR_TYPE_STORAGE_BUFFER.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, buffer must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkDescriptorBufferInfo-buffer-02998)
+Objects: 1
+    [0] VkDescriptorSet 0x1bab0000001bab
+Validation Error: [ VUID-VkDescriptorBufferInfo-buffer-parameter ] | MessageID = 0x96340c14
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[6].buffer found in the template update has an invalid VkBuffer 0x0 (while trying to update a descriptorType of VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).
+The Vulkan spec states: If buffer is not VK_NULL_HANDLE, buffer must be a valid VkBuffer handle (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkDescriptorBufferInfo-buffer-parameter)
+Validation Error: [ VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580 ] | MessageID = 0xb58fa745
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pNext<VkWriteDescriptorSetAccelerationStructureKHR>.pAccelerationStructures[0] is VK_NULL_HANDLE but the nullDescriptor feature was not enabled.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, each element of pAccelerationStructures must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580)
+Validation Error: [ VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580 ] | MessageID = 0xb58fa745
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pNext<VkWriteDescriptorSetAccelerationStructureKHR>.pAccelerationStructures[1] is VK_NULL_HANDLE but the nullDescriptor feature was not enabled.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, each element of pAccelerationStructures must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580)
+Validation Error: [ VUID-VkDescriptorBufferInfo-buffer-02998 ] | MessageID = 0x98cdf1db
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[6].buffer is VK_NULL_HANDLE, and descriptorType is VK_DESCRIPTOR_TYPE_STORAGE_BUFFER.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, buffer must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkDescriptorBufferInfo-buffer-02998)
+Objects: 1
+    [0] VkDescriptorSet 0x1bb10000001bb1
+Validation Error: [ VUID-VkDescriptorBufferInfo-buffer-parameter ] | MessageID = 0x96340c14
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[6].buffer found in the template update has an invalid VkBuffer 0x0 (while trying to update a descriptorType of VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).
+The Vulkan spec states: If buffer is not VK_NULL_HANDLE, buffer must be a valid VkBuffer handle (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkDescriptorBufferInfo-buffer-parameter)
+2026-12-01 07:16:04 Resizing image scratch buffer from 0.00 MB to 32.00 MB
+2026-12-01 07:16:06 Resizing image pool from 1024 to 2048 entries
+2026-12-01 07:16:07 sound/weapons/h3_flamer/loop2.wav is a stereo wav file
+2026-12-01 07:16:07 sound/weapons/h3_flamer/loop1.wav is a stereo wav file
+2026-12-01 07:16:08 R_RegisterMD3: unknown ident for models/weapons2/DC_15X/disruptor_barrel.md3
+2026-12-01 07:16:09 Error: File Not Found: trueview.cfg
+2026-12-01 07:16:12 Wrote screenshots/t6_00_default_after_reset.jpg
+2026-12-01 07:16:12 light edit ON
+2026-12-01 07:16:12 global textures/bespin/wall_middle: roughness 0.3
+2026-12-01 07:16:12 light edit: 1 material override listed (0 map, 1 global)
+2026-12-01 07:16:12 light edit: surface mode, writes to the map layer (Ctrl+T: lights)
+2026-12-01 07:16:12 aim: shader 503 textures/bespin/u_wall10
+2026-12-01 07:16:12 no override
+2026-12-01 07:16:12 light edit: 1 material selected
+2026-12-01 07:16:12 light edit: 1 material: roughness set in the map layer
+2026-12-01 07:16:12 light edit: 1 material: metalness set in the map layer
+2026-12-01 07:16:12 light edit: 1 material: specular set in the map layer
+2026-12-01 07:16:12 light edit: 1 material: albedo set in the map layer
+2026-12-01 07:16:13 light edit: textures/bespin/u_wall10 is a mirror only with a roughness below 0.02
+2026-12-01 07:16:13 light edit: 1 material: kind set in the map layer
+2026-12-01 07:16:13 light edit: 1 material: kind set in the map layer
+2026-12-01 07:16:13 light edit: 1 material: kind set in the map layer
+2026-12-01 07:16:14 light edit: 1 material selected
+2026-12-01 07:16:14 light edit: 1 material: emission set in the map layer
+2026-12-01 07:16:14 light edit: 1 material: tint set in the map layer
+2026-12-01 07:16:14 light edit: 1 material: tint set in the map layer
+2026-12-01 07:16:14 light edit: 1 material: emission set in the map layer
+2026-12-01 07:16:15 light edit: copied textures/bespin/u_wall10 (kind roughness metalness specular albedo); paste filter all
+2026-12-01 07:16:15 light edit: pasted all of textures/bespin/u_wall10 on 1 of 1 material (map layer)
+2026-12-01 07:16:15 light edit: material selection cleared
+2026-12-01 07:16:16 Wrote screenshots/t6_01_extreme.jpg
+2026-12-01 07:16:16 map    textures/bespin/u_wall10: kind water roughness 0.05 metalness 1 specular 4 albedo 4
+2026-12-01 07:16:16 map    textures/bespin/u_light04: kind water roughness 0.05 metalness 1 specular 4 albedo 4 emission 0 tint 0 0 0
+2026-12-01 07:16:16 global textures/bespin/wall_middle: roughness 0.3
+2026-12-01 07:16:16 light edit: 3 material overrides listed (2 map, 1 global)
+2026-12-01 07:16:16 material file: materials/global.mat: 1 overrides
+2026-12-01 07:16:16 material file: maps/duel1.mat: 0 overrides
+2026-12-01 07:16:16 light edit: maps/duel1.lgt: 0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, 0 ignored
+2026-12-01 07:16:16 light edit: reloaded
+2026-12-01 07:16:16 global textures/bespin/wall_middle: roughness 0.3
+2026-12-01 07:16:16 light edit: 1 material override listed (0 map, 1 global)
+2026-12-01 07:16:17 Wrote screenshots/t6_02_after_reload.jpg
+2026-12-01 07:16:17 light edit: light mode
+2026-12-01 07:16:17 material file: materials/global.mat: 1 overrides
+2026-12-01 07:16:17 material file: maps/duel1.mat: 0 overrides
+2026-12-01 07:16:17 light edit: maps/duel1.lgt: 0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, 0 ignored
+2026-12-01 07:16:17 light edit OFF
+2026-12-01 07:16:17 ----- CL_Shutdown -----
+2026-12-01 07:16:17 Closing SDL audio device...
+2026-12-01 07:16:17 SDL audio device shut down.
+2026-12-01 07:16:17 vk_shutdown()
+Validation Error: [ VUID-vkDestroyDevice-device-05137 ] | MessageID = 0x4872eaa0
+vkDestroyDevice(): VkDevice 0x262043e00d0 has 690 leaked objects that have not been destroyed.
+(Only printing the first 10 objects, but can be increased by raising the VK_LAYER_DUPLICATE_MESSAGE_LIMIT/'duplicate_message_limit' setting value)
+VkCommandBuffer 0x26209e7c0d0, VkCommandBuffer 0x26209ffc0d0, VkCommandBuffer 0x2620a3fc0d0, VkCommandBuffer 0x2620a0fc0d0, VkCommandBuffer 0x26209efc0d0, VkCommandBuffer 0x2620a2fc0d0, VkCommandBuffer 0x2620a1fc0d0, VkCommandBuffer 0x262045da8d0, VkCommandBuffer 0x2620a15a8d0, VkCommandBuffer 0x2620a25a8d0
+The Vulkan spec states: All child objects created on device that can be destroyed or freed must have been destroyed or freed prior to destroying device (https://docs.vulkan.org/spec/latest/chapters/devsandqueues.html#VUID-vkDestroyDevice-device-05137)
+2026-12-01 07:16:17 -----------------------
+2026-12-01 07:16:17 Automatically freeing 11743 blocks making up 1198631664 bytes

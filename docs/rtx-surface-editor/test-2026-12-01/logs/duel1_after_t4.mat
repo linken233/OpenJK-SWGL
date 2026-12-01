@@ -1,0 +1,30 @@
+version 1
+
+{
+	shader "textures/bespin/u_light04"
+	emission 4
+	tint 1 1 0.2
+}
+
+{
+	shader "models/map_objects/bespin/statue_crystal"
+	emission 0.3
+	tint 0.2 0.4 1
+}
+
+{
+	shader "textures/bespin/n_floor02"
+	kind mirror
+	roughness 0
+}
+
+{
+	shader "textures/bespin/u_metalgreen"
+	kind mirror
+	roughness 0
+}
+
+{
+	shader "textures/bespin/n_wall07"
+	albedo 2
+}

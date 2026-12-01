@@ -1,0 +1,58 @@
+2026-12-01 07:14:30 rtx: 1781 world triangles split at cluster boundaries, 4616 triangles added
+2026-12-01 07:14:30 rtx: 26 light polys collected from 664 world surfaces
+2026-12-01 07:14:30 rtx: 0 of 0 spot lights aimed at their target
+2026-12-01 07:14:30 rtx: 0 entity lights added from 26 entities (0 light-ish classnames, 0 inside solid)
+2026-12-01 07:14:30 
+2026-12-01 07:14:30 
+2026-12-01 07:14:30 
+2026-12-01 07:14:30 Total interactions: 1038,
+2026-12-01 07:14:30 
+2026-12-01 07:14:30 rtx: entity lights: 0 spot, 0 sky, 0 ambient
+2026-12-01 07:14:30 light edit: maps/duel1.lgt: 0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, 0 ignored
+Validation Error: [ VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580 ] | MessageID = 0xb58fa745
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pNext<VkWriteDescriptorSetAccelerationStructureKHR>.pAccelerationStructures[0] is VK_NULL_HANDLE but the nullDescriptor feature was not enabled.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, each element of pAccelerationStructures must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580)
+Validation Error: [ VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580 ] | MessageID = 0xb58fa745
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pNext<VkWriteDescriptorSetAccelerationStructureKHR>.pAccelerationStructures[1] is VK_NULL_HANDLE but the nullDescriptor feature was not enabled.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, each element of pAccelerationStructures must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580)
+Validation Error: [ VUID-VkDescriptorBufferInfo-buffer-02998 ] | MessageID = 0x98cdf1db
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[6].buffer is VK_NULL_HANDLE, and descriptorType is VK_DESCRIPTOR_TYPE_STORAGE_BUFFER.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, buffer must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkDescriptorBufferInfo-buffer-02998)
+Objects: 1
+    [0] VkDescriptorSet 0x1ba60000001ba6
+Validation Error: [ VUID-VkDescriptorBufferInfo-buffer-parameter ] | MessageID = 0x96340c14
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[6].buffer found in the template update has an invalid VkBuffer 0x0 (while trying to update a descriptorType of VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).
+The Vulkan spec states: If buffer is not VK_NULL_HANDLE, buffer must be a valid VkBuffer handle (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkDescriptorBufferInfo-buffer-parameter)
+Validation Error: [ VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580 ] | MessageID = 0xb58fa745
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pNext<VkWriteDescriptorSetAccelerationStructureKHR>.pAccelerationStructures[0] is VK_NULL_HANDLE but the nullDescriptor feature was not enabled.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, each element of pAccelerationStructures must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580)
+Validation Error: [ VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580 ] | MessageID = 0xb58fa745
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pNext<VkWriteDescriptorSetAccelerationStructureKHR>.pAccelerationStructures[1] is VK_NULL_HANDLE but the nullDescriptor feature was not enabled.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, each element of pAccelerationStructures must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkWriteDescriptorSetAccelerationStructureKHR-pAccelerationStructures-03580)
+Validation Error: [ VUID-VkDescriptorBufferInfo-buffer-02998 ] | MessageID = 0x98cdf1db
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[6].buffer is VK_NULL_HANDLE, and descriptorType is VK_DESCRIPTOR_TYPE_STORAGE_BUFFER.
+The Vulkan spec states: If the nullDescriptor feature is not enabled, buffer must not be VK_NULL_HANDLE (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkDescriptorBufferInfo-buffer-02998)
+Objects: 1
+    [0] VkDescriptorSet 0x1bac0000001bac
+Validation Error: [ VUID-VkDescriptorBufferInfo-buffer-parameter ] | MessageID = 0x96340c14
+vkUpdateDescriptorSets(): pDescriptorWrites[0].pBufferInfo[6].buffer found in the template update has an invalid VkBuffer 0x0 (while trying to update a descriptorType of VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).
+The Vulkan spec states: If buffer is not VK_NULL_HANDLE, buffer must be a valid VkBuffer handle (https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#VUID-VkDescriptorBufferInfo-buffer-parameter)
+2026-12-01 07:14:32 Resizing image scratch buffer from 0.00 MB to 32.00 MB
+2026-12-01 07:14:33 Resizing image pool from 1024 to 2048 entries
+2026-12-01 07:14:35 sound/weapons/h3_flamer/loop2.wav is a stereo wav file
+2026-12-01 07:14:35 sound/weapons/h3_flamer/loop1.wav is a stereo wav file
+2026-12-01 07:14:36 R_RegisterMD3: unknown ident for models/weapons2/DC_15X/disruptor_barrel.md3
+2026-12-01 07:14:37 Error: File Not Found: trueview.cfg
+2026-12-01 07:14:39 Wrote screenshots/t0_a.jpg
+2026-12-01 07:14:40 Wrote screenshots/t0_b.jpg
+2026-12-01 07:14:40 ----- CL_Shutdown -----
+2026-12-01 07:14:40 Closing SDL audio device...
+2026-12-01 07:14:40 SDL audio device shut down.
+2026-12-01 07:14:40 vk_shutdown()
+Validation Error: [ VUID-vkDestroyDevice-device-05137 ] | MessageID = 0x4872eaa0
+vkDestroyDevice(): VkDevice 0x2058dd000d0 has 684 leaked objects that have not been destroyed.
+(Only printing the first 10 objects, but can be increased by raising the VK_LAYER_DUPLICATE_MESSAGE_LIMIT/'duplicate_message_limit' setting value)
+VkCommandBuffer 0x20591d1c0d0, VkCommandBuffer 0x20591b1c0d0, VkCommandBuffer 0x20591c1c0d0, VkCommandBuffer 0x20591a1c0d0, VkCommandBuffer 0x2059191c0d0, VkCommandBuffer 0x2059181c0d0, VkCommandBuffer 0x20591d9c0d0, VkCommandBuffer 0x2059197a8d0, VkCommandBuffer 0x20591a7a8d0, VkCommandBuffer 0x20591d7a8d0
+The Vulkan spec states: All child objects created on device that can be destroyed or freed must have been destroyed or freed prior to destroying device (https://docs.vulkan.org/spec/latest/chapters/devsandqueues.html#VUID-vkDestroyDevice-device-05137)
+2026-12-01 07:14:40 -----------------------
+2026-12-01 07:14:40 Automatically freeing 11721 blocks making up 1198631260 bytes

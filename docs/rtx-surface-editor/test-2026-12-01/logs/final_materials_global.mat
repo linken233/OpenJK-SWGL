@@ -1,0 +1,6 @@
+version 1
+
+{
+	shader "textures/bespin/wall_middle"
+	roughness 0.3
+}

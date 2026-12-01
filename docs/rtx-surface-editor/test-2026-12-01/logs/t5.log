@@ -1,0 +1,69 @@
+2026-12-01 07:13:22 rtx: 1781 world triangles split at cluster boundaries, 4616 triangles added
+2026-12-01 07:13:22 rtx: 26 light polys collected from 664 world surfaces
+2026-12-01 07:13:22 rtx: 0 of 0 spot lights aimed at their target
+2026-12-01 07:13:22 rtx: 0 entity lights added from 26 entities (0 light-ish classnames, 0 inside solid)
+2026-12-01 07:13:22 material file: materials/global.mat: 0 overrides
+2026-12-01 07:13:22 material file: maps/duel1.mat: 5 overrides
+2026-12-01 07:13:22 
+2026-12-01 07:13:22 
+2026-12-01 07:13:22 
+2026-12-01 07:13:22 Total interactions: 1038,
+2026-12-01 07:13:22 
+2026-12-01 07:13:22 rtx: entity lights: 0 spot, 0 sky, 0 ambient
+2026-12-01 07:13:22 light edit: maps/duel1.lgt: 0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, 0 ignored
+2026-12-01 07:13:23 Resizing image scratch buffer from 0.00 MB to 32.00 MB
+2026-12-01 07:13:25 Resizing image pool from 1024 to 2048 entries
+2026-12-01 07:13:27 sound/weapons/h3_flamer/loop2.wav is a stereo wav file
+2026-12-01 07:13:27 sound/weapons/h3_flamer/loop1.wav is a stereo wav file
+2026-12-01 07:13:27 R_RegisterMD3: unknown ident for models/weapons2/DC_15X/disruptor_barrel.md3
+2026-12-01 07:13:28 Error: File Not Found: trueview.cfg
+2026-12-01 07:13:32 Wrote screenshots/t5_00_reloaded.jpg
+2026-12-01 07:13:32 light edit ON
+2026-12-01 07:13:32 map    textures/bespin/u_light04: emission 4 tint 1 1 0.2
+2026-12-01 07:13:32 map    models/map_objects/bespin/statue_crystal: emission 0.3 tint 0.2 0.4 1
+2026-12-01 07:13:32 map    textures/bespin/n_floor02: kind mirror roughness 0
+2026-12-01 07:13:32 map    textures/bespin/u_metalgreen: kind mirror roughness 0
+2026-12-01 07:13:32 map    textures/bespin/n_wall07: albedo 2
+2026-12-01 07:13:32 light edit: 5 material overrides listed (5 map, 0 global)
+2026-12-01 07:13:32 light edit: surface mode, writes to the map layer (Ctrl+T: lights)
+2026-12-01 07:13:32 light edit: material selection cleared
+2026-12-01 07:13:32 light edit: edits go to the global layer; 0 materials moved from the map layer
+2026-12-01 07:13:32 light edit: textures/bespin/wall_middle selected; no shader of this map has the name
+2026-12-01 07:13:32 light edit: 1 material: roughness set in the global layer
+2026-12-01 07:13:32 light edit: material selection cleared
+2026-12-01 07:13:32 light edit: edits go to the map layer; 0 materials moved from the global layer
+2026-12-01 07:13:32 light edit: 5 map material overrides removed
+2026-12-01 07:13:32 global textures/bespin/wall_middle: roughness 0.3
+2026-12-01 07:13:32 light edit: 1 material override listed (0 map, 1 global)
+2026-12-01 07:13:33 Wrote screenshots/t5_01_reset_all.jpg
+2026-12-01 07:13:33 light edit: undo reset material (5 materials)
+2026-12-01 07:13:33 map    textures/bespin/n_wall07: albedo 2
+2026-12-01 07:13:33 map    textures/bespin/u_metalgreen: kind mirror roughness 0
+2026-12-01 07:13:33 map    textures/bespin/n_floor02: kind mirror roughness 0
+2026-12-01 07:13:33 map    models/map_objects/bespin/statue_crystal: emission 0.3 tint 0.2 0.4 1
+2026-12-01 07:13:33 map    textures/bespin/u_light04: emission 4 tint 1 1 0.2
+2026-12-01 07:13:33 global textures/bespin/wall_middle: roughness 0.3
+2026-12-01 07:13:33 light edit: 6 material overrides listed (5 map, 1 global)
+2026-12-01 07:13:35 Wrote screenshots/t5_02_undo_reset.jpg
+2026-12-01 07:13:35 light edit: 5 map material overrides removed
+2026-12-01 07:13:35 light edit: wrote maps/duel1.lgt (0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, sky global)
+2026-12-01 07:13:35 material file: 0 overrides written to maps/duel1.mat
+2026-12-01 07:13:35 material file: 1 overrides written to materials/global.mat
+2026-12-01 07:13:35 light edit: saved
+2026-12-01 07:13:35 global textures/bespin/wall_middle: roughness 0.3
+2026-12-01 07:13:35 light edit: 1 material override listed (0 map, 1 global)
+2026-12-01 07:13:35 material file: materials/global.mat: 1 overrides
+2026-12-01 07:13:35 material file: maps/duel1.mat: 0 overrides
+2026-12-01 07:13:35 light edit: maps/duel1.lgt: 0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, 0 ignored
+2026-12-01 07:13:35 light edit: reloaded
+2026-12-01 07:13:35 global textures/bespin/wall_middle: roughness 0.3
+2026-12-01 07:13:35 light edit: 1 material override listed (0 map, 1 global)
+2026-12-01 07:13:35 global  textures/bespin/wall_middle: roughness 0.3
+2026-12-01 07:13:35 1 of 0 map and 1 global material overrides
+2026-12-01 07:13:36 Wrote screenshots/t5_03_saved_empty.jpg
+2026-12-01 07:13:36 ----- CL_Shutdown -----
+2026-12-01 07:13:36 Closing SDL audio device...
+2026-12-01 07:13:36 SDL audio device shut down.
+2026-12-01 07:13:36 vk_shutdown()
+2026-12-01 07:13:36 -----------------------
+2026-12-01 07:13:36 Automatically freeing 11743 blocks making up 1198631664 bytes

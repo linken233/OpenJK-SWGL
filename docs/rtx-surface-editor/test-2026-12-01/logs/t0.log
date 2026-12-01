@@ -1,0 +1,404 @@
+SWGL SP: v1.0.1.1 win_msvc-x86_64 Dec  1 2026
+Initialising zone memory .....
+----- FS_Startup -----
+Current search path:
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_SWGL_dw_plasma_grenade.pk3 (37 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_Halo_plasma_rifle.pk3 (40 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_Halo_plasma_pistol.pk3 (35 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_Halo_flamer.pk3 (29 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_Halo_assault_rifle.pk3 (24 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_dead_space_plasma_cutter.pk3 (18 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_custom_odst.pk3 (106 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_custom_chars.pk3 (242 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Z_animAugustin.pk3 (5 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\zz_arbiter.pk3 (10 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\Togruta.pk3 (360 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Weapons.pk3 (1630 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Vehicles.pk3 (1102 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_TSE.pk3 (2739 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_TOR.pk3 (3009 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_RESISTANCE.pk3 (499 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_REPUBLIC.pk3 (7812 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_REBELLION.pk3 (6261 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_OTHER.pk3 (1894 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_MANDALORIAN.pk3 (2220 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_JEDI_SITH.pk3 (12825 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_INFINITIES.pk3 (1307 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_FORCE_USERS.pk3 (5 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_FIRST_ORDER.pk3 (672 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_EMPIRE.pk3 (8386 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_CRIMINALS.pk3 (3269 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_CIVILIANS.pk3 (2300 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_CIS.pk3 (2334 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Skins_BH.pk3 (1421 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Saber_Hilts.pk3 (2052 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_RTX.pk3 (280 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Phys.pk3 (31 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_TSE.pk3 (72 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_TOR.pk3 (59 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_RESISTANCE.pk3 (10 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_REPUBLIC.pk3 (165 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_REBELLION.pk3 (97 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_OTHER.pk3 (62 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_MANDALORIAN.pk3 (48 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_JEDI_SITH.pk3 (22 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_INFINITIES.pk3 (23 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_FORCE_USERS.pk3 (2 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_FIRST_ORDER.pk3 (17 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_EMPIRE.pk3 (96 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_CRIMINALS.pk3 (77 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_CIVILIANS.pk3 (71 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_CIS.pk3 (40 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_NPC_BH.pk3 (37 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Grievous_EE.pk3 (114 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Extras.pk3 (353 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Ep8.pk3 (138 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Ep6.pk3 (136 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Ep3.pk3 (1758 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Ep1.pk3 (874 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Challenges.pk3 (121 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Bonus.pk3 (326 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Missions_Assets.pk3 (280 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Menu.pk3 (665 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_YT-2000e.pk3 (6 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Yavin_Temple.pk3 (35 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Yavin_Battle.pk3 (21 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Yavinassault.pk3 (54 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Yalara.pk3 (271 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_WBW.pk3 (30 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Votj.pk3 (33 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Vong_Arena.pk3 (44 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Vjun_Chamber.pk3 (8 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Venator.pk3 (87 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Vader_Chamber.pk3 (61 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Vader's_Meditation.pk3 (58 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Underground_Fortress.pk3 (25 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Twilight_of_Tatooine.pk3 (116 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Trade_Federation.pk3 (298 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Tradefed.pk3 (162 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_TOTJ_Training.pk3 (20 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_TOR_Dreadnought.pk3 (46 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_The_Lost_Temple.pk3 (208 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_The_Last_Command.pk3 (113 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_The_Executor.pk3 (621 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_The_Bridge.pk3 (36 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_The_Academy_v3.pk3 (109 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_The_Academy_v2.pk3 (143 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Theed_Streets.pk3 (168 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Tatooine_RPG.pk3 (28 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Tatooine_Outpost.pk3 (138 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_TatooineDuel.pk3 (33 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Tatooine.pk3 (179 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Taris.pk3 (443 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_tantiveIV.pk3 (148 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_t3home2.pk3 (298 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Star_Destroyer.pk3 (7 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Starkiller_Base.pk3 (203 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Stargate.pk3 (312 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Starforge.pk3 (102 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_SpaceRace.pk3 (18 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Spacecraft_Jado.pk3 (47 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Snowfacility.pk3 (28 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Snoke_Throne.pk3 (84 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Sith_Temple.pk3 (16 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Sith_Catacombs.pk3 (30 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Sithcouncilv3.pk3 (176 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Sithcouncilv2.pk3 (282 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Sirens_Enclave.pk3 (66 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Yavin4.pk3 (23 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Usm.pk3 (68 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Mygeeto.pk3 (129 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Mine.pk3 (63 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Hotfo.pk3 (38 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_h3h2b.pk3 (36 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Geo.pk3 (31 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Endor.pk3 (397 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Destroyer.pk3 (85 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Bomb.pk3 (119 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Siege_Boc.pk3 (515 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Shola_Sith_Temple.pk3 (223 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Serenity.pk3 (638 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Senate.pk3 (185 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_SecretHangar.pk3 (45 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_SDestroyer.pk3 (101 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Sarlacc.pk3 (26 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Ruusan.pk3 (117 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_RPG_Baseattack.pk3 (115 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_RO_Vader_Castle.pk3 (42 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_RO_Scarif.pk3 (143 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Revan.pk3 (111 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Requiem_Sanctuary.pk3 (163 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Republiccruiser.pk3 (702 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Renaissance_Academy.pk3 (318 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_RC_hangarC.pk3 (311 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Raxus.pk3 (43 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Ravager.pk3 (65 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Quad.pk3 (249 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Project_Rocketlauncher.pk3 (164 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Peril_in_the_Core.pk3 (90 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_PalpatineArrest.pk3 (16 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Padme_Home.pk3 (86 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Padme_Apartment.pk3 (112 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Otoh_Gunga.pk3 (48 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Ord_Mantell.pk3 (618 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Opera_House.pk3 (31 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Naboo_Theed.pk3 (78 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Naboo_Streets.pk3 (35 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Naboo_Crystal_Sanctuary.pk3 (139 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Naboo_Chamber.pk3 (45 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_NabooPalace.pk3 (66 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Naboohills.pk3 (33 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Mygeeto.pk3 (114 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Mustafar_Duel.pk3 (102 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Mustafar.pk3 (158 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Mountainkeep.pk3 (5 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Mos_Kreetle.pk3 (584 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Mos_Espa_Outskirts.pk3 (77 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Moonbase_Labs.pk3 (342 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Merc_Battle.pk3 (147 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Massassi_Temple.pk3 (581 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Massassi.pk3 (60 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Mandalore.pk3 (19 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Manaan.pk3 (14 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Malachor.pk3 (59 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Lars_Homestead.pk3 (138 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_KOTORII.pk3 (723 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Korriban_Undergrounds.pk3 (45 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Korriban_RagnosArena.pk3 (61 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Korriban_Citadel.pk3 (142 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Korriban_Academy.pk3 (113 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Korriban.pk3 (118 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Kashyyyk.pk3 (82 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Karrde's Lair.pk3 (138 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Kamino_FFA.pk3 (122 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Kamino.pk3 (395 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jurancor_Park.pk3 (171 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Trial_Arena.pk3 (151 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Training_Room_Duel.pk3 (120 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Training_Room.pk3 (116 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Temple_Outside.pk3 (51 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Temple_Inside.pk3 (329 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Temple_Duel.pk3 (54 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Temple.pk3 (360 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Sanctuary.pk3 (163 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Home.pk3 (115 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jedi_Dojo.pk3 (69 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_JediCouncilGcx.pk3 (306 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jakku.pk3 (159 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Jabba_Palace.pk3 (326 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_ISD_Exactor.pk3 (23 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Inferno.pk3 (198 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Ilum.pk3 (382 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Gulf_of_Souls.pk3 (9 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Great_Palace.pk3 (426 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Geonosis_Hangar.pk3 (28 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_GeoCanyons.pk3 (169 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Frozen_Temple.pk3 (71 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Forest_House.pk3 (331 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_FFA_Geonosis.pk3 (89 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_FFA_Endor.pk3 (198 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Faru.pk3 (480 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_False_Emperor.pk3 (44 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Falcon_Desert.pk3 (114 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Expedition.pk3 (541 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Eurocorp_Citadel.pk3 (1145 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Eternal_Lair_of_Ragnos'_Disciples.pk3 (14 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Eravana.pk3 (126 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Ep3_Part2.pk3 (267 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Ep3_Part1.pk3 (244 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Enclave.pk3 (212 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Emperor_Throne.pk3 (126 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Echobase.pk3 (83 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Duel_Yavin4.pk3 (46 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Duel_Utapau.pk3 (49 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Duel_Starkiller_Base.pk3 (37 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Duel_Jabba.pk3 (70 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_DS_Construction.pk3 (12 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Dreadnaught.pk3 (113 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Dotf.pk3 (261 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Doomgiver.pk3 (44 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_DF2_Locations.pk3 (205 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Dex_Club.pk3 (9 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Deathstar_Trench.pk3 (14 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Deathstar.pk3 (347 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Davik's Estate.pk3 (148 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Dark_Temple.pk3 (21 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Dantooine_Estate.pk3 (63 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_CTF_Palace.pk3 (174 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Crait_Duel.pk3 (74 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Coruscant_Streets.pk3 (55 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Coruscant_Speedway.pk3 (21 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Coruscant_Heights.pk3 (185 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Coruscant_Bar.pk3 (206 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Coruscant_Adventures.pk3 (401 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_CoruscantUC.pk3 (114 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Corellia.pk3 (251 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Commtower.pk3 (202 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_CloudCity.pk3 (8 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_CiSLabsV2.pk3 (58 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_CiSLabsV1.pk3 (36 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Cavrilhu.pk3 (28 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Carrack.pk3 (234 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Carida_Academy.pk3 (92 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_CarbonCity.pk3 (307 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Cantina.pk3 (146 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Calodan.pk3 (86 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Boonta_Eve.pk3 (27 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Bonus_Pack.pk3 (68 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Boc.pk3 (164 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_BlueIce_Twilight.pk3 (156 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_BlueIce_Nightfall.pk3 (245 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_BloodMines.pk3 (65 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_BattleOfGeonosis.pk3 (135 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_BattleofEndor.pk3 (630 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Battlefront_Yavin.pk3 (16 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_BattleForHoth.pk3 (37 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Atlantica.pk3 (787 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Asteroid_77.pk3 (115 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_AsteroidH5.pk3 (94 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Arrevanous.pk3 (198 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Arena.pk3 (45 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Arctic.pk3 (148 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Apcotyl_Temple.pk3 (163 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Ancient_Outpost.pk3 (120 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Alzoc3_Spaceport.pk3 (96 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Alzoc3_Enclave.pk3 (208 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Alzoc3_Capital.pk3 (209 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Map_Alderaan.pk3 (166 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_List_Maps.pk3 (235 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Items.pk3 (42 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Force_Powers.pk3 (118 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Characters.pk3 (7219 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_Animations.pk3 (164 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_2D.pk3 (145 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\SWGL_0_jk2hud.pk3 (4 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\GEO_FACTORY.pk3 (270 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\FELUCIA_N.pk3 (292 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\base
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\{JoF}Side Missions.pk3 (1703 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\{JoF}JMission.pk3 (402 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\{JoF}JKMission.pk3 (216 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\zzzzzzz_SWGL_JKJO.pk3 (4344 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\tython_academy.pk3 (265 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\swtor_war_planworking.pk3 (53 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\swtor_serre_noir.pk3 (353 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\swtor_dark_council.pk3 (58 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\SWGL_Skins_CIS.pk3 (2314 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\SWGL_RTX.pk3 (280 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\SWGL_Animations.pk3 (98 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\kotor_danm14aa.pk3 (95 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\jk_m10.pk3 (31 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\jk_06bbarons.pk3 (195 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\jk_02narshadda.pk3 (214 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\jk_01narshadda.pk3 (266 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\defender_knight.pk3 (79 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\assets3.pk3 (16 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\assets2.pk3 (62 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\assets1.pk3 (8320 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\assets0.pk3 (15346 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\0_JKO_Assets2.pk3 (289 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\0_JKO_Assets1.pk3 (8011 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\0_JKO_Assets0.pk3 (6674 files)
+C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base
+----------------------
+159021 files in pk3 files
+execing default.cfg
+execing SWGLSPconfig.cfg
+couldn't exec autoexec_sp.cfg
+"+zoom" already bound, nothing to do
+Job pool: 10 worker threads (com_jobThreads)
+2026-12-01 06:55:40 Running Jedi Academy Mode
+2026-12-01 06:55:40 ----- Client Initialization -----
+2026-12-01 06:55:40 ----- Initializing Renderer ----
+2026-12-01 06:55:40 Trying to load "rdsp-vulkan_x86_64.dll" from "C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin"...
+2026-12-01 06:55:40 -------------------------------
+2026-12-01 06:55:40 ----- Client Initialization Complete -----
+2026-12-01 06:55:40 ----- R_Init -----
+2026-12-01 06:55:40 SDL using driver "windows"
+2026-12-01 06:55:40 Initializing display
+2026-12-01 06:55:40 Display aspect: 1.778
+2026-12-01 06:55:40 ...setting mode -1: 1280 720
+2026-12-01 06:55:41 Available modes: '1280x720 1366x768 1600x900 1920x1080 2560x1440 3840x2160 1176x664 1360x768 1280x768 1280x800 1440x900 1680x1050 1920x1200 1600x1024 720x480 640x480 800x600 1024x768 1152x864 1280x960 1440x1080 1600x1200 1920x1440 720x576 1280x1024'
+2026-12-01 06:55:41 
+2026-12-01 06:55:41 
+2026-12-01 06:55:41 ----- Available physical devices -----
+2026-12-01 06:55:41  0: Discrete NVIDIA GeForce RTX 5070 Ti, 0x2c05
+2026-12-01 06:55:41  1: Integrated AMD Radeon(TM) Graphics, 0x13c0
+2026-12-01 06:55:41 selected physical device: 0
+2026-12-01 06:55:41 
+2026-12-01 06:55:41 ...ray tracing: supported, ENABLED (handle 32, align 64, scratch align 128)
+2026-12-01 06:55:41 ----- Vulkan -----
+2026-12-01 06:55:41 VK_VENDOR: NVIDIA
+2026-12-01 06:55:41 VK_RENDERER: Discrete NVIDIA GeForce RTX 5070 Ti, 0x2c05
+2026-12-01 06:55:41 VK_VERSION: API: 1.4.351, Driver: 617.42.0.0
+2026-12-01 06:55:41 use the gfxinfo command for details 
+2026-12-01 06:55:41 
+2026-12-01 06:55:41 ...device memory size: 15995MB
+2026-12-01 06:55:41 
+2026-12-01 06:55:41 VK_MAX_TEXTURE_SIZE: 2048
+2026-12-01 06:55:41 VK_MAX_TEXTURE_UNITS: 8
+2026-12-01 06:55:41 MSAA max: 15x, using 1x
+2026-12-01 06:55:41 Anisotropy max: 16x, using 4x
+2026-12-01 06:55:41 
+2026-12-01 06:55:41 ...ignoring r_velocityBuffer: requires \r_depthPrepass 1 (and \r_fbo 1)
+2026-12-01 06:55:41 ...ignoring \r_ssao: requires \r_depthPrepass 1 and a sampleable depth format
+2026-12-01 06:55:41 GPU timestamps: 64 bits, 1.00 ns per tick
+2026-12-01 06:55:41 ----- Presentation modes -----
+2026-12-01 06:55:41  FIFO
+2026-12-01 06:55:41  FIFO_RELAXED
+2026-12-01 06:55:41  MAILBOX
+2026-12-01 06:55:41  IMMEDIATE
+2026-12-01 06:55:41  FIFO_LATEST_READY
+2026-12-01 06:55:41 selected presentation mode: MAILBOX, image count: 3, r_swapInterval 3
+2026-12-01 06:55:41 Resizing image scratch buffer from 0.00 MB to 64.00 MB
+2026-12-01 06:55:41 Resizing image scratch buffer from 0.00 MB to 4.00 MB
+2026-12-01 06:55:42 r_renderThread: back end on its own thread
+2026-12-01 06:55:42 
+2026-12-01 06:55:42 ------- sound initialization -------
+2026-12-01 06:55:42 SDL_Init( SDL_INIT_AUDIO )... OK
+2026-12-01 06:55:42 SDL audio driver is "wasapi".
+2026-12-01 06:55:42 SDL_AudioSpec:
+2026-12-01 06:55:42   Format:   AUDIO_S16LSB
+2026-12-01 06:55:42   Freq:     44100
+2026-12-01 06:55:42   Samples:  1024
+2026-12-01 06:55:42   Channels: 2
+2026-12-01 06:55:42 Starting SDL audio callback...
+2026-12-01 06:55:42 SDL audio initialized.
+2026-12-01 06:55:56 UI menu load time = 760 milli seconds
+2026-12-01 06:55:56 --- Common Initialization Complete ---
+2026-12-01 06:55:56 SDL Version Compiled: 2.30.12
+2026-12-01 06:55:56 SDL Version Linked: 2.30.12
+2026-12-01 06:55:56 ------ Server Initialization ------
+2026-12-01 06:55:56 SWGL SP: v1.0.1.1 win_msvc-x86_64 Dec  1 2026
+2026-12-01 06:55:56 Server: mp/duel1
+2026-12-01 06:55:56 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL\swglgamex86_64.dll: Le module spÃ©cifiÃ© est introuvable."
+2026-12-01 06:55:56 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\swglgamex86_64.dll: Le module spÃ©cifiÃ© est introuvable."
+2026-12-01 06:55:56 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\base\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\base\swglgamex86_64.dll: Le module spÃ©cifiÃ© est introuvable."
+2026-12-01 06:55:56 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\base\swglgamex86_64.dll: Le module spÃ©cifiÃ© est introuvable."
+2026-12-01 06:55:56 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\SWGL\swglgamex86_64.dll: Le module spÃ©cifiÃ© est introuvable."
+2026-12-01 06:55:56 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\bin\SWGL\swglgamex86_64.dll: Le module spÃ©cifiÃ© est introuvable."
+2026-12-01 06:55:56 Sys_LoadSPGameDll(C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\swglgamex86_64.dll) failed: "Failed loading C:\Users\lambe\AppData\Local\Temp\claude\d4d493264ce76e8b\e1e11374-bf7a-497c-88f3-2f5fac19b940\scratchpad\home\swglgamex86_64.dll: Le module spÃ©cifiÃ© est introuvable."
+2026-12-01 06:55:56 Found 31 External files
+2026-12-01 06:55:56 Found 1 External files
+2026-12-01 06:55:56 Found 29 External files
+2026-12-01 06:55:56 ------- Game Initialization -------
+2026-12-01 06:55:56 gamename: SWGL SP: v1.0.1.1
+2026-12-01 06:55:56 gamedate: Dec  1 2026
+2026-12-01 06:55:56 Found 13 External files
+2026-12-01 06:55:56 WARNING: icon too long in external ITEMS.DAT 'gfx/hud/i_icon_jetpack_supercommando'
+2026-12-01 06:55:56 ERROR: info_player_duel2 is not a spawn function @(768 40 24)
+2026-12-01 06:55:56 ERROR: info_player_duel2 is not a spawn function @(896 40 24)
+2026-12-01 06:55:56 ERROR: info_player_duel1 is not a spawn function @(832 816 152)
+2026-12-01 06:55:56 ERROR: info_player_duel is not a spawn function @(832 40 24)
+2026-12-01 06:55:56 ERROR: info_player_duel is not a spawn function @(832 848 152)
+2026-12-01 06:55:56 ERROR: info_player_intermission is not a spawn function @(472 128 56)
+2026-12-01 06:55:56 -----------------------------------
+2026-12-01 06:55:56 -----------------------------------
+2026-12-01 06:55:56 execing t0.cfg
+2026-12-01 06:55:57 ----- R_Init -----
+2026-12-01 06:55:57 r_renderThread: back end on its own thread
+2026-12-01 06:56:09 WARNING: Unknown item keyword '1' Line #1613 of File 'ui/IngameSWGLChars.menu'
+2026-12-01 06:56:10 UI_ParseMenu: Unable to load menu ui/weapontest.menu
+2026-12-01 06:56:10 UI menu load time = 1968 milli seconds

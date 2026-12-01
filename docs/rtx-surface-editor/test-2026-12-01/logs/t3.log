@@ -1,0 +1,116 @@
+2026-12-01 07:09:02 rtx: 1781 world triangles split at cluster boundaries, 4616 triangles added
+2026-12-01 07:09:02 rtx: 26 light polys collected from 664 world surfaces
+2026-12-01 07:09:02 rtx: 0 of 0 spot lights aimed at their target
+2026-12-01 07:09:02 rtx: 0 entity lights added from 26 entities (0 light-ish classnames, 0 inside solid)
+2026-12-01 07:09:02 lightgen: cannot read maps/duel1.bsp
+2026-12-01 07:09:02 
+2026-12-01 07:09:02 
+2026-12-01 07:09:02 
+2026-12-01 07:09:02 Total interactions: 1038,
+2026-12-01 07:09:02 
+2026-12-01 07:09:02 rtx: entity lights: 0 spot, 0 sky, 0 ambient
+2026-12-01 07:09:03 Resizing image scratch buffer from 0.00 MB to 32.00 MB
+2026-12-01 07:09:04 Resizing image pool from 1024 to 2048 entries
+2026-12-01 07:09:05 sound/weapons/h3_flamer/loop2.wav is a stereo wav file
+2026-12-01 07:09:05 sound/weapons/h3_flamer/loop1.wav is a stereo wav file
+2026-12-01 07:09:06 R_RegisterMD3: unknown ident for models/weapons2/DC_15X/disruptor_barrel.md3
+2026-12-01 07:09:07 Error: File Not Found: trueview.cfg
+2026-12-01 07:09:10 Wrote screenshots/t3_00_base.jpg
+2026-12-01 07:09:10 light edit ON
+2026-12-01 07:09:10 light edit: surface mode, writes to the map layer (Ctrl+T: lights)
+2026-12-01 07:09:11 aim: shader 492 textures/bespin/n_floor02
+2026-12-01 07:09:11 no override
+2026-12-01 07:09:11 light edit: 1 material selected
+2026-12-01 07:09:11 Wrote screenshots/t3_01_pulse.jpg
+2026-12-01 07:09:11 light edit: 1 material: roughness set in the map layer
+2026-12-01 07:09:11 light edit: 1 material: metalness set in the map layer
+2026-12-01 07:09:11 light edit: material selection cleared
+2026-12-01 07:09:12 Wrote screenshots/t3_02_rough_metal.jpg
+2026-12-01 07:09:12 light edit: 1 material selected
+2026-12-01 07:09:12 light edit: 1 material: roughness set in the map layer
+2026-12-01 07:09:12 light edit: 1 material: metalness set in the map layer
+2026-12-01 07:09:12 light edit: 1 material: albedo set in the map layer
+2026-12-01 07:09:12 light edit: material selection cleared
+2026-12-01 07:09:13 Wrote screenshots/t3_03_albedo3.jpg
+2026-12-01 07:09:13 light edit: 1 material selected
+2026-12-01 07:09:13 light edit: 1 material: albedo set in the map layer
+2026-12-01 07:09:13 light edit: 1 material: emission set in the map layer
+2026-12-01 07:09:13 light edit: 1 material: tint set in the map layer
+2026-12-01 07:09:13 light edit: material selection cleared
+2026-12-01 07:09:14 Wrote screenshots/t3_04_emission_tint.jpg
+2026-12-01 07:09:14 light edit: 1 material selected
+2026-12-01 07:09:14 light edit: 1 material: emission set in the map layer
+2026-12-01 07:09:14 light edit: 1 material: tint set in the map layer
+2026-12-01 07:09:14 light edit: 1 material: kind set in the map layer
+2026-12-01 07:09:14 light edit: material selection cleared
+2026-12-01 07:09:16 Wrote screenshots/t3_05_mirror.jpg
+2026-12-01 07:09:16 light edit: 1 material selected
+2026-12-01 07:09:16 light edit: 1 material: kind set in the map layer
+2026-12-01 07:09:16 light edit: material selection cleared
+2026-12-01 07:09:17 Wrote screenshots/t3_06_glass.jpg
+2026-12-01 07:09:17 light edit: 1 material selected
+2026-12-01 07:09:17 light edit: 1 material: kind set in the map layer
+2026-12-01 07:09:17 light edit: material selection cleared
+2026-12-01 07:09:18 Wrote screenshots/t3_07_water.jpg
+2026-12-01 07:09:18 map    textures/bespin/n_floor02: kind water roughness 0
+2026-12-01 07:09:18 light edit: 1 material override listed (1 map, 0 global)
+2026-12-01 07:09:18 light edit: 13 undo, 0 redo
+2026-12-01 07:09:18   undo   1: set kind (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo   2: set kind (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo   3: set kind (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo   4: set tint (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo   5: set emission (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo   6: set tint (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo   7: set emission (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo   8: set albedo (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo   9: set albedo (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo  10: set metalness (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo  11: set roughness (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo  12: set metalness (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18   undo  13: set roughness (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:18 light edit: undo set kind (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set kind (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set kind (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set tint (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set emission (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set tint (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set emission (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set albedo (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set albedo (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set metalness (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set roughness (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set metalness (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: undo set roughness (textures/bespin/n_floor02)
+2026-12-01 07:09:18 light edit: nothing to undo
+2026-12-01 07:09:18 light edit: nothing to undo
+2026-12-01 07:09:18 light edit: nothing to undo
+2026-12-01 07:09:18 light edit: nothing to undo
+2026-12-01 07:09:18 light edit: nothing to undo
+2026-12-01 07:09:18 light edit: nothing to undo
+2026-12-01 07:09:18 light edit: nothing to undo
+2026-12-01 07:09:18 light edit: 0 material overrides listed (0 map, 0 global)
+2026-12-01 07:09:18 0 of 0 map and 0 global material overrides, map layer changed
+2026-12-01 07:09:19 Wrote screenshots/t3_08_undo_all.jpg
+2026-12-01 07:09:19 light edit: redo set roughness (textures/bespin/n_floor02)
+2026-12-01 07:09:19 light edit: redo set metalness (textures/bespin/n_floor02)
+2026-12-01 07:09:20 Wrote screenshots/t3_09_redo2.jpg
+2026-12-01 07:09:20 light edit: 2 undo, 11 redo
+2026-12-01 07:09:20   undo   1: set metalness (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   undo   2: set roughness (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   1: set roughness (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   2: set metalness (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   3: set albedo (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   4: set albedo (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   5: set emission (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   6: set tint (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   7: set emission (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   8: set tint (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo   9: set kind (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo  10: set kind (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20   redo  11: set kind (textures/bespin/n_floor02), 1 sub-entries
+2026-12-01 07:09:20 ----- CL_Shutdown -----
+2026-12-01 07:09:20 Closing SDL audio device...
+2026-12-01 07:09:20 SDL audio device shut down.
+2026-12-01 07:09:20 vk_shutdown()
+2026-12-01 07:09:20 -----------------------
+2026-12-01 07:09:20 Automatically freeing 11743 blocks making up 1198631668 bytes

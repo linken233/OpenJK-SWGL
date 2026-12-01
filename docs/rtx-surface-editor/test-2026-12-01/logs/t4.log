@@ -1,0 +1,78 @@
+2026-12-01 07:12:06 rtx: 1781 world triangles split at cluster boundaries, 4616 triangles added
+2026-12-01 07:12:06 rtx: 26 light polys collected from 664 world surfaces
+2026-12-01 07:12:06 rtx: 0 of 0 spot lights aimed at their target
+2026-12-01 07:12:06 rtx: 0 entity lights added from 26 entities (0 light-ish classnames, 0 inside solid)
+2026-12-01 07:12:06 lightgen: cannot read maps/duel1.bsp
+2026-12-01 07:12:06 
+2026-12-01 07:12:06 
+2026-12-01 07:12:06 
+2026-12-01 07:12:06 Total interactions: 1038,
+2026-12-01 07:12:06 
+2026-12-01 07:12:06 rtx: entity lights: 0 spot, 0 sky, 0 ambient
+2026-12-01 07:12:07 Resizing image scratch buffer from 0.00 MB to 32.00 MB
+2026-12-01 07:12:08 Resizing image pool from 1024 to 2048 entries
+2026-12-01 07:12:10 sound/weapons/h3_flamer/loop2.wav is a stereo wav file
+2026-12-01 07:12:10 sound/weapons/h3_flamer/loop1.wav is a stereo wav file
+2026-12-01 07:12:10 R_RegisterMD3: unknown ident for models/weapons2/DC_15X/disruptor_barrel.md3
+2026-12-01 07:12:11 Error: File Not Found: trueview.cfg
+2026-12-01 07:12:14 Wrote screenshots/t4_00_base.jpg
+2026-12-01 07:12:14 light edit ON
+2026-12-01 07:12:15 light edit: surface mode, writes to the map layer (Ctrl+T: lights)
+2026-12-01 07:12:15 light edit: 1 material selected
+2026-12-01 07:12:15 light edit: 1 material: emission set in the map layer
+2026-12-01 07:12:15 light edit: 1 material: tint set in the map layer
+2026-12-01 07:12:15 light edit: 1 material selected
+2026-12-01 07:12:15 light edit: 1 material: emission set in the map layer
+2026-12-01 07:12:15 light edit: 1 material: tint set in the map layer
+2026-12-01 07:12:15 light edit: 1 material selected
+2026-12-01 07:12:15 light edit: 1 material: emission set in the map layer
+2026-12-01 07:12:15 light edit: material selection cleared
+2026-12-01 07:12:16 Wrote screenshots/t4_01_emission.jpg
+2026-12-01 07:12:16 light edit: 1 material selected
+2026-12-01 07:12:16 light edit: 1 material: kind set in the map layer
+2026-12-01 07:12:16 light edit: copied textures/bespin/n_floor02 (kind roughness); paste filter all
+2026-12-01 07:12:16 light edit: textures/bespin/n_floor02 has nothing for the paste filter albedo
+2026-12-01 07:12:16 light edit: 1 material selected
+2026-12-01 07:12:16 light edit: pasted all of textures/bespin/n_floor02 on 1 of 1 material (map layer)
+2026-12-01 07:12:16 light edit: material selection cleared
+2026-12-01 07:12:17 Wrote screenshots/t4_02_paste.jpg
+2026-12-01 07:12:17 light edit: 1 material selected
+2026-12-01 07:12:17 light edit: edits go to the global layer; 0 materials moved from the map layer
+2026-12-01 07:12:17 light edit: 1 material: albedo set in the global layer
+2026-12-01 07:12:17 light edit: edits go to the map layer; 1 material moved from the global layer
+2026-12-01 07:12:17 light edit: material selection cleared
+2026-12-01 07:12:17 map    textures/bespin/u_light04: emission 4 tint 0.2 1 0.2
+2026-12-01 07:12:17 map    models/map_objects/bespin/statue_crystal: emission 0.3 tint 0.2 0.4 1
+2026-12-01 07:12:17 map    textures/bespin/n_floor02: kind mirror roughness 0
+2026-12-01 07:12:17 map    textures/bespin/u_metalgreen: kind mirror roughness 0
+2026-12-01 07:12:17 map    textures/bespin/n_wall07: albedo 2
+2026-12-01 07:12:17 light edit: 5 material overrides listed (5 map, 0 global)
+2026-12-01 07:12:17 map     textures/bespin/u_light04: emission 4 tint 0.2 1 0.2
+2026-12-01 07:12:17         row  504: 37e60300 00000000 00000000 44000000
+2026-12-01 07:12:17 map     models/map_objects/bespin/statue_crystal: emission 0.3 tint 0.2 0.4 1
+2026-12-01 07:12:17         row  509: fb260300 00000000 00000000 34cc0000
+2026-12-01 07:12:17 map     textures/bespin/n_floor02: kind mirror roughness 0
+2026-12-01 07:12:17         row  492: 0000000a 00000000 00000000 00000000
+2026-12-01 07:12:17 map     textures/bespin/u_metalgreen: kind mirror roughness 0
+2026-12-01 07:12:17         row  526: 0000000a 00000000 00000000 00000000
+2026-12-01 07:12:17 map     textures/bespin/n_wall07: albedo 2
+2026-12-01 07:12:17         row  495: 00000080 00000000 00000000 00004000
+2026-12-01 07:12:17 5 of 5 map and 0 global material overrides, map layer changed, global layer changed
+2026-12-01 07:12:17 light edit: wrote maps/duel1.lgt (0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, sky global)
+2026-12-01 07:12:17 material file: 5 overrides written to maps/duel1.mat
+2026-12-01 07:12:17 material file: 0 overrides written to materials/global.mat
+2026-12-01 07:12:17 light edit: saved
+2026-12-01 07:12:17 light edit: 1 material selected
+2026-12-01 07:12:17 light edit: 1 material: tint set in the map layer
+2026-12-01 07:12:17 light edit: material selection cleared
+2026-12-01 07:12:17 light edit: wrote maps/duel1.lgt (0 lgt, 0 overrides, 0 added, 1 emissive, 0 emissive surfaces, sky global)
+2026-12-01 07:12:17 material file: 5 overrides written to maps/duel1.mat
+2026-12-01 07:12:17 light edit: saved
+2026-12-01 07:12:18 Wrote screenshots/t4_03_saved.jpg
+2026-12-01 07:12:19 Wrote screenshots/t4_04_menu.jpg
+2026-12-01 07:12:19 ----- CL_Shutdown -----
+2026-12-01 07:12:19 Closing SDL audio device...
+2026-12-01 07:12:19 SDL audio device shut down.
+2026-12-01 07:12:19 vk_shutdown()
+2026-12-01 07:12:19 -----------------------
+2026-12-01 07:12:20 Automatically freeing 11806 blocks making up 1198632400 bytes
