@@ -4105,7 +4105,7 @@ static void PM_CrashLand( void )
 			if ( JET_Flying( pm->gent ) )
 			{
 				if ((pm->gent->client->NPC_class == CLASS_BOBAFETT || pm->gent->client->NPC_class == CLASS_MANDALORIAN || pm->gent->client->NPC_class == CLASS_JANGO)
-					|| (pm->gent->client->NPC_class == CLASS_ROCKETTROOPER&&pm->gent->NPC&&pm->gent->NPC->rank<RANK_LT) )
+					|| (pm->gent->client->NPC_class == CLASS_ROCKETTROOPER&&(!pm->gent->NPC||pm->gent->NPC->rank<RANK_LT)) )
 				{
 					JET_FlyStop( pm->gent );
 				}

@@ -2212,10 +2212,17 @@ void G_SetG2PlayerModel( gentity_t * const ent, const char *modelName, const cha
 Ghoul2 Insert End
 */
 
+extern qboolean JET_Flying( gentity_t *self );
+extern void JET_FlyStop( gentity_t *self );
+
 void G_RemovePlayerModel( gentity_t *ent )
 {
 	if ( ent->playerModel >= 0 && ent->ghoul2.size() )
 	{
+		if ( JET_Flying( ent ) )
+		{//the jets of the class burn on the player model, and the next class can have none
+			JET_FlyStop( ent );
+		}
 		G_JetpackRemoveModel( ent );	// it is bolted to the player model
 		G_WristFlamerRemoveModel( ent );
 		gi.G2API_RemoveGhoul2Model( ent->ghoul2, ent->playerModel );
