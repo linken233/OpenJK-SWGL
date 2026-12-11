@@ -315,13 +315,13 @@ void		LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine 
 void		LE_MatPropCycle( int dir );							// invnext / invprev in surface mode
 void		LE_MatHelp( const char **name, const char **fire, const char **alt, char *wheelBuf, int wheelSize );
 void		LE_MatDrawPanel( int y );
-void		LE_MatDeselect( void );								// Ctrl+D in surface mode
+void		LE_MatDeselect( void );								// Alt+D in surface mode
 void		LE_MatResetTargets( void );							// Del in surface mode: removes the overrides of the write layer
 void		LE_MatHighlightDirty( void );						// the renderer dropped the highlight (reload)
 const char	*LE_MatScopeName( void );							// layer that the editor writes to
 int			LE_MatScope( void );								// RTX_MAT_LAYER_* that the editor writes to
-void		LE_MatScopeToggle( void );							// Ctrl+G in surface mode
-void		LE_MatHighlightToggle( void );						// Ctrl+H in surface mode
+void		LE_MatScopeToggle( void );							// Alt+G in surface mode
+void		LE_MatHighlightToggle( void );						// Alt+H in surface mode
 int			LE_MatUnsaved( int layer );							// materials of the layer that differ from the file
 void		LE_MatPublish( void );								// ledit_mat_sel / ledit_mat_nsel for the menu
 qboolean	LE_MatEntryOpen( char *text, int size );			// numeric entry: prefill; qfalse when there is no target
@@ -338,8 +338,8 @@ void		LE_CmdMatHighlight( void );							// ledit_mat_highlight [0|1]
 void		LE_CmdMatCopy( void );								// ledit_mat_copy <name|aim>
 void		LE_CmdMatPaste( void );								// ledit_mat_paste [filter]
 void		LE_CmdMatPreset( void );							// ledit_mat_preset [name|number]
-void		LE_MatCompare( qboolean on );						// Ctrl+B held: selection without overrides
-void		LE_MatCompareDown( int key );						// key holds the A/B compare (Ctrl+B down); -1: console
+void		LE_MatCompare( qboolean on );						// Alt+B held: selection without overrides
+void		LE_MatCompareDown( int key );						// key holds the A/B compare (Alt+B down); -1: console
 void		LE_MatCompareUp( int key );							// key releases it (B up); 0: all keys
 void		LE_CmdMatCompareDown( void );						// +ledit_mat_compare [key time]
 void		LE_CmdMatCompareUp( void );							// -ledit_mat_compare [key time]

@@ -43,7 +43,7 @@ static void LE_EntryClose( void )
 
 void LE_KeysUpdate( void )
 {
-	// A mode change (Ctrl+T, ledit_surface) closes the entry: its target belongs to the other mode.
+	// A mode change (Alt+T, ledit_surface) closes the entry: its target belongs to the other mode.
 	if ( s_entryOpen && ( !CG_LightEdit_Active() || ( s_entryMat ? !LE_MatMode() : ( LE_MatMode() || s_selList.empty() ) ) || cg.time - s_entryTime > LEDIT_ENTRY_TIMEOUT
 		|| cg.time < s_entryTime ) )
 	{
@@ -253,15 +253,16 @@ static qboolean LE_EntryKey( int key, int mods )
 // A down event while no entry is open. Returns qtrue when the key is consumed.
 static qboolean LE_ShortcutKey( int key, int mods )
 {
-	const qboolean	ctrl = (qboolean)( ( mods & CG_KEYMOD_CTRL ) != 0 );
+	const qboolean	alt = (qboolean)( ( mods & CG_KEYMOD_ALT ) != 0 );
 	const qboolean	shift = (qboolean)( ( mods & CG_KEYMOD_SHIFT ) != 0 );
 	const qboolean	repeat = (qboolean)( ( mods & CG_KEYMOD_REPEAT ) != 0 );
 
-	if ( mods & CG_KEYMOD_ALT )
+	// Alt is the modifier: Ctrl is often bound to +movedown and moves the camera.
+	if ( mods & CG_KEYMOD_CTRL )
 	{
 		return qfalse;
 	}
-	if ( ctrl )
+	if ( alt )
 	{
 		switch ( key )
 		{
@@ -346,6 +347,11 @@ static qboolean LE_ShortcutKey( int key, int mods )
 		}
 		return qfalse;
 	}
+	// Alt alone: its bind (often +strafe) does not run in the mode.
+	if ( key == A_ALT || key == A_ALT2 )
+	{
+		return qtrue;
+	}
 	if ( key == A_DELETE )
 	{
 		if ( !repeat )
@@ -387,7 +393,7 @@ qboolean CG_LightEdit_KeyEvent( int key, qboolean down, int mods )
 	}
 	if ( !down )
 	{
-		// The release of B releases the A/B compare of B (one id for both cases), also after Ctrl or Shift changed.
+		// The release of B releases the A/B compare of B (one id for both cases), also after Alt or Shift changed.
 		if ( key == A_CAP_B || key == A_LOW_B )
 		{
 			LE_MatCompareUp( A_LOW_B );

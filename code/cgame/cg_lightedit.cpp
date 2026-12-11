@@ -2373,7 +2373,7 @@ static void LE_DrawHelp( void )
 	{
 		LE_MatHelp( &name, &fire, &alt, wheelBuf, sizeof( wheelBuf ) );
 		y = LE_DrawTitle( y, va( "SURFACE EDIT [%s]  tool %s", LE_MatScopeName(), name ),
-			"(keys 1 5 6 8, Ctrl+G layer, Ctrl+H pulse, hold Ctrl+B A/B, Ctrl+T: lights)",
+			"(keys 1 5 6 8, Alt+G layer, Alt+H pulse, hold Alt+B A/B, Alt+T: lights)",
 			LE_MatScope() == RTX_MAT_LAYER_GLOBAL ? colOrange : colWhite );
 		y += h + 2;
 		y = LE_DrawHelpLine( y, va( "Fire: %s", fire ), colGrey );
@@ -2382,7 +2382,7 @@ static void LE_DrawHelp( void )
 		y += h;
 		y = LE_DrawHelpLine( y, va( "Wheel: %s", wheelBuf ), colGrey );
 		y += h;
-		y = LE_DrawHelpLine( y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del remove all overrides  Enter value", colGrey );
+		y = LE_DrawHelpLine( y, "Keys: Alt+Z undo  Alt+Y redo  Alt+S save  Alt+D deselect  Del remove all overrides  Enter value", colGrey );
 		y += h;
 		s_panelTop = y + 4;
 		return;
@@ -2447,7 +2447,7 @@ static void LE_DrawHelp( void )
 		wheel = "cycle among the lights under the crosshair";
 		break;
 	}
-	y = LE_DrawTitle( y, va( "LIGHT EDIT  tool %s", name ), "(keys 1 2 3 4 5 6 7 8 9, Ctrl+T: surfaces)", colWhite );
+	y = LE_DrawTitle( y, va( "LIGHT EDIT  tool %s", name ), "(keys 1 2 3 4 5 6 7 8 9, Alt+T: surfaces)", colWhite );
 	y += h + 2;
 	y = LE_DrawHelpLine( y, va( "Fire: %s", fire ), colGrey );
 	y += h;
@@ -2455,7 +2455,7 @@ static void LE_DrawHelp( void )
 	y += h;
 	y = LE_DrawHelpLine( y, va( "Wheel: %s", wheel ), colGrey );
 	y += h;
-	y = LE_DrawHelpLine( y, "Keys: Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+D deselect  Del delete  Enter value  Use: go to", colGrey );
+	y = LE_DrawHelpLine( y, "Keys: Alt+Z undo  Alt+Y redo  Alt+S save  Alt+D deselect  Del delete  Enter value  Use: go to", colGrey );
 	y += h;
 	s_panelTop = y + 4;
 }

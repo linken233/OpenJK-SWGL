@@ -29,12 +29,12 @@ static std::vector<ledMatRef_t>	s_matHlPushed;				// names given to SetMaterialH
 static qboolean					s_matHlValid = qtrue;		// the renderer has s_matHlPushed
 static std::vector<ledMatRef_t>	s_matEntryTargets;
 static int						s_matEntryProp = LEMP_ROUGHNESS;
-static qboolean					s_matHlOn = qtrue;			// Ctrl+H, ledit_mat_highlight
+static qboolean					s_matHlOn = qtrue;			// Alt+H, ledit_mat_highlight
 static int						s_matHlQuietUntil = 0;		// cg.time until which an edit hides the pulse
 static char						s_matPubName[RTX_MAT_NAME_LEN + 1];	// last ledit_mat_sel value; 0xff: not written
 static int						s_matPubCount = -1;
 static int						s_matPreset = -1;			// tool 6 paste source: -1 the clipboard, else a preset index
-static qboolean					s_matCompare = qfalse;		// Ctrl+B held: the compared materials render without overrides
+static qboolean					s_matCompare = qfalse;		// Alt+B held: the compared materials render without overrides
 static int						s_matCmpKeys[2];			// keys that hold the compare, as kbutton_t: 0 free, -1 console
 static std::vector<ledMatRef_t>	s_matCmpPushed;				// names given to SetMaterialBypass
 
@@ -1066,7 +1066,7 @@ void LE_MatHighlightDirty( void )
 
 /*
 =================
-A/B compare: while Ctrl+B is held, the selection (else the aimed material) renders without its overrides.
+A/B compare: while Alt+B is held, the selection (else the aimed material) renders without its overrides.
 The renderer skips the rows; nothing changes in the layers, no undo entry, nothing unsaved.
 =================
 */
@@ -1080,7 +1080,7 @@ static void LE_MatCompareUpdate( void )
 	{
 		return;
 	}
-	// The menu ends it, as a key catcher ends the Ctrl+B hold.
+	// The menu ends it, as a key catcher ends the Alt+B hold.
 	if ( s_matCompare && LE_MenuOpen() )
 	{
 		s_matCompare = qfalse;
@@ -1141,7 +1141,7 @@ void LE_MatCompareDown( int key )
 {
 	if ( !CG_LightEdit_Active() || !s_matMode )
 	{
-		LE_Msg( "light edit: A/B compare needs surface mode (lightedit 1, then Ctrl+T or ledit_surface 1)" );
+		LE_Msg( "light edit: A/B compare needs surface mode (lightedit 1, then Alt+T or ledit_surface 1)" );
 		return;
 	}
 	if ( LE_MenuOpen() || key == s_matCmpKeys[0] || key == s_matCmpKeys[1] )
@@ -1208,7 +1208,7 @@ static void LE_MatHighlightSet( qboolean on )
 	s_matHlOn = on;
 	s_matHlQuietUntil = 0;
 	LE_MatHighlightUpdate();
-	LE_Msg( "light edit: selection pulse %s (Ctrl+H)", on ? "on" : "off" );
+	LE_Msg( "light edit: selection pulse %s (Alt+H)", on ? "on" : "off" );
 }
 
 void LE_MatHighlightToggle( void )
@@ -1221,11 +1221,11 @@ static void LE_MatScopeSet( int layer )
 	s_matLayer = layer;
 	if ( layer == RTX_MAT_LAYER_GLOBAL )
 	{
-		LE_Msg( "light edit: edits go to the GLOBAL layer: they apply to every map (Ctrl+G: map)" );
+		LE_Msg( "light edit: edits go to the GLOBAL layer: they apply to every map (Alt+G: map)" );
 	}
 	else
 	{
-		LE_Msg( "light edit: edits go to the map layer (Ctrl+G: global)" );
+		LE_Msg( "light edit: edits go to the map layer (Alt+G: global)" );
 	}
 }
 
@@ -1267,7 +1267,7 @@ void LE_MatSetMode( qboolean on )
 		LE_EndGrab();
 		s_matMode = qtrue;
 		s_matHlValid = qfalse;
-		LE_Msg( "light edit: surface mode, writes to the %s layer (Ctrl+G: layer, Ctrl+H: pulse, Ctrl+T: lights)",
+		LE_Msg( "light edit: surface mode, writes to the %s layer (Alt+G: layer, Alt+H: pulse, Alt+T: lights)",
 			s_matLayerNames[s_matLayer] );
 		return;
 	}
@@ -1511,7 +1511,7 @@ void LE_MatFrame( qboolean priDown, qboolean secDown, int wheel, qboolean fine )
 	default:
 		if ( priDown || secDown || wheel )
 		{
-			LE_Msg( "light edit: tool %d is not in surface mode (tools 1, 5, 6, 8; Ctrl+T: lights)", s_tool );
+			LE_Msg( "light edit: tool %d is not in surface mode (tools 1, 5, 6, 8; Alt+T: lights)", s_tool );
 		}
 		break;
 	}
@@ -1592,7 +1592,7 @@ void LE_MatHelp( const char **name, const char **fire, const char **alt, char *w
 	default:
 		Com_sprintf( nameBuf, sizeof( nameBuf ), "%d (not in surface mode)", s_tool );
 		*name = nameBuf;
-		*fire = "none: use tools 1, 5, 6 and 8, or Ctrl+T for the lights";
+		*fire = "none: use tools 1, 5, 6 and 8, or Alt+T for the lights";
 		*alt = "none";
 		Q_strncpyz( wheelBuf, "none", wheelSize );
 		break;
@@ -1822,7 +1822,7 @@ void LE_MatDrawPanel( int y )
 
 	if ( s_matCompare )
 	{
-		Com_sprintf( lines[n], sizeof( lines[0] ), "A/B: %d material%s WITHOUT overrides (release Ctrl+B or -ledit_mat_compare)",
+		Com_sprintf( lines[n], sizeof( lines[0] ), "A/B: %d material%s WITHOUT overrides (release Alt+B or -ledit_mat_compare)",
 			(int)s_matCmpPushed.size(), s_matCmpPushed.size() == 1 ? "" : "s" );
 		cols[n++] = colMatActive;
 	}

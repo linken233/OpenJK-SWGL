@@ -10,7 +10,7 @@ by the Free Software Foundation.
 
 // In-game menu of the RTX light edit mode.
 //
-// The command ledit_menu (sent by the cgame on Ctrl+M) opens the menu "lighteditMenu". The
+// The command ledit_menu (sent by the cgame on Alt+M) opens the menu "lighteditMenu". The
 // list of lights comes from the light edit API of the renderer (read only). Every change goes
 // through the cgame commands (ledit_select, ledit_set, ...) so that it stays undoable.
 
@@ -277,7 +277,7 @@ static const char s_menuTextMaterials2[] = R"MENU(
 static const char s_menuTextClose[] = R"MENU(
   itemDef { name b_close type ITEM_TYPE_BUTTON style WINDOW_STYLE_FILLED rect 574 440 60 14 text "Close" font 2 textscale .5 textalign ITEM_ALIGN_CENTER textalignx 30 textaligny 2 forecolor 1 .682 0 1 backcolor .12 .06 0 .9 border 1 bordersize 1 bordercolor 1 .682 0 .6 visible 1
    action { play "sound/interface/button1.wav" ; uiScript "ledit_close" } }
-  itemDef { name hint text "Esc closes the menu. Every change can be undone with Ctrl+Z." rect 326 460 308 12 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration }
+  itemDef { name hint text "Esc closes the menu. Every change can be undone with Alt+Z." rect 326 460 308 12 font 2 textscale .4 textaligny 0 forecolor .6 .6 .6 1 visible 1 decoration }
  }
 }
 )MENU";
