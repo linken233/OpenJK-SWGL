@@ -19,7 +19,7 @@ by the Free Software Foundation.
 #pragma once
 
 #define RTX_LIGHTEDIT_API_NAME		"rtxLightEdit_v1"
-#define RTX_LIGHTEDIT_API_VERSION	11
+#define RTX_LIGHTEDIT_API_VERSION	12
 
 #define RTX_LIGHTEDIT_NAME_LEN		32
 
@@ -397,4 +397,8 @@ typedef struct rtxLightEditAPI_s {
 	// A/B compare: the materials of these names render without their overrides (both layers) and without the
 	// pulse. Not an edit: no data change, nothing unsaved. count 0 ends it; a map load ends it.
 	void		(*SetMaterialBypass)( const char * const *names, int count );
+
+	// Version 12. A notice of the renderer for the user, once: the last changed light starts or stops to be
+	// cut from full cluster lists. NULL when there is no new notice.
+	const char	*(*TakeNotice)( void );
 } rtxLightEditAPI_t;

@@ -83,6 +83,12 @@ void	RTX_LightEdit_FinalizeLoad( world_t &w );
 // Rebuilds world->cluster_lights and cluster_light_offsets. Returns the number of full clusters.
 int		vk_rtx_rebuild_cluster_lights( world_t &worldData, qboolean quiet );
 
+// Clusters that a light reaches through the PVS, and the lists that keep it, at the last rebuild.
+void	vk_rtx_cluster_light_reach( int light, int *kept, int *reached );
+
+// Main thread, each frame of the editor (GetStats): runs a rebuild that waits for its time slot.
+void	RTX_LightEdit_Frame( void );
+
 // Console commands and the refexport entry.
 void	RTX_LightEdit_List_f( void );
 void	RTX_LightEdit_Add_f( void );

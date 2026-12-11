@@ -950,6 +950,14 @@ void CG_LightEdit_Frame( void )
 	}
 
 	s_api->GetStats( &s_stats );
+	{
+		const char	*notice = s_api->TakeNotice();
+
+		if ( notice )
+		{
+			LE_Msg( "%s", notice );
+		}
+	}
 
 	// Surface mode: no light is aimed; the tools act on materials.
 	if ( LE_MatMode() )

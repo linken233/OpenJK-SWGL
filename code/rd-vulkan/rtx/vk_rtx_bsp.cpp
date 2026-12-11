@@ -1658,6 +1658,18 @@ static float light_cluster_weight( const light_poly_t *light, float lum, const a
 // The static light lists take at most this part of the light list buffer: the model lights take the rest each frame.
 #define STATIC_LIGHT_LIST_NODES		( MAX_LIGHT_LIST_NODES / 2 )
 
+// Per light: the clusters it reaches through the PVS, and the lists that keep it after the cut.
+static std::vector<int> s_lightReached;
+static std::vector<int> s_lightKept;
+
+void vk_rtx_cluster_light_reach( int light, int *kept, int *reached )
+{
+	const qboolean valid = (qboolean)( light >= 0 && light < (int)s_lightKept.size() );
+
+	*kept = valid ? s_lightKept[light] : 0;
+	*reached = valid ? s_lightReached[light] : 0;
+}
+
 // Gives the number of clusters whose list was cut. A quiet call prints nothing.
 // A cluster takes the lights of the clusters in its PVS. When the lists do not fit in
 // STATIC_LIGHT_LIST_NODES, or a list is longer than RTX_MAX_LIGHTS_PER_CLUSTER, a cluster
@@ -1668,6 +1680,9 @@ static int collect_cluster_lights( world_t &worldData, qboolean quiet = qfalse )
 	std::vector<int> counts( num_clusters + 1, 0 );
 	std::vector<int> offsets( num_clusters + 1, 0 );
 	std::vector<int> candidates;
+
+	s_lightReached.assign( worldData.num_light_polys, 0 );
+	s_lightKept.assign( worldData.num_light_polys, 0 );
 
 	// Pass 0 counts the lights of each cluster, pass 1 writes them.
 	for ( int pass = 0; pass < 2; pass++ )
@@ -1699,7 +1714,10 @@ static int collect_cluster_lights( world_t &worldData, qboolean quiet = qfalse )
 				if ( other_cluster < num_clusters && light_affects_cluster( light, worldData.cluster_aabbs + other_cluster ) )
 				{
 					if ( pass == 1 )
+					{
 						list[offsets[other_cluster] + count[other_cluster]] = nlight;
+						s_lightReached[nlight]++;
+					}
 					count[other_cluster]++;
 				}
 			FOREACH_BIT_END
@@ -1778,6 +1796,9 @@ static int collect_cluster_lights( world_t &worldData, qboolean quiet = qfalse )
 		cut_clusters++;
 	}
 	worldData.cluster_light_offsets[num_clusters] = list_offset;
+
+	for ( int i = 0; i < list_offset; i++ )
+		s_lightKept[worldData.cluster_lights[i]]++;
 
 	if ( !quiet )
 	{

@@ -56,6 +56,10 @@ static int			g_generation = 0;
 static qboolean		g_pendingRebuild = qfalse;
 static qboolean		g_loading = qfalse;
 static int			g_lastRebuildMs = 0;
+static int			g_watchId = -1;			// last light the user changed: a rebuild reports its cut
+static int			g_watchCut = -1;		// cut state last reported for g_watchId; -1: none
+static char			g_notice[160] = "";		// next notice for TakeNotice
+static char			g_noticeOut[160] = "";	// the notice that TakeNotice gave
 static char			g_lastError[128] = "";
 
 void RTX_LightEdit_SetError( const char *fmt, ... )
@@ -293,6 +297,9 @@ void RTX_LightEdit_Reset( world_t &w )
 	g_pendingRebuild = qfalse;
 	g_loading = qfalse;
 	g_lastRebuildMs = 0;
+	g_watchId = -1;
+	g_watchCut = -1;
+	g_notice[0] = 0;
 	g_lastError[0] = 0;
 
 	RTX_LightEmissive_Reset();
@@ -308,6 +315,9 @@ void RTX_LightEdit_Invalidate( void )
 	g_batch = 0;
 	g_generation++;
 	g_pendingRebuild = qfalse;
+	g_watchId = -1;
+	g_watchCut = -1;
+	g_notice[0] = 0;
 }
 
 int RTX_LightEdit_NewRecord( int source, int sourceKey )
@@ -622,12 +632,94 @@ static void RecreateLightStats( world_t &w )
 	}
 }
 
+// The next rebuilds report the cut of this light.
+static void Watch( int id )
+{
+	if ( id != g_watchId )
+	{
+		g_watchId = id;
+		g_watchCut = -1;
+	}
+}
+
+// Writes a notice when the watched light starts or stops to be cut from cluster lists. Not during its drag.
+static void ReportWatch( void )
+{
+	rtxLightRecord_t *rec = RTX_LightEdit_GetRecordRaw( g_watchId );
+
+	if ( !rec || IsInactive( rec ) || g_watchId == g_dragId )
+		return;
+
+	int kept = 0, reached = 0;
+	const int capacity = RTX_LightEdit_SlotCapacity( rec );
+
+	for ( int i = 0; i < capacity; i++ )
+	{
+		const int slot = *RTX_LightEdit_SlotPtr( rec, i );
+		int k, r;
+
+		if ( slot < 0 )
+			continue;
+
+		vk_rtx_cluster_light_reach( slot, &k, &r );
+		kept += k;
+		reached += r;
+	}
+
+	if ( reached <= 0 )
+		return;
+
+	const int cut = kept < reached ? 1 : 0;
+
+	if ( cut == g_watchCut )
+		return;
+
+	// The cgame shows the notice (TakeNotice).
+	if ( cut )
+		Com_sprintf( g_notice, sizeof(g_notice), "light edit: light %i is cut from %i of its %i cluster list entries (full lists keep the strongest lights)",
+			g_watchId, reached - kept, reached );
+	else if ( g_watchCut == 1 )
+		Com_sprintf( g_notice, sizeof(g_notice), "light edit: light %i is in all its cluster lists again", g_watchId );
+
+	g_watchCut = cut;
+}
+
 void RTX_LightEdit_RebuildClusters( void )
 {
 	g_overfull = vk_rtx_rebuild_cluster_lights( *g_world, qtrue );
 	g_rebuilds++;
 	g_pendingRebuild = qfalse;
 	g_lastRebuildMs = ri.Milliseconds();
+
+	ReportWatch();
+}
+
+// The brightness of a light changed. Only cut lists rank by brightness: they need a rebuild.
+// A wheel gesture gives many steps: one rebuild each LEDIT_DRAG_REBUILD_MS, RTX_LightEdit_Frame runs the last.
+static void RankChanged( void )
+{
+	if ( g_overfull <= 0 )
+		return;
+
+	if ( g_batch > 0 || ri.Milliseconds() - g_lastRebuildMs < LEDIT_DRAG_REBUILD_MS )
+		g_pendingRebuild = qtrue;
+	else
+		RTX_LightEdit_RebuildClusters();
+}
+
+void RTX_LightEdit_Frame( void )
+{
+	if ( g_pendingRebuild && g_batch == 0 && RTX_LightEdit_IsReady()
+		&& ri.Milliseconds() - g_lastRebuildMs >= LEDIT_DRAG_REBUILD_MS )
+	{
+		RTX_LightEdit_RebuildClusters();
+	}
+}
+
+// Brightness that light_cluster_weight ranks: colour luminance * intensity.
+static float RecordLum( const rtxLightRecord_t *rec )
+{
+	return ( 0.299f * rec->color[0] + 0.587f * rec->color[1] + 0.114f * rec->color[2] ) * rec->intensity;
 }
 
 qboolean RTX_LightEdit_GrowSlots( int count )
@@ -1188,6 +1280,7 @@ static int LE_Add( const rtxLightDesc_t *desc )
 		return -1;
 	}
 
+	Watch( id );
 	RTX_LightEdit_ApplyRecord( rec );
 	RequestRebuild();
 	RTX_LightEdit_CountChange( 1 );
@@ -1215,6 +1308,10 @@ static qboolean LE_Set( int id, const rtxLightDesc_t *desc )
 		return qfalse;
 	}
 
+	const float lumBefore = RecordLum( rec );
+
+	Watch( id );
+
 	if ( rec->source == RTX_LSRC_EMISSIVE )
 	{
 		// The cast light changes; the polygons keep their place, so no cluster check is needed.
@@ -1227,6 +1324,8 @@ static qboolean LE_Set( int id, const rtxLightDesc_t *desc )
 
 		if ( RTX_LightEdit_ApplyRecord( rec ) )
 			ClusterChanged( id );
+		else if ( RecordLum( rec ) != lumBefore )
+			RankChanged();
 
 		RTX_LightEdit_CountChange( 1 );
 		g_generation++;
@@ -1262,6 +1361,8 @@ static qboolean LE_Set( int id, const rtxLightDesc_t *desc )
 
 	if ( RTX_LightEdit_ApplyRecord( rec ) )
 		ClusterChanged( id );
+	else if ( RecordLum( rec ) != lumBefore )
+		RankChanged();
 
 	RTX_LightEdit_CountChange( 1 );
 	g_generation++;
@@ -1322,6 +1423,8 @@ static qboolean LE_Restore( int id )
 		return qfalse;
 
 	rec->flags &= ~( RTX_LFLAG_DELETED | RTX_LFLAG_DISABLED | RTX_LFLAG_COMPACTED );
+
+	Watch( id );
 
 	if ( RTX_LightEdit_ApplyRecord( rec ) )
 		RequestRebuild();
@@ -1458,6 +1561,7 @@ static qboolean LE_Revert( int id )
 		return qfalse;
 	}
 
+	const float lumBefore = RecordLum( rec );
 	const int cluster = rec->source == RTX_LSRC_EMISSIVE ? -1 : PointCluster( rec->origOrigin );
 
 	if ( !IsInactive( rec ) && cluster >= 0 )
@@ -1489,8 +1593,12 @@ static qboolean LE_Revert( int id )
 	rec->twoSided = rec->origTwoSided;
 	rec->style = rec->origStyle;
 
+	Watch( id );
+
 	if ( RTX_LightEdit_ApplyRecord( rec ) )
 		RequestRebuild();
+	else if ( RecordLum( rec ) != lumBefore )
+		RankChanged();
 
 	RTX_LightEdit_CountChange( 1 );
 	g_generation++;
@@ -1505,6 +1613,7 @@ static void LE_BeginDrag( int id )
 
 	g_dragId = id;
 	g_pendingRebuild = qfalse;
+	Watch( id );
 }
 
 static void LE_EndDrag( int id )
@@ -1514,9 +1623,11 @@ static void LE_EndDrag( int id )
 
 	g_dragId = -1;
 
-	// A pending rebuild stays pending while a batch is open.
+	// A pending rebuild stays pending while a batch is open. The rebuilds of the drag did not report.
 	if ( g_pendingRebuild && g_batch == 0 && RTX_LightEdit_IsReady() )
 		RTX_LightEdit_RebuildClusters();
+	else if ( !g_pendingRebuild )
+		ReportWatch();
 }
 
 static void LE_BeginBatch( void )
@@ -1725,6 +1836,17 @@ static const char *LE_LastError( void )
 	return g_lastError;
 }
 
+static const char *LE_TakeNotice( void )
+{
+	if ( !g_notice[0] )
+		return NULL;
+
+	Q_strncpyz( g_noticeOut, g_notice, sizeof(g_noticeOut) );
+	g_notice[0] = 0;
+
+	return g_noticeOut;
+}
+
 static qboolean LE_PointInSolid( const vec3_t point )
 {
 	if ( !RTX_LightEdit_IsReady() )
@@ -1799,7 +1921,13 @@ static qboolean LE_GetEmissiveShader( int shader, char *name, int nameSize, floa
 
 static qboolean LE_SetEmissiveScale( int shader, float scale )
 {
-	return RTX_LightEmissive_Set( shader, scale );
+	if ( !RTX_LightEmissive_Set( shader, scale ) )
+		return qfalse;
+
+	// The factor scales the light of every polygon of the shader: the cut lists rank it.
+	RankChanged();
+
+	return qtrue;
 }
 
 static qboolean LE_GetSky( rtxSkyDesc_t *out )
@@ -1926,7 +2054,8 @@ static void		LS_BeginDrag( int id )							{ R_SyncRenderThread(); LE_BeginDrag( 
 static void		LS_EndDrag( int id )							{ R_SyncRenderThread(); LE_EndDrag( id ); }
 static qboolean	LS_Save( void )									{ R_SyncRenderThread(); return LE_Save(); }
 static qboolean	LS_Reload( void )								{ R_SyncRenderThread(); return LE_Reload(); }
-static void		LS_GetStats( rtxLightStats_t *out )				{ R_SyncRenderThread(); LE_GetStats( out ); }
+// The cgame calls GetStats each frame: it runs the rebuild that waits for its time slot first.
+static void		LS_GetStats( rtxLightStats_t *out )				{ R_SyncRenderThread(); RTX_LightEdit_Frame(); LE_GetStats( out ); }
 static void		LS_BeginBatch( void )							{ R_SyncRenderThread(); LE_BeginBatch(); }
 static void		LS_EndBatch( void )								{ R_SyncRenderThread(); LE_EndBatch(); }
 static qboolean	LS_Mute( int id, qboolean muted )				{ R_SyncRenderThread(); return LE_Mute( id, muted ); }
@@ -1951,6 +2080,7 @@ static int		LS_CountUnsavedMaterials( int layer )			{ R_SyncRenderThread(); retu
 static int		LS_CountMaterialPresets( void )					{ R_SyncRenderThread(); return LE_CountMaterialPresets(); }
 static qboolean	LS_GetMaterialPreset( int i, char *name, int nameSize, rtxMaterialOverride_t *out ) { R_SyncRenderThread(); return LE_GetMaterialPreset( i, name, nameSize, out ); }
 static void		LS_SetMaterialBypass( const char * const *names, int count ) { R_SyncRenderThread(); LE_SetMaterialBypass( names, count ); }
+static const char *LS_TakeNotice( void )						{ R_SyncRenderThread(); return LE_TakeNotice(); }
 
 static rtxLightEditAPI_t g_apiSync = {
 	RTX_LIGHTEDIT_API_VERSION,
@@ -1998,7 +2128,8 @@ static rtxLightEditAPI_t g_apiSync = {
 	LS_CountUnsavedMaterials,
 	LS_CountMaterialPresets,
 	LS_GetMaterialPreset,
-	LS_SetMaterialBypass
+	LS_SetMaterialBypass,
+	LS_TakeNotice
 };
 
 void *RTX_LightEdit_GetExtension( const char *name )
