@@ -2228,26 +2228,50 @@ qboolean WP_SaberParseParms( const char *SaberName, saberInfo_t *saber, qboolean
 	return qtrue;
 }
 
+saberInfo_t *WP_GetSaberInfo( gentity_t *ent, int saberNum )
+{
+	if (!ent || !ent->client || saberNum < 0 || saberNum >= MAX_INHAND_WEAPONS)
+	{
+		return NULL;
+	}
+	if (saberNum < MAX_SABERS)
+	{
+		return &ent->client->ps.saber[saberNum];
+	}
+	if (!WP_EntityHasGrievousSaberTags(ent))
+	{
+		return NULL;
+	}
+	return &ent->client->ps.extraSaber[saberNum - MAX_SABERS];
+}
+
 void WP_RemoveSaber( gentity_t *ent, int saberNum )
 {
-	if ( !ent || !ent->client )
+	if ( !ent || !ent->client || saberNum < 0 || saberNum >= MAX_INHAND_WEAPONS )
 	{
 		return;
 	}
+	saberInfo_t *saber = saberNum < MAX_SABERS
+		? &ent->client->ps.saber[saberNum]
+		: &ent->client->ps.extraSaber[saberNum - MAX_SABERS];
 	//reset everything for this saber just in case
-	WP_SaberSetDefaults( &ent->client->ps.saber[saberNum] );
+	WP_SaberSetDefaults( saber );
 
-	ent->client->ps.dualSabers = qfalse;
-	ent->client->ps.saber[saberNum].Deactivate();
-	ent->client->ps.saber[saberNum].SetLength( 0.0f );
+	if (saberNum < MAX_SABERS)
+	{
+		ent->client->ps.dualSabers = qfalse;
+	}
+	saber->Deactivate();
+	saber->SetLength( 0.0f );
 	if ( ent->weaponModel[saberNum] > 0 )
 	{
 		gi.G2API_SetSkin( &ent->ghoul2[ent->weaponModel[saberNum]], -1, 0 );
 		gi.G2API_RemoveGhoul2Model( ent->ghoul2, ent->weaponModel[saberNum] );
 		ent->weaponModel[saberNum] = -1;
 	}
-	if ( ent->client->ps.saberAnimLevel == SS_DUAL
+	if ( saberNum < MAX_SABERS && (ent->client->ps.saberAnimLevel == SS_DUAL
 		|| ent->client->ps.saberAnimLevel == SS_STAFF )
+		)
 	{//change to the style to the default
 		for ( int i = SS_NONE+1; i < SS_NUM_SABER_STYLES; i++ )
 		{
@@ -2262,12 +2286,28 @@ void WP_RemoveSaber( gentity_t *ent, int saberNum )
 			}
 		}
 	}
+	if (saberNum >= MAX_SABERS)
+	{
+		WP_UpdateJediGriExtraSabers(ent);
+	}
 }
 
 void WP_SetSaber( gentity_t *ent, int saberNum, const char *saberName )
 {
-	if ( !ent || !ent->client )
+	if ( !ent || !ent->client || saberNum < 0 || saberNum >= MAX_INHAND_WEAPONS )
 	{
+		return;
+	}
+	saberInfo_t *saber = WP_GetSaberInfo(ent, saberNum);
+	if (!saber)
+	{
+		return;
+	}
+	if (saberNum >= MAX_SABERS && !WP_EntityHasGrievousSaberSurface(ent, saberNum - MAX_SABERS))
+	{
+		const char* missingSurface = saberNum == MAX_SABERS ? "r_hand2b" : "l_hand2b";
+		gi.Printf("Cannot apply saber %d: required surface '%s' is missing from the jedi_gri model.\n", saberNum + 1, missingSurface);
+		WP_RemoveSaber(ent, saberNum);
 		return;
 	}
 	if ( Q_stricmp( "none", saberName ) == 0 || Q_stricmp( "remove", saberName ) == 0 )
@@ -2280,21 +2320,21 @@ void WP_SetSaber( gentity_t *ent, int saberNum, const char *saberName )
 		gi.G2API_RemoveGhoul2Model(ent->ghoul2, ent->weaponModel[saberNum]);
 		ent->weaponModel[saberNum] = -1;
 	}
-	WP_SaberParseParms( saberName, &ent->client->ps.saber[saberNum] );//get saber info
-	if ( ent->client->ps.saber[saberNum].stylesLearned )
+	WP_SaberParseParms( saberName, saber );//get saber info
+	if ( saber->stylesLearned )
 	{
-		ent->client->ps.saberStylesKnown |= ent->client->ps.saber[saberNum].stylesLearned;
+		ent->client->ps.saberStylesKnown |= saber->stylesLearned;
 	}
-	if ( ent->client->ps.saber[saberNum].singleBladeStyle )
+	if ( saber->singleBladeStyle )
 	{
-		ent->client->ps.saberStylesKnown |= ent->client->ps.saber[saberNum].singleBladeStyle;
+		ent->client->ps.saberStylesKnown |= saber->singleBladeStyle;
 	}
-	if ( saberNum == 1 && (ent->client->ps.saber[1].saberFlags&SFL_TWO_HANDED) )
+	if ( saberNum == 1 && (saber->saberFlags&SFL_TWO_HANDED) )
 	{//not allowed to use a 2-handed saber as second saber
 		WP_RemoveSaber( ent, saberNum );
 		return;
 	}
-	G_ModelIndex( ent->client->ps.saber[saberNum].model );
+	G_ModelIndex( saber->model );
 	WP_SaberInitBladeData( ent );
 	if ( saberNum == 1 )
 	{//now have 2 sabers
@@ -2309,17 +2349,24 @@ void WP_SetSaber( gentity_t *ent, int saberNum, const char *saberName )
 		}
 	}
 	*/
-	WP_SaberAddG2SaberModels( ent, saberNum );
-	ent->client->ps.saber[saberNum].SetLength( 0.0f );
-	ent->client->ps.saber[saberNum].Activate();
-
-	if ( ent->client->ps.saber[saberNum].stylesLearned )
-	{//change to the style we're supposed to be using
-		ent->client->ps.saberStylesKnown |= ent->client->ps.saber[saberNum].stylesLearned;
-	}
-	if ( ent->client->ps.saber[saberNum].singleBladeStyle )
+	if (saberNum < MAX_SABERS)
 	{
-		ent->client->ps.saberStylesKnown |= ent->client->ps.saber[saberNum].singleBladeStyle;
+		WP_SaberAddG2SaberModels( ent, saberNum );
+	}
+	else
+	{
+		WP_UpdateJediGriExtraSabers(ent);
+	}
+	saber->SetLength( 0.0f );
+	saber->Activate();
+
+	if ( saber->stylesLearned )
+	{//change to the style we're supposed to be using
+		ent->client->ps.saberStylesKnown |= saber->stylesLearned;
+	}
+	if ( saber->singleBladeStyle )
+	{
+		ent->client->ps.saberStylesKnown |= saber->singleBladeStyle;
 	}
 	WP_UseFirstValidSaberStyle( ent, &ent->client->ps.saberAnimLevel );
 	if ( ent->s.number < MAX_CLIENTS )
@@ -2328,13 +2375,14 @@ void WP_SetSaber( gentity_t *ent, int saberNum, const char *saberName )
 	}
 }
 
-void WP_SaberSetColor( gentity_t *ent, int saberNum, int bladeNum, char *colorName )
+void WP_SaberSetColor( gentity_t *ent, int saberNum, int bladeNum, const char *colorName )
 {
-	if ( !ent || !ent->client )
+	saberInfo_t *saber = WP_GetSaberInfo(ent, saberNum);
+	if ( !saber || bladeNum < 0 || bladeNum >= MAX_BLADES || !colorName )
 	{
 		return;
 	}
-	ent->client->ps.saber[saberNum].blade[bladeNum].color = TranslateSaberColor( colorName );
+	saber->blade[bladeNum].color = TranslateSaberColor( colorName );
 }
 
 extern void WP_SetSaberEntModelSkin( gentity_t *ent, gentity_t *saberent );

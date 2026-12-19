@@ -51,9 +51,13 @@ extern cvar_t	*g_npc_color_green;
 extern cvar_t	*g_npc_color_blue;
 extern cvar_t	*g_saber;
 extern cvar_t	*g_saber2;
+extern cvar_t	*g_saber3;
+extern cvar_t	*g_saber4;
 extern cvar_t	*g_saber_color;
 extern cvar_t	*g_saber2_color;
 extern cvar_t	*g_saberDarkSideSaberColor;
+extern cvar_t *g_saber3_color;
+extern cvar_t *g_saber4_color;
 
 // g_client.c -- client functions that don't happen every frame
 
@@ -294,7 +298,7 @@ gentity_t *SelectRandomDeathmatchSpawnPoint( team_t team ) {
 SelectSpawnPoint
 
 Chooses a player start, deathmatch start, etc
-============
+===========
 */
 gentity_t *SelectSpawnPoint ( vec3_t avoidPoint, team_t team, vec3_t origin, vec3_t angles ) {
 	gentity_t	*spot;
@@ -383,7 +387,7 @@ void respawn( gentity_t *ent ) {
 /*
 ===========
 ClientCheckName
-============
+===========
 */
 static void ClientCleanName( const char *in, char *out, int outSize )
 {
@@ -459,7 +463,7 @@ directly by the server system when the player updates a userinfo variable.
 
 The game can override any of the settings and call gi.SetUserinfo
 if desired.
-============
+===========
 */
 void ClientUserinfoChanged( int clientNum ) {
 	gentity_t	*ent = g_entities + clientNum;
@@ -507,6 +511,7 @@ void ClientUserinfoChanged( int clientNum ) {
 }
 
 
+void G_RemovePlayerModel( gentity_t *ent );
 /*
 ===========
 ClientConnect
@@ -525,7 +530,7 @@ and will eventually get to ClientBegin.
 firstTime will be qtrue the very first time a client connects
 to the server machine, but qfalse on map changes and tournement
 restarts.
-============
+===========
 */
 char *ClientConnect( int clientNum, qboolean firstTime, SavedGameJustLoaded_e eSavedGameJustLoaded )
 {
@@ -1075,7 +1080,7 @@ qboolean G_StandardHumanoid( gentity_t *self )
 			return qtrue;
 		}
 		if ( !Q_stricmp( "models/players/hazardtrooper/hazardtrooper", GLAName ) )
-		{//hazardtrooper duplicates many of these
+		{//rockettrooper duplicates many of these
 			return qtrue;
 		}
 		if ( !Q_stricmp( "models/players/rockettrooper/rockettrooper", GLAName ) )
@@ -1191,12 +1196,9 @@ qboolean G_StandardHumanoid(const char* GLAName)
 		{//only _humanoid skeleton is expected to have these
 			return qtrue;
 		}
-		if (!Q_stricmp("droideka", GLAName))
-		{//only _humanoid skeleton is expected to have these
-			return qtrue;
-		}
-		if (!Q_stricmp("galak_mech", GLAName))
-		{//only _humanoid skeleton is expected to have these
+		if (GLAName[0] == '*' && Q_stricmp(GLAName + 1, "humanoid") == 0)
+		{
+			// For the probe droid, the model is the class.
 			return qtrue;
 		}
 	}
@@ -1444,7 +1446,7 @@ qboolean G_SetG2PlayerModelInfo( gentity_t *ent, const char *modelName, const ch
 		ent->headBolt = ent->cervicalBolt = ent->torsoBolt = ent->gutBolt = ent->chestBolt =
 			ent->crotchBolt = ent->elbowLBolt = ent->elbowRBolt = ent->handLBolt =
 			ent->handRBolt = ent->kneeLBolt = ent->kneeRBolt = ent->footLBolt =
-			ent->footRBolt = -1;
+			ent->footRBolt = ent->genericBolt1 = ent->genericBolt2 = -1;
 		// now turn on the bolt in the hand - this one would be best always turned on.
 		if ( G_StandardHumanoid( ent ) )
 		{//only _humanoid skeleton is expected to have these
@@ -1503,6 +1505,16 @@ qboolean G_SetG2PlayerModelInfo( gentity_t *ent, const char *modelName, const ch
 				ent->kneeRBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "leg01");
 				ent->footLBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*lleg");
 				ent->footRBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*rleg");
+			}
+
+		if (!Q_stricmp("jedi_gri", modelName))
+			{
+				ent->genericBolt1 = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*r_hand2b");
+				ent->genericBolt2 = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*l_hand2b");
+				if (ent->genericBolt1 == -1 || ent->genericBolt2 == -1)
+				{
+					ent->genericBolt1 = ent->genericBolt2 = -1;
+				}
 			}
 		}
 		else
@@ -1625,7 +1637,7 @@ qboolean G_SetG2PlayerModelInfo( gentity_t *ent, const char *modelName, const ch
 				ent->gutBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "mid_spine");
 				ent->torsoBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "lower_spine");
 				ent->crotchBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "rear_bone");
-				ent->elbowLBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*l_arm_elbow");
+							ent->elbowLBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*l_arm_elbow");
 				ent->elbowRBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*r_arm_elbow");
 				ent->handLBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*l_hand");
 				ent->handRBolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], "*r_hand");
@@ -2090,8 +2102,11 @@ qboolean G_SetG2PlayerModelInfo( gentity_t *ent, const char *modelName, const ch
 		}
 	}
 
-	// set the weaponmodel to -1 so we don't try to remove it in Pmove before we have it built
-	ent->weaponModel[0] = -1;
+	// set weapon models to -1 so we don't try to remove them before they are built
+	for (int i = 0; i < MAX_INHAND_WEAPONS; i++)
+	{
+		ent->weaponModel[i] = -1;
+	}
 	// the jetpack and wrist flamethrower models belong to the previous ghoul2 instance, their code builds them again
 	ent->jetpackModel = -1;
 	ent->wristFlameModel = -1;
@@ -2110,87 +2125,83 @@ qboolean G_SetG2PlayerModelInfo( gentity_t *ent, const char *modelName, const ch
 
 void G_SetG2PlayerModel( gentity_t * const ent, const char *modelName, const char *customSkin, const char *surfOff, const char *surfOn )
 {
-	char	skinName[MAX_CSPATH];
+	char		skinNameBuf[MAX_CSPATH];
+	char		surfOffBuf[MAX_CSPATH];
+	char		surfOnBuf[MAX_CSPATH];
+	const char	*skinName;
 
-	//ok, lets register the skin name, and then pass that name to the config strings so the client can get it too.
 	if ( !customSkin )
-	{//use the default
-		Com_sprintf( skinName, sizeof( skinName ), "models/players/%s/model_default.skin", modelName );
+	{
+		Com_sprintf( skinNameBuf, sizeof( skinNameBuf ), "models/players/%s/model_default.skin", modelName );
+	}
+	else if ( strchr( customSkin, '|' ) )
+	{
+		Com_sprintf( skinNameBuf, sizeof( skinNameBuf ), "models/players/%s/|%s", modelName, customSkin );
+		if ( ent == player )
+		{
+			char name[MAX_QPATH];
+			Q_strncpyz( name, customSkin, sizeof( name ) );
+			char *p = strchr( name, '|' );
+			*p = 0;
+			p++;
+			gi.cvar_set( "g_char_skin_head", name );
+
+			char *p2 = strchr( p, '|' );
+			if ( !p2 )
+			{
+				return;
+			}
+			*p2 = 0;
+			p2++;
+			gi.cvar_set( "g_char_skin_torso", p );
+			gi.cvar_set( "g_char_skin_legs", p2 );
+		}
 	}
 	else
 	{
-		if (strchr(customSkin, '|'))
-		{//three part skin
-			Com_sprintf( skinName, sizeof( skinName ), "models/players/%s/|%s", modelName, customSkin );
-			if (ent == player)
-			{
-
-				char name[MAX_QPATH];
-				strcpy(name, customSkin);
-				char* p = strchr(name, '|');
-				*p = 0;
-				p++;
-
-				gi.cvar_set("g_char_skin_head", name);
-
-				//advance to second
-				char* p2 = strchr(p, '|');
-				if (!p2)
-				{
-					return;
-				}
-				*p2 = 0;
-				p2++;
-				gi.cvar_set("g_char_skin_torso", p);
-				gi.cvar_set("g_char_skin_legs", p2);
-			}
-		}
-		else
+		Com_sprintf( skinNameBuf, sizeof( skinNameBuf ), "models/players/%s/model_%s.skin", modelName, customSkin );
+		if ( ent == player )
 		{
-			Com_sprintf( skinName, sizeof( skinName ), "models/players/%s/model_%s.skin", modelName, customSkin );
-			if (ent == player)
-			{
-				gi.cvar_set("g_char_skin_head", va("model_%s", customSkin));
-				gi.cvar_set("g_char_skin_torso", va("model_%s", customSkin));
-				gi.cvar_set("g_char_skin_legs", va("model_%s", customSkin));
-			}
+			gi.cvar_set( "g_char_skin_head", va( "model_%s", customSkin ) );
+			gi.cvar_set( "g_char_skin_torso", va( "model_%s", customSkin ) );
+			gi.cvar_set( "g_char_skin_legs", va( "model_%s", customSkin ) );
 		}
 	}
-	int skin = gi.RE_RegisterSkin( skinName );
-	//now generate the ghoul2 model this client should be.
-	if ( ent->client->NPC_class == CLASS_VEHICLE )
-	{//vehicles actually grab their model from the appropriate vehicle data entry
+	skinName = skinNameBuf;
 
-		// This will register the model and other assets.
+	if ( !surfOff )
+	{
+		Q_strncpyz( surfOffBuf, g_char_skin_head->string, sizeof( surfOffBuf ) );
+		surfOff = surfOffBuf;
+	}
+	if ( !surfOn )
+	{
+		Q_strncpyz( surfOnBuf, g_char_skin_torso->string, sizeof( surfOnBuf ) );
+		surfOn = surfOnBuf;
+	}
+
+	// first, remove the old model
+	G_RemovePlayerModel( ent );
+
+	int skin = gi.RE_RegisterSkin( skinName );
+	if ( ent->client->NPC_class == CLASS_VEHICLE )
+	{
 		Vehicle_t *pVeh = ent->m_pVehicle;
 		pVeh->m_pVehicleInfo->RegisterAssets( pVeh );
-		ent->playerModel = gi.G2API_InitGhoul2Model( ent->ghoul2, va("models/players/%s/model.glm", modelName), pVeh->m_pVehicleInfo->modelIndex, G_SkinIndex( skinName ), NULL_HANDLE, 0, 0 );
+		ent->playerModel = gi.G2API_InitGhoul2Model( ent->ghoul2, va( "models/players/%s/model.glm", modelName ), pVeh->m_pVehicleInfo->modelIndex, G_SkinIndex( skinName ), NULL_HANDLE, 0, 0 );
 	}
 	else
 	{
-		//NOTE: attempting to load a special SP glm for models with their own animations
-		// Register model_sp.glm only if it exists: each configstring uses gamestate space.
-		//char spModelPath[MAX_QPATH];
-		//Com_sprintf(spModelPath, sizeof(spModelPath), "models/players/%s/model_sp.glm", modelName);
-		//ent->playerModel = -1;
-		//if (gi.FS_ReadFile(spModelPath, NULL) > 0)
-		//{
-		//	ent->playerModel = gi.G2API_InitGhoul2Model(ent->ghoul2, spModelPath, G_ModelIndex(spModelPath), G_SkinIndex(skinName), NULL_HANDLE, 0, 0);
-		//}
-
-		//if (ent->playerModel == -1)
-		//{
-			//NOTE: it still loads the default skin's tga's because they're referenced in the .glm.
-			// flsaber has only a model_sp.glm.
-			const char *glmPath = va("models/players/%s/%s", modelName, Q_stricmp(modelName, "flsaber") ? "model.glm" : "model_sp.glm");
-			ent->playerModel = gi.G2API_InitGhoul2Model(ent->ghoul2, glmPath, G_ModelIndex(glmPath), G_SkinIndex(skinName), NULL_HANDLE, 0, 0);
-		//}
+		const char *glmPath = va( "models/players/%s/%s", modelName, Q_stricmp( modelName, "flsaber" ) ? "model.glm" : "model_sp.glm" );
+		ent->playerModel = gi.G2API_InitGhoul2Model( ent->ghoul2, glmPath, G_ModelIndex( glmPath ), G_SkinIndex( skinName ), NULL_HANDLE, 0, 0 );
 	}
+
 	if (ent->playerModel == -1)
 	{//try the stormtrooper as a default
 		gi.Printf( S_COLOR_RED"G_SetG2PlayerModel: cannot load model %s\n", modelName );
 		modelName = "stormtrooper";
-		Com_sprintf( skinName, sizeof( skinName ), "models/players/%s/model_default.skin", modelName );
+		Com_sprintf( skinNameBuf, sizeof( skinNameBuf ), "models/players/%s/model_default.skin", modelName );
+		skinName = skinNameBuf;
 		skin = gi.RE_RegisterSkin( skinName );
 		ent->playerModel = gi.G2API_InitGhoul2Model( ent->ghoul2, va("models/players/%s/model.glm", modelName), G_ModelIndex( va("models/players/%s/model.glm", modelName) ), NULL_HANDLE, NULL_HANDLE, 0, 0 );
 	}
@@ -2208,6 +2219,7 @@ void G_SetG2PlayerModel( gentity_t * const ent, const char *modelName, const cha
 		Com_Printf( S_COLOR_RED"couldn't load playerModel %s!\n", va("models/players/%s/model.glm", modelName) );
 	}
 }
+
 /*
 Ghoul2 Insert End
 */
@@ -2234,15 +2246,13 @@ void G_RemoveWeaponModels( gentity_t *ent )
 {
 	if ( ent && ent->ghoul2.size() )
 	{
-		if ( ent->weaponModel[0] > 0 )
+		for (int i = 0; i < MAX_INHAND_WEAPONS; i++)
 		{
-			gi.G2API_RemoveGhoul2Model( ent->ghoul2, ent->weaponModel[0] );
-			ent->weaponModel[0] = -1;
-		}
-		if ( ent->weaponModel[1] > 0 )
-		{
-			gi.G2API_RemoveGhoul2Model( ent->ghoul2, ent->weaponModel[1] );
-			ent->weaponModel[1] = -1;
+			if (ent->weaponModel[i] > 0)
+			{
+				gi.G2API_RemoveGhoul2Model(ent->ghoul2, ent->weaponModel[i]);
+				ent->weaponModel[i] = -1;
+			}
 		}
 	}
 }
@@ -2269,6 +2279,48 @@ void G_AddWeaponModels( gentity_t *ent )
 extern saber_colors_t TranslateSaberColor( const char *name );
 extern void WP_RemoveSaber( gentity_t *ent, int saberNum );
 void G_ChangePlayerModel( gentity_t *ent, const char *newModel );
+static void G_SetExtraSabersFromCVars(gentity_t *ent)
+{
+	for (int i = 0; i < MAX_SABERS; i++)
+	{
+		WP_SaberSetDefaults(&ent->client->ps.extraSaber[i], qtrue);
+		ent->client->ps.extraSaber[i].Deactivate();
+		ent->client->ps.extraSaber[i].SetLength(0.0f);
+	}
+
+	if (ent->s.number != 0 || !WP_EntityHasGrievousSaberTags(ent))
+	{
+		return;
+	}
+
+	const char* saberNames[MAX_SABERS] = { g_saber3->string, g_saber4->string };
+	const char* saberColors[MAX_SABERS] = { g_saber3_color->string, g_saber4_color->string };
+	for (int i = 0; i < MAX_SABERS; i++)
+	{
+		if (saberNames[i] && saberNames[i][0]
+			&& Q_stricmp("none", saberNames[i])
+			&& Q_stricmp("empty", saberNames[i])
+			&& Q_stricmp("NULL", saberNames[i]))
+		{
+			if (!WP_EntityHasGrievousSaberSurface(ent, i))
+			{
+				const char* missingSurface = i == 0 ? "r_hand2b" : "l_hand2b";
+				gi.Printf("Cannot apply saber %d: required surface '%s' is missing from the jedi_gri model.\n", i + 3, missingSurface);
+				continue;
+			}
+			WP_SaberParseParms(saberNames[i], &ent->client->ps.extraSaber[i]);
+			if (saberColors[i] && saberColors[i][0])
+			{
+				const saber_colors_t color = TranslateSaberColor(saberColors[i]);
+				for (int bladeNum = 0; bladeNum < ent->client->ps.extraSaber[i].numBlades; bladeNum++)
+				{
+					ent->client->ps.extraSaber[i].blade[bladeNum].color = color;
+				}
+			}
+		}
+	}
+}
+
 void G_SetSabersFromCVars( gentity_t *ent )
 {
 	// Set dual sabers to false so we start with a clean slate when changing sabers from dual to single.
@@ -2295,12 +2347,29 @@ void G_SetSabersFromCVars( gentity_t *ent )
 		&& player->client
 		&& player->client->sess.mission_objectives[LIGHTSIDE_OBJ].status == 2
 		&& g_saberDarkSideSaberColor->integer )
-	{//dark side!
-		//always use red
-		for ( int n = 0; n < MAX_BLADES; n++ )
-		{
-			ent->client->ps.saber[0].blade[n].color = SABER_RED;
+	{//dark side player!
+		player->client->playerTeam = TEAM_FREE;
+		player->client->enemyTeam = TEAM_FREE;
+		if ( g_saberDarkSideSaberColor->integer )
+		{//dark side!
+			//always use red
+			for ( int n = 0; n < MAX_BLADES; n++ )
+			{
+				ent->client->ps.saber[0].blade[n].color = ent->client->ps.saber[1].blade[n].color = SABER_RED;
+			}
 		}
+		G_SoundIndex( "sound/chars/jedi2/28je2008.wav" );
+		G_SoundIndex( "sound/chars/jedi2/28je2009.wav" );
+		G_SoundIndex( "sound/chars/jedi2/28je2012.wav" );
+		G_SetExtraSabersFromCVars( ent );
+		for ( int saberNum = 0; saberNum < MAX_SABERS; saberNum++ )
+		{
+			for ( int bladeNum = 0; bladeNum < ent->client->ps.extraSaber[saberNum].numBlades; bladeNum++ )
+			{
+				ent->client->ps.extraSaber[saberNum].blade[bladeNum].color = SABER_RED;
+			}
+		}
+		return;
 	}
 	else if ( g_saber_color->string )
 	{
@@ -2349,6 +2418,7 @@ void G_SetSabersFromCVars( gentity_t *ent )
 			else
 			{
 				ent->client->ps.dualSabers = qtrue;
+
 				if ( player
 					&& player->client
 					&& player->client->sess.mission_objectives[LIGHTSIDE_OBJ].status == 2
@@ -2382,6 +2452,7 @@ void G_SetSabersFromCVars( gentity_t *ent )
 			}
 		}
 	}
+	G_SetExtraSabersFromCVars(ent);
 }
 
 void G_InitPlayerFromCvars( gentity_t *ent )
@@ -2601,6 +2672,7 @@ void G_ReloadSaberData( gentity_t *ent )
 			ent->client->ps.saberStylesKnown |= ent->client->ps.saber[1].singleBladeStyle;
 		}
 	}
+	G_SetExtraSabersFromCVars(ent);
 }
 
 qboolean G_PlayerSpawned( void )
@@ -3014,98 +3086,72 @@ qboolean ClientSpawn(gentity_t *ent, SavedGameJustLoaded_e eSavedGameJustLoaded 
 	return beamInEffect;
 }
 
-
-/*
-===========
-ClientDisconnect
-
-Called when a player drops from the server.
-Will not be called between levels.
-============
-*/
-void ClientDisconnect( int clientNum ) {
-	gentity_t	*ent;
-
-	ent = g_entities + clientNum;
-	if ( !ent->client ) {
+void ClientDisconnect( int clientNum )
+{
+	gentity_t *ent = g_entities + clientNum;
+	if ( !ent->client )
+	{
 		return;
 	}
 
-	// send effect if they were completely connected
-/*	if ( ent->client->pers.connected == CON_CONNECTED ) {
-		// They don't get to take powerups with them!
-		// Especially important for stuff like CTF flags
-		TossClientItems ( ent );
-	}
-*/
-	gi.unlinkentity (ent);
+	gi.unlinkentity( ent );
 	ent->s.modelindex = 0;
 	ent->inuse = qfalse;
-	ClearInUse(ent);
+	ClearInUse( ent );
 	ent->classname = "disconnected";
 	ent->client->pers.connected = CON_DISCONNECTED;
 	ent->client->ps.persistant[PERS_TEAM] = TEAM_FREE;
 
-	gi.SetConfigstring( CS_PLAYERS + clientNum, "");
-
-	IIcarusInterface::GetIcarus()->DeleteIcarusID(ent->m_iIcarusID);
-
+	gi.SetConfigstring( CS_PLAYERS + clientNum, "" );
+	IIcarusInterface::GetIcarus()->DeleteIcarusID( ent->m_iIcarusID );
 }
 
 qboolean PlayingMission()
 {
-	// All mission maps in JKO, JKA, and SWGL
-	char* jk2maps[] = { "kejim_post", "kejim_base", "artus_mine", "artus_detention", "artus_topside",
+	const char *jk2maps[] = { "kejim_post", "kejim_base", "artus_mine", "artus_detention", "artus_topside",
 		"valley", "yavin_temple", "yavin_trial", "ns_streets", "ns_hideout", "ns_starpad",
 		"bespin_undercity", "bespin_streets", "bespin_platform", "cairn_bay", "cairn_assembly",
 		"cairn_reactor", "cairn_dock1", "doom_comm", "doom_detention", "doom_shields", "yavin_swamp",
 		"yavin_canyon", "yavin_courtyard", "yavin_final", "jodemo" };
+	const char *jkamaps[] = { "academy1", "academy2", "academy3", "academy4", "academy5", "academy6",
+		"hoth2", "hoth3", "kor1", "kor2", "t1_danger", "t1_fatal", "t1_inter",
+		"t1_rail", "t1_sour", "t1_surprise", "t2_dpred", "t2_rancor", "t2_rogue", "t2_trip",
+		"t2_wedge", "t3_bounty", "t3_byss", "t3_hevil", "t3_rift", "t3_stamp", "taspir1", "taspir2",
+		"vjun1", "vjun2", "vjun3", "yavin1", "yavin1b", "yavin2" };
+	const char *swglmaps[] = {
+		"ep1_dotf_obi", "ep1_dotf_qui", "ep1_dotf_qui_3", "ep1_dotf_qui_4", "ep1_dotf_maul", "ep1_dotf_maul_3", "ep1_dotf_maul_7", "ep1_dotf_maul_8",
+		"ep3_ok_anakin_2", "ep3_ok_anakin_3", "ep3_ok_anakin_4", "ep3_ok_anakin_5", "ep3_ok_anakin_r1", "ep3_ok_anakin_r2", "ep3_ok_anakin_r3", "ep3_ok_anakin_r4", "ep3_ok_anakin_r5", "ep3_ok_anakin_r6", "ep3_ok_anakin_r7", "ep3_ok_anakin_r8",
+		"ep3_ok_drallig_1", "ep3_ok_drallig_2", "ep3_ok_drallig_3", "ep3_ok_drallig_4",
+		"ep3_ok_clone_1", "ep3_ok_clone_2", "ep3_ok_clone_3", "ep3_ok_clone_4",
+		"ep3_fotr_windu", "ep3_fotr_palpatine",
+		"ep4_hfd_stormie", "ep4_dr_ben", "ep4_dr_luke",
+		"ep6_fvs_luke", "ep6_fvs_vader", "ep6_fvs_palpatine",
+		"ep8_tlj_kylo",
+		"kotor_sf_revan", "kotor_ttc_meetra", "order66_maul", "order66_quiobi", "order66_revan", "swtor_fe_hunter", "swtor_fe_jedi", "swtor_fe_sith", "swtor_fe_trooper", "tcw_yhbar_sidious_2" };
 
-	char* jkamaps[] = { "academy1", "academy2", "academy3", "academy4", "academy5", "academy6",
-						"hoth2", "hoth3", "kor1", "kor2", "t1_danger", "t1_fatal", "t1_inter",
-						"t1_rail", "t1_sour", "t1_surprise", "t2_dpred", "t2_rancor", "t2_rogue", "t2_trip",
-						"t2_wedge", "t3_bounty", "t3_byss", "t3_hevil", "t3_rift", "t3_stamp", "taspir1", "taspir2",
-						"vjun1", "vjun2", "vjun3", "yavin1", "yavin1b", "yavin2" };
-
-	// Not including cutscene-only maps (because the player isn't in control so it doesn't matter)
-	char* swglmaps[] = {
-						 "ep1_dotf_obi",  "ep1_dotf_qui", "ep1_dotf_qui_3", "ep1_dotf_qui_4", "ep1_dotf_maul", "ep1_dotf_maul_3", "ep1_dotf_maul_7", "ep1_dotf_maul_8",
-						 "ep3_ok_anakin_2", "ep3_ok_anakin_3", "ep3_ok_anakin_4", "ep3_ok_anakin_5", "ep3_ok_anakin_r1", "ep3_ok_anakin_r2", "ep3_ok_anakin_r3", "ep3_ok_anakin_r4", "ep3_ok_anakin_r5", "ep3_ok_anakin_r6", "ep3_ok_anakin_r7", "ep3_ok_anakin_r8",
-						 "ep3_ok_drallig_1", "ep3_ok_drallig_2", "ep3_ok_drallig_3", "ep3_ok_drallig_4",
-						 "ep3_ok_clone_1", "ep3_ok_clone_2", "ep3_ok_clone_3", "ep3_ok_clone_4",
-						 "ep3_fotr_windu", "ep3_fotr_palpatine",
-						 "ep4_hfd_stormie", "ep4_dr_ben", "ep4_dr_luke",
-						 "ep6_fvs_luke", "ep6_fvs_vader", "ep6_fvs_palpatine",
-						 "ep8_tlj_kylo",
-						 "kotor_sf_revan", "kotor_ttc_meetra", "order66_maul", "order66_quiobi", "order66_revan", "swtor_fe_hunter", "swtor_fe_jedi", "swtor_fe_sith", "swtor_fe_trooper", "tcw_yhbar_sidious_2"};
-
-	const char* info = CG_ConfigString(CS_SERVERINFO);
-	const char* s = Info_ValueForKey(info, "mapname");
-
-	for (int i = 0; i < (sizeof(jk2maps) / sizeof(jk2maps[0])); i++)
+	const char *info = CG_ConfigString( CS_SERVERINFO );
+	const char *mapName = Info_ValueForKey( info, "mapname" );
+	for ( int i = 0; i < sizeof( jk2maps ) / sizeof( jk2maps[0] ); i++ )
 	{
-		if (strcmp(s, jk2maps[i]) == 0)
+		if ( !strcmp( mapName, jk2maps[i] ) )
 		{
 			return qtrue;
 		}
 	}
-
-	for (int i = 0; i < (sizeof(jkamaps) / sizeof(jkamaps[0])); i++)
+	for ( int i = 0; i < sizeof( jkamaps ) / sizeof( jkamaps[0] ); i++ )
 	{
-		if (strcmp(s, jkamaps[i]) == 0)
+		if ( !strcmp( mapName, jkamaps[i] ) )
 		{
 			return qtrue;
 		}
 	}
-
-	for (int i = 0; i < (sizeof(swglmaps) / sizeof(swglmaps[0])); i++)
+	for ( int i = 0; i < sizeof( swglmaps ) / sizeof( swglmaps[0] ); i++ )
 	{
-		if (strcmp(s, swglmaps[i]) == 0)
+		if ( !strcmp( mapName, swglmaps[i] ) )
 		{
 			return qtrue;
 		}
 	}
-
 	return qfalse;
 }
 

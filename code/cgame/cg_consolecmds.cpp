@@ -127,6 +127,16 @@ void CG_WriteSpawner_f(void)
 				ADD_EXTRA("NPC_SaberTwo", (char*)ent->NPC_SaberTwo);
 
 			ADD_EXTRA("NPC_SaberTwoColor", (char*)ent->NPC_SaberTwoColor);
+
+			if (ent->NPC_SaberThree && *ent->NPC_SaberThree && Q_stricmp((char*)ent->NPC_SaberThree, "empty"))
+				ADD_EXTRA("NPC_SaberThree", (char*)ent->NPC_SaberThree);
+
+			ADD_EXTRA("NPC_SaberThreeColor", (char*)ent->NPC_SaberThreeColor);
+
+			if (ent->NPC_SaberFour && *ent->NPC_SaberFour && Q_stricmp((char*)ent->NPC_SaberFour, "empty"))
+				ADD_EXTRA("NPC_SaberFour", (char*)ent->NPC_SaberFour);
+
+			ADD_EXTRA("NPC_SaberFourColor", (char*)ent->NPC_SaberFourColor);
 			ADD_EXTRA("NPC_Weapon", (char*)ent->NPC_Weapon);
 
 

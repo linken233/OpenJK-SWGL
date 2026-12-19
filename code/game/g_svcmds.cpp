@@ -39,7 +39,6 @@ extern void G_Knockdown( gentity_t *self, gentity_t *attacker, const vec3_t push
 
 extern void WP_SetSaber( gentity_t *ent, int saberNum, const char *saberName );
 extern void WP_RemoveSaber( gentity_t *ent, int saberNum );
-extern saber_colors_t TranslateSaberColor( const char *name );
 extern lightningColor_t TranslateLightningColor( const char *name );
 extern qboolean WP_SaberBladeUseSecondBladeStyle( saberInfo_t *saber, int bladeNum );
 extern qboolean WP_UseFirstValidSaberStyle( gentity_t *ent, int *saberAnimLevel );
@@ -63,8 +62,12 @@ extern cvar_t	*g_npc_color_green;
 extern cvar_t	*g_npc_color_blue;
 extern cvar_t	*g_saber;
 extern cvar_t	*g_saber2;
+extern cvar_t	*g_saber3;
+extern cvar_t	*g_saber4;
 extern cvar_t	*g_saber_color;
 extern cvar_t	*g_saber2_color;
+extern cvar_t	*g_saber3_color;
+extern cvar_t	*g_saber4_color;
 extern cvar_t	*g_NPChead;
 extern cvar_t	*g_NPCtorso;
 extern cvar_t	*g_NPClegs;
@@ -75,9 +78,13 @@ extern cvar_t *g_NPCteam;
 extern cvar_t *g_NPCweapon;
 extern cvar_t *g_NPCsaber;
 extern cvar_t *g_NPCsabercolor;
-extern cvar_t* g_NPCLightningColor;
+extern cvar_t *g_NPCLightningColor;
 extern cvar_t *g_NPCsabertwo;
 extern cvar_t *g_NPCsabertwocolor;
+extern cvar_t *g_NPCsaberthree;
+extern cvar_t *g_NPCsaberthreecolor;
+extern cvar_t *g_NPCsaberfour;
+extern cvar_t *g_NPCsaberfourcolor;
 extern cvar_t *g_NPChealth;
 extern cvar_t *g_NPCspawnscript;
 extern cvar_t *g_NPCmoveset;
@@ -241,6 +248,8 @@ static void Svcmd_Saber_f()
 {
 	const char *saber = gi.argv(1);
 	const char *saber2 = gi.argv(2);
+	const char *saber3 = gi.argv(3);
+	const char *saber4 = gi.argv(4);
 	char name[MAX_CVAR_VALUE_STRING] = {0};
 
 	if (gi.Cvar_VariableIntegerValue("ui_npc_saber"))
@@ -248,12 +257,18 @@ static void Svcmd_Saber_f()
 
 	if ( gi.argc() < 2 )
 	{
-		gi.Printf( "Usage: saber <saber1> <saber2>\n" );
+		gi.Printf( "Usage: saber <saber1> [saber2] [saber3] [saber4]\n" );
 		gi.Cvar_VariableStringBuffer( "g_saber", name, sizeof(name) );
 		gi.Printf("g_saber is set to %s\n", name);
 		gi.Cvar_VariableStringBuffer( "g_saber2", name, sizeof(name) );
 		if ( name[0] )
 			gi.Printf("g_saber2 is set to %s\n", name);
+		gi.Cvar_VariableStringBuffer( "g_saber3", name, sizeof(name) );
+		if ( name[0] )
+			gi.Printf("g_saber3 is set to %s\n", name);
+		gi.Cvar_VariableStringBuffer( "g_saber4", name, sizeof(name) );
+		if ( name[0] )
+			gi.Printf("g_saber4 is set to %s\n", name);
 		return;
 	}
 
@@ -273,6 +288,37 @@ static void Svcmd_Saber_f()
 	{
 		gi.cvar_set( "g_saber2", "" );
 		WP_RemoveSaber( &g_entities[0], 1 );
+	}
+
+	if (WP_EntityHasGrievousSaberTags(&g_entities[0]))
+	{
+		const char *extraSabers[MAX_SABERS] = { saber3, saber4 };
+		const char *cvarNames[MAX_SABERS] = { "g_saber3", "g_saber4" };
+		for (int i = 0; i < MAX_SABERS; i++)
+		{
+			if (extraSabers[i] && extraSabers[i][0])
+			{
+				if (!WP_EntityHasGrievousSaberSurface(&g_entities[0], i))
+				{
+					const char* missingSurface = i == 0 ? "r_hand2b" : "l_hand2b";
+					gi.Printf("Cannot apply saber %d: required surface '%s' is missing from the jedi_gri model.\n", i + 3, missingSurface);
+					gi.cvar_set(cvarNames[i], "");
+					WP_RemoveSaber(&g_entities[0], MAX_SABERS + i);
+					continue;
+				}
+				gi.cvar_set(cvarNames[i], extraSabers[i]);
+				WP_SetSaber(&g_entities[0], MAX_SABERS + i, extraSabers[i]);
+			}
+			else
+			{
+				gi.cvar_set(cvarNames[i], "");
+				WP_RemoveSaber(&g_entities[0], MAX_SABERS + i);
+			}
+		}
+	}
+	else if ((saber3 && saber3[0]) || (saber4 && saber4[0]))
+	{
+		gi.Printf("Third and fourth sabers require the jedi_gri model, both extra hand tags, and their matching r_hand2b/l_hand2b surfaces.\n");
 	}
 }
 
@@ -342,10 +388,10 @@ static void Svcmd_SaberColor_f()
 		color[bladeNum] = gi.argv(2+bladeNum);
 	}
 
-	if ( saberNum < 1 || saberNum > 2 || gi.argc() < 3 )
+	if ( saberNum < 1 || saberNum > 4 || gi.argc() < 3 )
 	{
-		gi.Printf( "Usage:  saberColor <saberNum> <blade1 color> <blade2 color> ... <blade8 color>\n" );
-		gi.Printf( "valid saberNums:  1 or 2\n" );
+		gi.Printf( "Usage:  saberColor <saberNum> <blade1 color> [blade2 color] ... [blade8 color]\n" );
+		gi.Printf( "valid saberNums:  1 through 4 (3 and 4 require jedi_gri with both extra hand tags)\n" );
 		gi.Printf( "valid colors:  red, orange, yellow, green, blue, purple, unstable_red, black, and darksaber\n" );
 
 		return;
@@ -353,6 +399,15 @@ static void Svcmd_SaberColor_f()
 	saberNum--;
 
 	gentity_t *self = G_GetSelfForPlayerCmd();
+	if (!self || !self->client)
+	{
+		return;
+	}
+	if (saberNum >= MAX_SABERS && !WP_EntityHasGrievousSaberTags(self))
+	{
+		gi.Printf("Third and fourth saber colors are only available on the jedi_gri model with both extra hand tags.\n");
+		return;
+	}
 
 	for ( bladeNum = 0; bladeNum < MAX_BLADES; bladeNum++ )
 	{
@@ -362,7 +417,7 @@ static void Svcmd_SaberColor_f()
 		}
 		else
 		{
-			self->client->ps.saber[saberNum].blade[bladeNum].color = TranslateSaberColor( color[bladeNum] );
+			WP_SaberSetColor(self, saberNum, bladeNum, color[bladeNum]);
 		}
 	}
 
@@ -373,6 +428,14 @@ static void Svcmd_SaberColor_f()
 	else if ( saberNum == 1 )
 	{
 		gi.cvar_set( "g_saber2_color", color[0] );
+	}
+	else if (saberNum == 2 && self->s.number == 0)
+	{
+		gi.cvar_set("g_saber3_color", color[0]);
+	}
+	else if (saberNum == 3 && self->s.number == 0)
+	{
+		gi.cvar_set("g_saber4_color", color[0]);
 	}
 }
 
@@ -681,6 +744,8 @@ static void Svcmd_Spawn_f(void)
 	NPCspawner->NPC_skin = "default";
 
 	NPCspawner->NPC_SaberTwo = "empty"; 
+	NPCspawner->NPC_SaberThree = "empty"; 
+	NPCspawner->NPC_SaberFour = "empty"; 
 
 	std::string newSkin;
 
@@ -705,11 +770,29 @@ static void Svcmd_Spawn_f(void)
 	&& Q_stricmp("null", g_NPCsabertwo->string))
 		NPCspawner->NPC_SaberTwo = g_NPCsabertwo->string;
 
+
+
+	if (Q_stricmp("", g_NPCsaberthree->string)
+	&& Q_stricmp("empty", g_NPCsaberthree->string)
+	&& Q_stricmp("null", g_NPCsaberthree->string))
+		NPCspawner->NPC_SaberThree = g_NPCsaberthree->string;
+
+
+
+	if (Q_stricmp("", g_NPCsaberfour->string)
+		&& Q_stricmp("empty", g_NPCsaberfour->string)
+		&& Q_stricmp("null", g_NPCsaberfour->string))
+		NPCspawner->NPC_SaberFour = g_NPCsaberfour->string;
+
 	NPCspawner->NPC_SaberOneColor = g_NPCsabercolor->string;
 
 	NPCspawner->forceLightningColor = TranslateLightningColor(g_NPCLightningColor->string);
 
 	NPCspawner->NPC_SaberTwoColor = g_NPCsabertwocolor->string;
+
+	NPCspawner->NPC_SaberThreeColor = g_NPCsaberthreecolor->string;
+
+	NPCspawner->NPC_SaberFourColor = g_NPCsaberfourcolor->string;
 
 	NPCspawner->health = g_NPChealth->integer;
 
@@ -877,8 +960,8 @@ static void Svcmd_Difficulty_f(void)
 		}
 		else if(g_spskill->integer == 2)
 		{
-			int crosshairHint = gi.Cvar_VariableIntegerValue("cg_crosshairForceHint");
-			int handicap = gi.Cvar_VariableIntegerValue("handicap");
+		 int crosshairHint = gi.Cvar_VariableIntegerValue("cg_crosshairForceHint");
+		 int handicap = gi.Cvar_VariableIntegerValue("handicap");
 			if(handicap == 100 && crosshairHint == 0)
 			{
 				gi.Printf( S_COLOR_GREEN "Current Difficulty: Jedi Knight" S_COLOR_WHITE "\n" );

@@ -240,6 +240,8 @@ void ChangeCharacter(int characterIndex, int variantIndex = 0)
 	cgi_UI_Run_Command("uiScript \"getNPCcode\" \"\"");
 	cgi_UI_Run_Command("uiScript saber_hilt");
 	cgi_UI_Run_Command("uiScript saber2_hilt");
+	cgi_UI_Run_Command("uiScript saber3_hilt");
+	cgi_UI_Run_Command("uiScript saber4_hilt");
 	cgi_UI_Run_Command("uiScript char_weapon");
 	cgi_UI_Run_Command("uiScript \"char_default_skin\" \"model_default\"");
 	cgi_UI_Run_Command("uiScript charConfigRefresh");

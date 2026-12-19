@@ -382,9 +382,11 @@ typedef struct modelControlDef_s {
 #define ITF_ISCHARACTER		0x0002					// a character item, uses customRGBA
 #define ITF_ISSABER			0x0004					// first saber item, draws blade
 #define ITF_ISSABER2		0x0008					// second saber item, draws blade
-#define ITF_ISNPC			0x0010					// an NPC item, uses customRGBA
+#define ITF_ISSABER3		0x0010					// third saber item, draws blade
+#define ITF_ISSABER4		0x0020					// fourth saber item, draws blade
+#define ITF_ISNPC			0x0040					// an NPC item, uses customRGBA
 
-#define ITF_ISANYSABER		(ITF_ISSABER|ITF_ISSABER2)	//either saber
+#define ITF_ISANYSABER		(ITF_ISSABER|ITF_ISSABER2|ITF_ISSABER3|ITF_ISSABER4)	//either saber
 
 typedef struct itemDef_s {
 	Window		window;						// common positional, border, style, layout info

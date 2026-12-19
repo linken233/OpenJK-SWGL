@@ -5267,6 +5267,58 @@ extern void UI_CacheSaberGlowGraphics( void );
 	return qfalse;
 }
 
+qboolean ItemParse_isSaber3(itemDef_t* item)
+{
+	extern void UI_SaberLoadParms(void);
+	extern qboolean ui_saber_parms_parsed;
+	extern void UI_CacheSaberGlowGraphics(void);
+	int	i;
+	if (!PC_ParseInt(&i))
+	{
+		if (i)
+		{
+			item->flags |= ITF_ISSABER3;
+			UI_CacheSaberGlowGraphics();
+			if (!ui_saber_parms_parsed)
+			{
+				UI_SaberLoadParms();
+			}
+		}
+		else
+		{
+			item->flags &= ~ITF_ISSABER3;
+		}
+		return qtrue;
+	}
+	return qfalse;
+}
+
+qboolean ItemParse_isSaber4(itemDef_t* item)
+{
+	extern void UI_SaberLoadParms(void);
+	extern qboolean ui_saber_parms_parsed;
+	extern void UI_CacheSaberGlowGraphics(void);
+	int	i;
+	if (!PC_ParseInt(&i))
+	{
+		if (i)
+		{
+			item->flags |= ITF_ISSABER4;
+			UI_CacheSaberGlowGraphics();
+			if (!ui_saber_parms_parsed)
+			{
+				UI_SaberLoadParms();
+			}
+		}
+		else
+		{
+			item->flags &= ~ITF_ISSABER4;
+		}
+		return qtrue;
+	}
+	return qfalse;
+}
+
 keywordHash_t itemParseKeywords[] = {
 	{"accept",			ItemParse_accept,			},
 	{"selectNext",		ItemParse_selectionNext,	},
@@ -5281,6 +5333,8 @@ keywordHash_t itemParseKeywords[] = {
 	{"modelTarget",		ItemParse_modelTarget,		},
 	{"isSaber",			ItemParse_isSaber,			},
 	{"isSaber2",		ItemParse_isSaber2,			},
+	{"isSaber3",		ItemParse_isSaber3,			},
+	{"isSaber4",		ItemParse_isSaber4,			},
 	{"isNPC",			ItemParse_isNPC,			}, 
 	{"autowrapped",		ItemParse_autowrapped,		},
 	{"backcolor",		ItemParse_backcolor,		},

@@ -1030,6 +1030,22 @@ void G_FreeEntity(gentity_t *ed) {
 	{
 		gi.Free(ed->NPC_SaberTwoColor);
 	}
+	if (ed->NPC_SaberThree && gi.bIsFromZone(ed->NPC_SaberThree, TAG_G_ALLOC))
+	{
+		gi.Free(ed->NPC_SaberThree);
+	}
+	if (ed->NPC_SaberThreeColor && gi.bIsFromZone(ed->NPC_SaberThreeColor, TAG_G_ALLOC))
+	{
+		gi.Free(ed->NPC_SaberThreeColor);
+	}
+	if (ed->NPC_SaberFour && gi.bIsFromZone(ed->NPC_SaberFour, TAG_G_ALLOC))
+	{
+		gi.Free(ed->NPC_SaberFour);
+	}
+	if (ed->NPC_SaberFourColor && gi.bIsFromZone(ed->NPC_SaberFourColor, TAG_G_ALLOC))
+	{
+		gi.Free(ed->NPC_SaberFourColor);
+	}
 	if (ed->NPC_model && gi.bIsFromZone(ed->NPC_model, TAG_G_ALLOC))
 	{
 		gi.Free(ed->NPC_model);

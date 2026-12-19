@@ -482,6 +482,8 @@ void ExplodeDeath( gentity_t *self );
 void GoExplodeDeath( gentity_t *self, gentity_t *other, gentity_t *activator);
 void G_ApplyKnockback( gentity_t *targ, const vec3_t newDir, float knockback );
 void G_Throw( gentity_t *targ, const vec3_t newDir, float push );
+void WP_AttachDuplicateSaberModel(gentity_t* ent, int sourceSaberNum, int destWeaponSlot, int boltNum);
+void WP_UpdateJediGriExtraSabers(gentity_t* ent);
 qboolean IsScopedZoom( void );			// The player zoom is a scope (sniper or rifle scope)
 qboolean is_player_scoped( gentity_t *ent );
 int WP_ResolveAttackIndex( gentity_t *gent, qboolean secondaryButton );	// the one place that maps the buttons to an attack index

@@ -115,8 +115,12 @@ void CHA_RandomizeSpawner(gentity_t *spawner)
 		spawner->NPC_skin = NULL;
 		spawner->NPC_SaberOne = NULL;
 		spawner->NPC_SaberTwo = NULL;
+		spawner->NPC_SaberThree = NULL; // Not sure why I'm adding sabers three and four since Grievous will never be called. Oh well, future-proofing???
+		spawner->NPC_SaberFour = NULL;
 		spawner->NPC_SaberOneColor = NULL;
 		spawner->NPC_SaberTwoColor = NULL;
+		spawner->NPC_SaberThreeColor = NULL;
+		spawner->NPC_SaberFourColor = NULL;
 	}
 	if (variant->skinRandom)
 	{

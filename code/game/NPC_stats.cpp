@@ -2259,7 +2259,8 @@ void CG_NPC_Precache ( gentity_t *spawner )
 		}
 		//cache sabers
 		//saber name
-		if ( !Q_stricmp( token, "saber" ) )
+		if ( !Q_stricmp( token, "saber" ) || !Q_stricmp( token, "saber2" )
+			|| !Q_stricmp( token, "saber3" ) || !Q_stricmp( token, "saber4" ) )
 		{
 			if ( COM_ParseString( &p, &value ) )
 			{
@@ -2444,7 +2445,7 @@ qboolean NPC_ParseParms( const char *NPCName, gentity_t *NPC )
 	float	f;
 	char	*patch;
 	char	sound[MAX_QPATH];
-	char	playerModel[MAX_QPATH];
+	char	playerModel[MAX_QPATH] = { 0 };
 	char	customSkin[MAX_CSPATH];
 	char	animOverride[MAX_QPATH] = { 0 };
 	clientInfo_t	*ci = &NPC->client->clientInfo;
@@ -4286,6 +4287,58 @@ qboolean NPC_ParseParms( const char *NPCName, gentity_t *NPC )
 						}
 					}
 				}
+				if (NPC->NPC_SaberThree)
+				{
+					value = NPC->NPC_SaberThree;
+
+					if (COM_ParseString(&p, &value))
+					{
+						continue;
+					}
+					if (parsingPlayer || Q_stricmp(playerModel, "jedi_gri"))
+					{
+						continue;
+					}
+
+					const int extraSaberNum = 0;
+					if (!Q_stricmp(value, "none") || !Q_stricmp(value, "empty"))
+					{
+						WP_SaberSetDefaults(&NPC->client->ps.extraSaber[extraSaberNum], qtrue);
+						continue;
+					}
+
+					char* saberName = G_NewString(value);
+					WP_SaberParseParms(saberName, &NPC->client->ps.extraSaber[extraSaberNum]);
+					NPC->client->ps.saberStylesKnown |= NPC->client->ps.extraSaber[extraSaberNum].stylesLearned;
+					NPC->client->ps.saberStylesKnown |= NPC->client->ps.extraSaber[extraSaberNum].singleBladeStyle;
+					continue;
+				}
+				if (NPC->NPC_SaberFour)
+				{
+					value = NPC->NPC_SaberFour;
+
+					if (COM_ParseString(&p, &value))
+					{
+						continue;
+					}
+					if (parsingPlayer || Q_stricmp(playerModel, "jedi_gri"))
+					{
+						continue;
+					}
+
+					const int extraSaberNum = 1;
+					if (!Q_stricmp(value, "none") || !Q_stricmp(value, "empty"))
+					{
+						WP_SaberSetDefaults(&NPC->client->ps.extraSaber[extraSaberNum], qtrue);
+						continue;
+					}
+
+					char* saberName = G_NewString(value);
+					WP_SaberParseParms(saberName, &NPC->client->ps.extraSaber[extraSaberNum]);
+					NPC->client->ps.saberStylesKnown |= NPC->client->ps.extraSaber[extraSaberNum].stylesLearned;
+					NPC->client->ps.saberStylesKnown |= NPC->client->ps.extraSaber[extraSaberNum].singleBladeStyle;
+					continue;
+				}
 				if (NPC->NPC_SaberOneColor)
 				{
 					value = NPC->NPC_SaberOneColor;
@@ -4309,6 +4362,32 @@ qboolean NPC_ParseParms( const char *NPCName, gentity_t *NPC )
 						if (!forcedRGBSaberColours[1][n])
 						{
 							NPC->client->ps.saber[1].blade[n].color = color;
+						}
+					}
+				}
+				if (NPC->NPC_SaberThreeColor)
+				{
+					value = NPC->NPC_SaberThreeColor;
+
+					saber_colors_t color = TranslateSaberColor(value);
+					for (n = 0; n < MAX_BLADES; n++)
+					{
+						if (!forcedRGBSaberColours[1][n])
+						{
+							NPC->client->ps.extraSaber[0].blade[n].color = color;
+						}
+					}
+				}
+				if (NPC->NPC_SaberFourColor)
+				{
+					value = NPC->NPC_SaberFourColor;
+
+					saber_colors_t color = TranslateSaberColor(value);
+					for (n = 0; n < MAX_BLADES; n++)
+					{
+						if (!forcedRGBSaberColours[1][n])
+						{
+							NPC->client->ps.extraSaber[1].blade[n].color = color;
 						}
 					}
 				}
@@ -4495,6 +4574,64 @@ qboolean NPC_ParseParms( const char *NPCName, gentity_t *NPC )
 				continue;
 			}
 
+			if (!Q_stricmp(token, "saber3"))
+			{
+				if (COM_ParseString(&p, &value))
+				{
+					continue;
+				}
+				if (NPC->NPC_SaberThree)
+				{
+					value = NPC->NPC_SaberThree;
+				}
+				if (parsingPlayer || Q_stricmp(playerModel, "jedi_gri"))
+				{
+					continue;
+				}
+
+				const int extraSaberNum = 0;
+				if (!Q_stricmp(value, "none") || !Q_stricmp(value, "empty"))
+				{
+					WP_SaberSetDefaults(&NPC->client->ps.extraSaber[extraSaberNum], qtrue);
+					continue;
+				}
+
+				char* saberName = G_NewString(value);
+				WP_SaberParseParms(saberName, &NPC->client->ps.extraSaber[extraSaberNum]);
+				NPC->client->ps.saberStylesKnown |= NPC->client->ps.extraSaber[extraSaberNum].stylesLearned;
+				NPC->client->ps.saberStylesKnown |= NPC->client->ps.extraSaber[extraSaberNum].singleBladeStyle;
+				continue;
+			}
+
+			if (!Q_stricmp(token, "saber4"))
+			{
+				if (COM_ParseString(&p, &value))
+				{
+					continue;
+				}
+				if (NPC->NPC_SaberFour)
+				{
+					value = NPC->NPC_SaberFour;
+				}
+				if (parsingPlayer || Q_stricmp(playerModel, "jedi_gri"))
+				{
+					continue;
+				}
+
+				const int extraSaberNum = 1;
+				if (!Q_stricmp(value, "none") || !Q_stricmp(value, "empty"))
+				{
+					WP_SaberSetDefaults(&NPC->client->ps.extraSaber[extraSaberNum], qtrue);
+					continue;
+				}
+
+				char* saberName = G_NewString(value);
+				WP_SaberParseParms(saberName, &NPC->client->ps.extraSaber[extraSaberNum]);
+				NPC->client->ps.saberStylesKnown |= NPC->client->ps.extraSaber[extraSaberNum].stylesLearned;
+				NPC->client->ps.saberStylesKnown |= NPC->client->ps.extraSaber[extraSaberNum].singleBladeStyle;
+				continue;
+			}
+
 			// saberColor
 			if ( !Q_stricmpn( token, "saberColor", 10))
 			{
@@ -4609,6 +4746,46 @@ qboolean NPC_ParseParms( const char *NPCName, gentity_t *NPC )
 				else
 				{
 					gi.Printf( S_COLOR_YELLOW"WARNING: bad saber2Color '%s' in %s\n", token, NPCName );
+				}
+				continue;
+			}
+
+			if (!Q_stricmp(token, "saber3Color"))
+			{
+				if (COM_ParseString(&p, &value))
+				{
+					continue;
+				}
+				if (parsingPlayer || Q_stricmp(playerModel, "jedi_gri"))
+				{
+					continue;
+				}
+
+				const int extraSaberNum = 0;
+				const saber_colors_t color = TranslateSaberColor(value);
+				for (n = 0; n < NPC->client->ps.extraSaber[extraSaberNum].numBlades; n++)
+				{
+					NPC->client->ps.extraSaber[extraSaberNum].blade[n].color = color;
+				}
+				continue;
+			}
+
+			if(!Q_stricmp(token, "saber4Color"))
+			{
+				if (COM_ParseString(&p, &value))
+				{
+					continue;
+				}
+				if (parsingPlayer || Q_stricmp(playerModel, "jedi_gri"))
+				{
+					continue;
+				}
+
+				const int extraSaberNum = 1;
+				const saber_colors_t color = TranslateSaberColor(value);
+				for (n = 0; n < NPC->client->ps.extraSaber[extraSaberNum].numBlades; n++)
+				{
+					NPC->client->ps.extraSaber[extraSaberNum].blade[n].color = color;
 				}
 				continue;
 			}

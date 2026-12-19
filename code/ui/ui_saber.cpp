@@ -71,6 +71,8 @@ static qhandle_t rgbSaberCoreShader;
 static qhandle_t SaberBladeShader;
 static qhandle_t darksaberSaberGlowShader;
 static qhandle_t darksaberSaberCoreShader;
+static itemDef_t *uiPreviewSaberItem;
+static int uiPreviewSaberModels[4] = { -1, -1, -1, -1 };
 
 void UI_CacheSaberGlowGraphics( void )
 {//FIXME: these get fucked by vid_restarts
@@ -749,11 +751,114 @@ saberType_t TranslateSaberType( const char *name )
 	return SABER_SINGLE;
 }
 
-void UI_SaberDrawBlade( itemDef_t *item, char *saberName, int saberModel, saberType_t saberType, vec3_t origin, float curYaw, int bladeNum )
+static qboolean UI_IsConfiguredSaber(const char* saberName)
+{
+	return (qboolean)(saberName && saberName[0]
+		&& Q_stricmp(saberName, "none")
+		&& Q_stricmp(saberName, "empty")
+		&& Q_stricmp(saberName, "NULL"));
+}
+
+static qboolean UI_IsGrievousCharacter(itemDef_t* item)
+{
+	return (qboolean)(item && (item->flags & ITF_ISCHARACTER) && item->ghoul2.size() > 0
+		&& Q_stristr(item->ghoul2[0].mFileName, "jedi_gri"));
+}
+
+static qboolean UI_IsHandSurfaceRendered(itemDef_t* item, const char* surfaceName)
+{
+	if (!item || item->ghoul2.size() == 0)
+	{
+		return qfalse;
+	}
+
+	if (re.G2API_GetSurfaceRenderStatus(&item->ghoul2[0], surfaceName) == 0)
+	{
+		return qtrue;
+	}
+
+	char variantName[MAX_QPATH];
+	for (int variant = 0; variant < 8; variant++)
+	{
+		Com_sprintf(variantName, sizeof(variantName), "%s%c", surfaceName, 'a' + variant);
+		if (re.G2API_GetSurfaceRenderStatus(&item->ghoul2[0], variantName) == 0)
+		{
+			return qtrue;
+		}
+	}
+
+	return qfalse;
+}
+
+static int UI_AttachCharacterSaber(itemDef_t* item, const char* saberName, const char* boltName, int saberSlot)
+{
+	char modelPath[MAX_QPATH];
+	char skinPath[MAX_QPATH];
+	if (!UI_IsConfiguredSaber(saberName) || !UI_SaberModelForSaber(saberName, modelPath))
+	{
+		return -1;
+	}
+
+	const int g2Saber = DC->g2_InitGhoul2Model(item->ghoul2, modelPath, 0, 0, 0, 0, 0);
+	if (g2Saber <= 0)
+	{
+		return -1;
+	}
+
+	if (UI_SaberSkinForSaber(saberName, skinPath))
+	{
+		const int g2skin = DC->registerSkin(skinPath);
+		DC->g2_SetSkin(&item->ghoul2[g2Saber], 0, g2skin);
+	}
+	else
+	{
+		DC->g2_SetSkin(&item->ghoul2[g2Saber], -1, 0);
+	}
+
+	const int boltNum = DC->g2_AddBolt(&item->ghoul2[0], boltName);
+	if (boltNum < 0 || !re.G2API_AttachG2Model(&item->ghoul2[g2Saber], &item->ghoul2[0], boltNum, 0))
+	{
+		DC->g2_RemoveGhoul2Model(item->ghoul2, g2Saber);
+		return -1;
+	}
+	if (item == uiPreviewSaberItem && saberSlot >= 0 && saberSlot < 4)
+	{
+		uiPreviewSaberModels[saberSlot] = g2Saber;
+	}
+	return g2Saber;
+}
+
+void UI_SaberDrawBlade( itemDef_t *item, char *saberName, int saberModel, saberType_t saberType, vec3_t origin, float curYaw, int bladeNum, int saberNum )
 {
 	char bladeColorString[MAX_QPATH];
+	char configuredSaberName[MAX_QPATH];
 	vec3_t	angles={0};
-	int whichSaber = 0;
+	int saberSlot = saberNum;
+	if (!(item->flags & ITF_ISCHARACTER))
+	{
+		if (item->flags & ITF_ISSABER4)
+		{
+			saberSlot = 3;
+		}
+		else if (item->flags & ITF_ISSABER3)
+		{
+			saberSlot = 2;
+		}
+		else if (item->flags & ITF_ISSABER2)
+		{
+			saberSlot = 1;
+		}
+		else if (item->flags & ITF_ISSABER)
+		{
+			saberSlot = 0;
+		}
+	}
+
+	if (saberSlot >= 2 && saberSlot < 4)
+	{
+		DC->getCVarString(saberSlot == 2 ? "ui_saber3" : "ui_saber4", configuredSaberName, sizeof(configuredSaberName));
+		saberName = configuredSaberName;
+	}
 
 	if ( item->flags&(ITF_ISANYSABER) && item->flags&(ITF_ISCHARACTER) )
 	{	//it's bolted to a dude!
@@ -770,22 +875,15 @@ void UI_SaberDrawBlade( itemDef_t *item, char *saberName, int saberModel, saberT
 		return;
 	}
 
-	if ( (item->flags&ITF_ISSABER) && saberModel < 2 )
+	const char* saberColorCvars[] = { "ui_saber_color", "ui_saber2_color", "ui_saber3_color", "ui_saber4_color" };
+	const char* saberCvars[] = { "ui_saber", "ui_saber2", "ui_saber3", "ui_saber4" };
+	saberSlot = (saberSlot >= 0 && saberSlot < 4) ? saberSlot : 0;
+	const int whichSaber = saberSlot & 1;
+	DC->getCVarString(saberColorCvars[saberSlot], bladeColorString, sizeof(bladeColorString));
+	if (!(item->flags & ITF_ISCHARACTER) && saberSlot >= 2)
 	{
-		whichSaber = 0;
-	}
-	else//if ( item->flags&ITF_ISSABER2 ) - presumed
-	{
-		whichSaber = 1;
-	}
-
-	if ( whichSaber == 0 )
-	{
-		DC->getCVarString( "ui_saber_color", bladeColorString, sizeof(bladeColorString) );
-	}
-	else//if ( whichSaber == 1 ) - presumed
-	{
-		DC->getCVarString( "ui_saber2_color", bladeColorString, sizeof(bladeColorString) );
+		DC->getCVarString(saberCvars[saberSlot], configuredSaberName, sizeof(configuredSaberName));
+		saberName = configuredSaberName;
 	}
 	saber_colors_t bladeColor = TranslateSaberColor( bladeColorString );
 
@@ -1095,13 +1193,28 @@ void UI_SaberDrawBlades(itemDef_t* item, vec3_t origin, float curYaw)
 	{
 		numSabers = 2;
 	}
+	if (UI_IsGrievousCharacter(item))
+	{
+		numSabers = 4;
+	}
 
 	for (saberNum = 0; saberNum < numSabers; saberNum++)
 	{
 		if ((item->flags & ITF_ISCHARACTER))//hacked sabermoves sabers in character's hand
 		{
-			UI_GetSaberForMenu(saber, saberNum);
-			saberModel = saberNum + 1;
+			if (saberNum < 2)
+			{
+				UI_GetSaberForMenu(saber, saberNum);
+			}
+			else
+			{
+				DC->getCVarString(saberNum == 2 ? "ui_saber3" : "ui_saber4", saber, sizeof(saber));
+			}
+			saberModel = (uiPreviewSaberItem == item) ? uiPreviewSaberModels[saberNum] : -1;
+			if (saberNum >= 2 && !UI_IsHandSurfaceRendered(item, saberNum == 2 ? "r_hand2b" : "l_hand2b"))
+			{
+				continue;
+			}
 		}
 		else if ((item->flags & ITF_ISSABER))
 		{
@@ -1113,11 +1226,21 @@ void UI_SaberDrawBlades(itemDef_t* item, vec3_t origin, float curYaw)
 			DC->getCVarString("ui_saber2", saber, sizeof(saber));
 			saberModel = 0;
 		}
+		else if ((item->flags & ITF_ISSABER3))
+		{
+			DC->getCVarString("ui_saber3", saber, sizeof(saber));
+			saberModel = 0;
+		}
+		else if ((item->flags & ITF_ISSABER4))
+		{
+			DC->getCVarString("ui_saber4", saber, sizeof(saber));
+			saberModel = 0;
+		}
 		else
 		{
 			return;
 		}
-		if (saber[0])
+		if (UI_IsConfiguredSaber(saber) && saberModel >= 0)
 		{
 			int numBlades = UI_SaberNumBladesForSaber(saber);
 			if (numBlades)
@@ -1129,7 +1252,7 @@ void UI_SaberDrawBlades(itemDef_t* item, vec3_t origin, float curYaw)
 				{
 					if (UI_SaberShouldDrawBlade(saber, curBlade))
 					{
-						UI_SaberDrawBlade(item, saber, saberModel, saberType, origin, curYaw, curBlade);
+						UI_SaberDrawBlade(item, saber, saberModel, saberType, origin, curYaw, curBlade, saberNum);
 					}
 				}
 			}
@@ -1145,13 +1268,20 @@ void UI_SaberAttachToChar( itemDef_t *item )
 	menuDef_t* charMenu;
 	charMenu = Menus_FindByName("IngameSWGLChars");
 
-	if ( item->ghoul2.size() > 2 && item->ghoul2[2].mModelindex >=0 )
-	{//remove any extra models
-		DC->g2_RemoveGhoul2Model(item->ghoul2, 2);
+	for (int modelIndex = item->ghoul2.size() - 1; modelIndex > 0; modelIndex--)
+	{
+		if (item->ghoul2[modelIndex].mModelindex >= 0)
+		{
+			DC->g2_RemoveGhoul2Model(item->ghoul2, modelIndex);
+		}
 	}
-	if ( item->ghoul2.size() > 1 && item->ghoul2[1].mModelindex >=0)
-	{//remove any extra models
-		DC->g2_RemoveGhoul2Model(item->ghoul2, 1);
+	if (item->flags & ITF_ISCHARACTER)
+	{
+		uiPreviewSaberItem = item;
+		for (int i = 0; i < 4; i++)
+		{
+			uiPreviewSaberModels[i] = -1;
+		}
 	}
 
 	if (UI_CharPreviewAttachWeapon(item))
@@ -1174,38 +1304,22 @@ void UI_SaberAttachToChar( itemDef_t *item )
 
 	for ( saberNum = 0; saberNum < numSabers; saberNum++ )
 	{
-		//bolt sabers
-		char modelPath[MAX_QPATH];
-		char skinPath[MAX_QPATH];
 		char saber[MAX_QPATH];
 
 		UI_GetSaberForMenu( saber, saberNum );
+		UI_AttachCharacterSaber(item, saber, saberNum == 0 ? "*r_hand" : "*l_hand", saberNum);
+	}
 
-		if ( UI_SaberModelForSaber( saber, modelPath ) )
-		{//successfully found a model
-			int g2Saber = DC->g2_InitGhoul2Model(item->ghoul2, modelPath, 0, 0, 0, 0, 0); //add the model
-			if (g2Saber)
+	if (UI_IsGrievousCharacter(item))
+	{
+		for (int extraSaberNum = 0; extraSaberNum < 2; extraSaberNum++)
+		{
+			const char* surfaceName = extraSaberNum == 0 ? "r_hand2b" : "l_hand2b";
+			const char* boltName = extraSaberNum == 0 ? "*r_hand2b" : "*l_hand2b";
+			const char* saberName = Cvar_VariableString(extraSaberNum == 0 ? "ui_saber3" : "ui_saber4");
+			if (UI_IsConfiguredSaber(saberName) && UI_IsHandSurfaceRendered(item, surfaceName))
 			{
-				//get the customSkin, if any
-				if ( UI_SaberSkinForSaber( saber, skinPath ) )
-				{
-					int g2skin = DC->registerSkin(skinPath);
-					DC->g2_SetSkin( &item->ghoul2[g2Saber], 0, g2skin );//this is going to set the surfs on/off matching the skin file
-				}
-				else
-				{
-					DC->g2_SetSkin( &item->ghoul2[g2Saber], -1, 0 );//turn off custom skin
-				}
-				int boltNum;
-				if ( saberNum == 0 )
-				{
-					boltNum = DC->g2_AddBolt(&item->ghoul2[0], "*r_hand");
-				}
-				else
-				{
-					boltNum = DC->g2_AddBolt(&item->ghoul2[0], "*l_hand");
-				}
-				re.G2API_AttachG2Model(&item->ghoul2[g2Saber], &item->ghoul2[0], boltNum, 0);
+				UI_AttachCharacterSaber(item, saberName, boltName, extraSaberNum + 2);
 			}
 		}
 	}

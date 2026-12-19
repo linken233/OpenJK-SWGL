@@ -992,7 +992,7 @@ public:
 #define dieFunc_t int
 
 #define MAX_FAILED_NODES 8
-#define MAX_INHAND_WEAPONS	2
+#define MAX_INHAND_WEAPONS	4
 
 
 typedef struct centity_s centity_t;
@@ -1282,6 +1282,10 @@ Ghoul2 Insert End
 	char		*NPC_SaberOneColor;
 	char		*NPC_SaberTwo;
 	char		*NPC_SaberTwoColor;
+	char		*NPC_SaberThree;
+	char		*NPC_SaberThreeColor;
+	char		*NPC_SaberFour;
+	char		*NPC_SaberFourColor;
 	char		*NPC_Weapon;
 	char		*NPC_model;
 	int			NPC_FPLevel[NUM_FORCE_POWERS];
@@ -1519,8 +1523,12 @@ Ghoul2 Insert End
 		saved_game.write<int32_t>(NPC_Weapon);
 		saved_game.write<int32_t>(NPC_SaberOne);
 		saved_game.write<int32_t>(NPC_SaberTwo);
+		saved_game.write<int32_t>(NPC_SaberThree);
+		saved_game.write<int32_t>(NPC_SaberFour);
 		saved_game.write<int32_t>(NPC_SaberOneColor);
 		saved_game.write<int32_t>(NPC_SaberTwoColor);
+		saved_game.write<int32_t>(NPC_SaberThreeColor);
+		saved_game.write<int32_t>(NPC_SaberFourColor);
 		saved_game.write<int32_t>(NPC_model);
 		saved_game.write<int32_t>(moverState);
 		saved_game.write<int32_t>(soundPos1);
@@ -1724,8 +1732,12 @@ Ghoul2 Insert End
 		saved_game.read<int32_t>(NPC_Weapon);
 		saved_game.read<int32_t>(NPC_SaberOne);
 		saved_game.read<int32_t>(NPC_SaberTwo);
+		saved_game.read<int32_t>(NPC_SaberThree);
+		saved_game.read<int32_t>(NPC_SaberFour);
 		saved_game.read<int32_t>(NPC_SaberOneColor);
 		saved_game.read<int32_t>(NPC_SaberTwoColor);
+		saved_game.read<int32_t>(NPC_SaberThreeColor);
+		saved_game.read<int32_t>(NPC_SaberFourColor);
 		saved_game.read<int32_t>(NPC_model);
 		saved_game.read<int32_t>(moverState);
 		saved_game.read<int32_t>(soundPos1);

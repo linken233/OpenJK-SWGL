@@ -15860,4 +15860,22 @@ void Pmove( pmove_t *pmove )
 	{//half grav
 		pm->ps->gravity *= 2;
 	}
+	if (pm->gent && pm->gent->genericBolt1 != -1 && pm->gent->genericBolt2 != -1)
+	{
+		const qboolean extraSabersActive = pm->ps->saber[0].Active() && !pm->ps->saberInFlight ? qtrue : qfalse;
+		for (int i = 0; i < MAX_SABERS; i++)
+		{
+			if (pm->ps->extraSaber[i].name)
+			{
+				if (extraSabersActive)
+				{
+					pm->ps->extraSaber[i].Activate();
+				}
+				else
+				{
+					pm->ps->extraSaber[i].Deactivate();
+				}
+			}
+		}
+	}
 }

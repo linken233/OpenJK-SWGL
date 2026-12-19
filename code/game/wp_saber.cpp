@@ -495,6 +495,9 @@ void G_CreateG2AttachedWeaponModel( gentity_t *ent, const char *psWeaponModel, i
 
 }
 
+extern qboolean G_GetRootSurfNameWithVariant(gentity_t* ent, const char* rootSurfName, char* returnSurfName, int returnSize);
+void WP_UpdateJediGriExtraSabers(gentity_t* ent);
+
 void WP_SaberAddG2SaberModels( gentity_t *ent, int specificSaberNum )
 {
 	int saberNum = 0, maxSaber = 1;
@@ -516,7 +519,7 @@ void WP_SaberAddG2SaberModels( gentity_t *ent, int specificSaberNum )
 			if ( !ent->client->ps.dualSabers
 				|| G_IsRidingVehicle( ent ) )
 			{//only have one saber or riding a vehicle and can only use one saber
-				return;
+				break;
 			}
 		}
 		else if ( saberNum == 0 )
@@ -550,6 +553,149 @@ void WP_SaberAddG2SaberModels( gentity_t *ent, int specificSaberNum )
 				// put it in the config strings
 				// and set the ghoul2 model to use it
 				gi.G2API_SetSkin( &ent->ghoul2[ent->weaponModel[saberNum]], G_SkinIndex( ent->client->ps.saber[saberNum].skin ), saberSkin );
+			}
+		}
+
+		WP_UpdateJediGriExtraSabers(ent);
+	}
+}
+
+// Helper: normalizes path separators and checks if the path belongs to jedi_gri
+static qboolean WP_ModelPathIsJediGri(const char* modelPath)
+{
+	if (!modelPath || !modelPath[0])
+	{
+		return qfalse;
+	}
+
+	char normalized[MAX_QPATH];
+	Q_strncpyz(normalized, modelPath, sizeof(normalized));
+
+	for (int i = 0; normalized[i]; i++)
+	{
+		if (normalized[i] == '\\')
+		{
+			normalized[i] = '/';
+		}
+	}
+
+	return (Q_stristr(normalized, "/jedi_gri/") != NULL) ? qtrue : qfalse;
+}
+
+qboolean WP_EntityHasGrievousSaberTags(const gentity_t* ent)
+{
+	if (!ent || !ent->client || ent->playerModel < 0
+		|| ent->genericBolt1 == -1 || ent->genericBolt2 == -1)
+	{
+		return qfalse;
+	}
+
+	return WP_ModelPathIsJediGri(ent->ghoul2[ent->playerModel].mFileName);
+}
+
+qboolean WP_EntityHasGrievousSaberSurface(gentity_t* ent, int extraSaberNum)
+{
+	if (!ent || !ent->client || ent->playerModel < 0 || extraSaberNum < 0 || extraSaberNum >= MAX_SABERS
+		|| !WP_ModelPathIsJediGri(ent->ghoul2[ent->playerModel].mFileName))
+	{
+		return qfalse;
+	}
+
+	const char* surfaceName = extraSaberNum == 0 ? "r_hand2b" : "l_hand2b";
+	char renderedSurface[MAX_QPATH];
+	return G_GetRootSurfNameWithVariant(ent, surfaceName, renderedSurface, sizeof(renderedSurface));
+}
+
+// Helper: removes any previously attached duplicate saber model in destWeaponSlot
+static void WP_ClearDuplicateSaberSlot(gentity_t* ent, int destWeaponSlot)
+{
+	if (!ent || destWeaponSlot < 0 || destWeaponSlot >= MAX_INHAND_WEAPONS)
+	{
+		return;
+	}
+
+	if (ent->weaponModel[destWeaponSlot] > 0)
+	{
+		gi.G2API_SetSkin(&ent->ghoul2[ent->weaponModel[destWeaponSlot]], -1, 0);
+		gi.G2API_RemoveGhoul2Model(ent->ghoul2, ent->weaponModel[destWeaponSlot]);
+		ent->weaponModel[destWeaponSlot] = -1;
+	}
+}
+
+// Helper: attaches an independently configured extra saber to a Grievous hand.
+static void WP_AttachExtraSaberModel(gentity_t* ent, int extraSaberNum, int destWeaponSlot, int boltNum)
+{
+	if (!ent || !ent->client || ent->playerModel < 0 || boltNum < 0
+		|| extraSaberNum < 0 || extraSaberNum >= MAX_SABERS)
+	{
+		return;
+	}
+
+	if (destWeaponSlot < 0 || destWeaponSlot >= MAX_INHAND_WEAPONS)
+	{
+		return;
+	}
+
+	WP_ClearDuplicateSaberSlot(ent, destWeaponSlot);
+
+	const saberInfo_t& extraSaber = ent->client->ps.extraSaber[extraSaberNum];
+	if (!extraSaber.name)
+	{
+		return;
+	}
+	const char* saberModel = extraSaber.model;
+	if (!saberModel || !saberModel[0])
+	{
+		return;
+	}
+
+	G_CreateG2AttachedWeaponModel(ent, saberModel, boltNum, destWeaponSlot);
+
+	if (ent->weaponModel[destWeaponSlot] != -1 && extraSaber.skin != NULL)
+	{
+		int saberSkin = gi.RE_RegisterSkin(extraSaber.skin);
+		if (saberSkin)
+		{
+			gi.G2API_SetSkin(
+				&ent->ghoul2[ent->weaponModel[destWeaponSlot]],
+				G_SkinIndex(extraSaber.skin),
+				saberSkin
+			);
+		}
+	}
+}
+
+// Helper: updates extra saber models for jedi_gri when r_hand2b / l_hand2b bolts exist
+void WP_UpdateJediGriExtraSabers(gentity_t* ent)
+{
+	if (!ent || !ent->client || ent->playerModel < 0)
+	{
+		return;
+	}
+
+	if (!WP_EntityHasGrievousSaberTags(ent))
+	{
+		WP_ClearDuplicateSaberSlot(ent, 2);
+		WP_ClearDuplicateSaberSlot(ent, 3);
+		return;
+	}
+
+	const int handBolts[MAX_SABERS] = { ent->genericBolt1, ent->genericBolt2 };
+	for (int extraSaberNum = 0; extraSaberNum < MAX_SABERS; extraSaberNum++)
+	{
+		const int weaponSlot = MAX_SABERS + extraSaberNum;
+		if (WP_EntityHasGrievousSaberSurface(ent, extraSaberNum))
+		{
+			WP_AttachExtraSaberModel(ent, extraSaberNum, weaponSlot, handBolts[extraSaberNum]);
+		}
+		else
+		{
+			WP_ClearDuplicateSaberSlot(ent, weaponSlot);
+			if (ent->client->ps.extraSaber[extraSaberNum].name)
+			{
+				const char* missingSurface = extraSaberNum == 0 ? "r_hand2b" : "l_hand2b";
+				gi.Printf("Cannot apply saber %d: required surface '%s' is missing from the jedi_gri model.\n", extraSaberNum + 3, missingSurface);
+				WP_SaberSetDefaults(&ent->client->ps.extraSaber[extraSaberNum], qtrue);
 			}
 		}
 	}
@@ -956,6 +1102,26 @@ int WP_SaberInitBladeData( gentity_t *ent )
 				}
 			}
 		}
+		if (WP_EntityHasGrievousSaberTags(ent))
+		{
+			for (int saberNum = 0; saberNum < MAX_SABERS; saberNum++)
+			{
+				for (int bladeNum = 0; bladeNum < MAX_BLADES; bladeNum++)
+				{
+					bladeInfo_t& blade = ent->client->ps.extraSaber[saberNum].blade[bladeNum];
+					VectorClear(blade.muzzlePoint);
+					VectorClear(blade.muzzlePointOld);
+					VectorClear(blade.muzzleDir);
+					VectorClear(blade.muzzleDirOld);
+					blade.lengthOld = blade.length = 0;
+					if (!blade.lengthMax)
+					{
+						blade.lengthMax = ent->client->NPC_class == CLASS_DESANN ? 48
+							: ent->client->NPC_class == CLASS_REBORN ? 32 : 40;
+					}
+				}
+			}
+		}
 		ent->client->ps.saberLockEnemy = ENTITYNUM_NONE;
 		ent->client->ps.saberLockTime = 0;
 		if ( ent->s.number )
@@ -1159,6 +1325,19 @@ void WP_SaberUpdateOldBladeData( gentity_t *ent )
 					}
 				}
 				ent->client->ps.saber[saberNum].blade[bladeNum].lengthOld = ent->client->ps.saber[saberNum].blade[bladeNum].length;
+			}
+		}
+		if ( WP_EntityHasGrievousSaberTags( ent ) )
+		{
+			for ( int saberNum = 0; saberNum < MAX_SABERS; saberNum++ )
+			{
+				for ( int bladeNum = 0; bladeNum < ent->client->ps.extraSaber[saberNum].numBlades; bladeNum++ )
+				{
+					bladeInfo_t& blade = ent->client->ps.extraSaber[saberNum].blade[bladeNum];
+					VectorCopy( blade.muzzlePoint, blade.muzzlePointOld );
+					VectorCopy( blade.muzzleDir, blade.muzzleDirOld );
+					blade.lengthOld = blade.length;
+				}
 			}
 		}
 		VectorCopy( ent->client->renderInfo.muzzlePoint, ent->client->renderInfo.muzzlePointOld );
@@ -1911,24 +2090,34 @@ qboolean WP_SabersIntersect( gentity_t *ent1, int ent1SaberNum, int ent1BladeNum
 		return qfalse;
 	}
 
-	for ( ent2SaberNum = 0; ent2SaberNum < MAX_SABERS; ent2SaberNum++ )
+	saberInfo_t *ent1Saber = WP_GetSaberInfo( ent1, ent1SaberNum );
+	if ( !ent1Saber )
 	{
-		for ( ent2BladeNum = 0; ent2BladeNum < ent2->client->ps.saber[ent2SaberNum].numBlades; ent2BladeNum++ )
+		return qfalse;
+	}
+	for ( ent2SaberNum = 0; ent2SaberNum < MAX_INHAND_WEAPONS; ent2SaberNum++ )
+	{
+		saberInfo_t *ent2Saber = WP_GetSaberInfo( ent2, ent2SaberNum );
+		if ( !ent2Saber )
 		{
-			if ( ent2->client->ps.saber[ent2SaberNum].type != SABER_NONE
-				&& ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].length > 0 )
+			continue;
+		}
+		for ( ent2BladeNum = 0; ent2BladeNum < ent2Saber->numBlades; ent2BladeNum++ )
+		{
+			if ( ent2Saber->type != SABER_NONE
+				&& ent2Saber->blade[ent2BladeNum].length > 0 )
 			{//valid saber and this blade is on
 				//if ( ent1->client->ps.saberInFlight )
 				{
-					VectorCopy( ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].muzzlePointOld, saberBase1 );
-					VectorCopy( ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].muzzlePoint, saberBaseNext1 );
+					VectorCopy( ent1Saber->blade[ent1BladeNum].muzzlePointOld, saberBase1 );
+					VectorCopy( ent1Saber->blade[ent1BladeNum].muzzlePoint, saberBaseNext1 );
 
-					VectorSubtract( ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].muzzlePoint, ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].muzzlePointOld, dir );
+					VectorSubtract( ent1Saber->blade[ent1BladeNum].muzzlePoint, ent1Saber->blade[ent1BladeNum].muzzlePointOld, dir );
 					VectorNormalize( dir );
 					VectorMA( saberBaseNext1, SABER_EXTRAPOLATE_DIST, dir, saberBaseNext1 );
 
-					VectorMA( saberBase1, ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].length, ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].muzzleDirOld, saberTip1 );
-					VectorMA( saberBaseNext1, ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].length, ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].muzzleDir, saberTipNext1 );
+					VectorMA( saberBase1, ent1Saber->blade[ent1BladeNum].length, ent1Saber->blade[ent1BladeNum].muzzleDirOld, saberTip1 );
+					VectorMA( saberBaseNext1, ent1Saber->blade[ent1BladeNum].length, ent1Saber->blade[ent1BladeNum].muzzleDir, saberTipNext1 );
 
 					VectorSubtract( saberTipNext1, saberTip1, dir );
 					VectorNormalize( dir );
@@ -1946,15 +2135,15 @@ qboolean WP_SabersIntersect( gentity_t *ent1, int ent1SaberNum, int ent1BladeNum
 
 				//if ( ent2->client->ps.saberInFlight )
 				{
-					VectorCopy( ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].muzzlePointOld, saberBase2 );
-					VectorCopy( ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].muzzlePoint, saberBaseNext2 );
+					VectorCopy( ent2Saber->blade[ent2BladeNum].muzzlePointOld, saberBase2 );
+					VectorCopy( ent2Saber->blade[ent2BladeNum].muzzlePoint, saberBaseNext2 );
 
-					VectorSubtract( ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].muzzlePoint, ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].muzzlePointOld, dir );
+					VectorSubtract( ent2Saber->blade[ent2BladeNum].muzzlePoint, ent2Saber->blade[ent2BladeNum].muzzlePointOld, dir );
 					VectorNormalize( dir );
 					VectorMA( saberBaseNext2, SABER_EXTRAPOLATE_DIST, dir, saberBaseNext2 );
 
-					VectorMA( saberBase2, ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].length, ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].muzzleDirOld, saberTip2 );
-					VectorMA( saberBaseNext2, ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].length, ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].muzzleDir, saberTipNext2 );
+					VectorMA( saberBase2, ent2Saber->blade[ent2BladeNum].length, ent2Saber->blade[ent2BladeNum].muzzleDirOld, saberTip2 );
+					VectorMA( saberBaseNext2, ent2Saber->blade[ent2BladeNum].length, ent2Saber->blade[ent2BladeNum].muzzleDir, saberTipNext2 );
 
 					VectorSubtract( saberTipNext2, saberTip2, dir );
 					VectorNormalize( dir );
@@ -1982,7 +2171,7 @@ qboolean WP_SabersIntersect( gentity_t *ent1, int ent1SaberNum, int ent1BladeNum
 						continue;
 					}
 					//now check orientation of sabers, make sure they're not parallel or close to it
-					float dot = DotProduct( ent1->client->ps.saber[ent1SaberNum].blade[ent1BladeNum].muzzleDir, ent2->client->ps.saber[ent2SaberNum].blade[ent2BladeNum].muzzleDir );
+					float dot = DotProduct( ent1Saber->blade[ent1BladeNum].muzzleDir, ent2Saber->blade[ent2BladeNum].muzzleDir );
 					if ( dot > 0.9f || dot < -0.9f )
 					{//too parallel to really block effectively?
 						continue;
@@ -2038,35 +2227,50 @@ float WP_SabersDistance( gentity_t *ent1, gentity_t *ent2 )
 		return qfalse;
 	}
 
-	//FIXME: UGH, how do we make this work for multiply-bladed sabers?
-
-	//if ( ent1->client->ps.saberInFlight )
+	float sabersDist = Q3_INFINITE;
+	for ( int saberNum1 = 0; saberNum1 < MAX_INHAND_WEAPONS; saberNum1++ )
 	{
-		VectorCopy( ent1->client->ps.saber[0].blade[0].muzzlePoint, saberBaseNext1 );
-		VectorMA( saberBaseNext1, ent1->client->ps.saber[0].blade[0].length, ent1->client->ps.saber[0].blade[0].muzzleDir, saberTipNext1 );
+		const saberInfo_t *saber1 = WP_GetSaberInfo( ent1, saberNum1 );
+		if ( !saber1 )
+		{
+			continue;
+		}
+		for ( int bladeNum1 = 0; bladeNum1 < saber1->numBlades; bladeNum1++ )
+		{
+			if ( saber1->type == SABER_NONE || saber1->blade[bladeNum1].length <= 0 )
+			{
+				continue;
+			}
+			VectorCopy( saber1->blade[bladeNum1].muzzlePoint, saberBaseNext1 );
+			VectorMA( saberBaseNext1, saber1->blade[bladeNum1].length, saber1->blade[bladeNum1].muzzleDir, saberTipNext1 );
+			for ( int saberNum2 = 0; saberNum2 < MAX_INHAND_WEAPONS; saberNum2++ )
+			{
+				const saberInfo_t *saber2 = WP_GetSaberInfo( ent2, saberNum2 );
+				if ( !saber2 )
+				{
+					continue;
+				}
+				for ( int bladeNum2 = 0; bladeNum2 < saber2->numBlades; bladeNum2++ )
+				{
+					if ( saber2->type == SABER_NONE || saber2->blade[bladeNum2].length <= 0 )
+					{
+						continue;
+					}
+					VectorCopy( saber2->blade[bladeNum2].muzzlePoint, saberBaseNext2 );
+					VectorMA( saberBaseNext2, saber2->blade[bladeNum2].length, saber2->blade[bladeNum2].muzzleDir, saberTipNext2 );
+					const float distance = ShortestLineSegBewteen2LineSegs( saberBaseNext1, saberTipNext1, saberBaseNext2, saberTipNext2, saberPoint1, saberPoint2 );
+					if ( distance < sabersDist )
+					{
+						sabersDist = distance;
+					}
+				}
+			}
+		}
 	}
-	/*
-	else
+	if ( sabersDist == Q3_INFINITE )
 	{
-		VectorCopy( ent1->client->ps.saber[0].blade[0].muzzlePointNext, saberBaseNext1 );
-		VectorMA( saberBaseNext1, ent1->client->ps.saber[0].blade[0].length, ent1->client->ps.saber[0].blade[0].muzzleDirNext, saberTipNext1 );
+		return sabersDist;
 	}
-	*/
-
-	//if ( ent2->client->ps.saberInFlight )
-	{
-		VectorCopy( ent2->client->ps.saber[0].blade[0].muzzlePoint, saberBaseNext2 );
-		VectorMA( saberBaseNext2, ent2->client->ps.saber[0].blade[0].length, ent2->client->ps.saber[0].blade[0].muzzleDir, saberTipNext2 );
-	}
-	/*
-	else
-	{
-		VectorCopy( ent2->client->ps.saber[0].blade[0].muzzlePointNext, saberBaseNext2 );
-		VectorMA( saberBaseNext2, ent2->client->ps.saber[0].blade[0].length, ent2->client->ps.saber[0].blade[0].muzzleDirNext, saberTipNext2 );
-	}
-	*/
-
-	float sabersDist = ShortestLineSegBewteen2LineSegs( saberBaseNext1, saberTipNext1, saberBaseNext2, saberTipNext2, saberPoint1, saberPoint2 );
 
 	//okay, this is a super hack, but makes saber collisions look better from the player point of view
 	/*
@@ -2118,25 +2322,35 @@ qboolean WP_SabersIntersection( gentity_t *ent1, gentity_t *ent2, vec3_t interse
 	}
 
 	//UGH, had to make this work for multiply-bladed sabers
-	for ( saberNum1 = 0; saberNum1 < MAX_SABERS; saberNum1++ )
+	for ( saberNum1 = 0; saberNum1 < MAX_INHAND_WEAPONS; saberNum1++ )
 	{
-		for ( bladeNum1 = 0; bladeNum1 < ent1->client->ps.saber[saberNum1].numBlades; bladeNum1++ )
+		const saberInfo_t *saber1 = WP_GetSaberInfo( ent1, saberNum1 );
+		if ( !saber1 )
 		{
-			if ( ent1->client->ps.saber[saberNum1].type != SABER_NONE
-				&& ent1->client->ps.saber[saberNum1].blade[bladeNum1].length > 0 )
+			continue;
+		}
+		for ( bladeNum1 = 0; bladeNum1 < saber1->numBlades; bladeNum1++ )
+		{
+			if ( saber1->type != SABER_NONE
+				&& saber1->blade[bladeNum1].length > 0 )
 			{//valid saber and this blade is on
-				for ( saberNum2 = 0; saberNum2 < MAX_SABERS; saberNum2++ )
+				for ( saberNum2 = 0; saberNum2 < MAX_INHAND_WEAPONS; saberNum2++ )
 				{
-					for ( bladeNum2 = 0; bladeNum2 < ent2->client->ps.saber[saberNum2].numBlades; bladeNum2++ )
+					const saberInfo_t *saber2 = WP_GetSaberInfo( ent2, saberNum2 );
+					if ( !saber2 )
 					{
-						if ( ent2->client->ps.saber[saberNum2].type != SABER_NONE
-							&& ent2->client->ps.saber[saberNum2].blade[bladeNum2].length > 0 )
+						continue;
+					}
+					for ( bladeNum2 = 0; bladeNum2 < saber2->numBlades; bladeNum2++ )
+					{
+						if ( saber2->type != SABER_NONE
+							&& saber2->blade[bladeNum2].length > 0 )
 						{//valid saber and this blade is on
-							VectorCopy( ent1->client->ps.saber[saberNum1].blade[bladeNum1].muzzlePoint, saberBaseNext1 );
-							VectorMA( saberBaseNext1, ent1->client->ps.saber[saberNum1].blade[bladeNum1].length, ent1->client->ps.saber[saberNum1].blade[bladeNum1].muzzleDir, saberTipNext1 );
+							VectorCopy( saber1->blade[bladeNum1].muzzlePoint, saberBaseNext1 );
+							VectorMA( saberBaseNext1, saber1->blade[bladeNum1].length, saber1->blade[bladeNum1].muzzleDir, saberTipNext1 );
 
-							VectorCopy( ent2->client->ps.saber[saberNum2].blade[bladeNum2].muzzlePoint, saberBaseNext2 );
-							VectorMA( saberBaseNext2, ent2->client->ps.saber[saberNum2].blade[bladeNum2].length, ent2->client->ps.saber[saberNum2].blade[bladeNum2].muzzleDir, saberTipNext2 );
+							VectorCopy( saber2->blade[bladeNum2].muzzlePoint, saberBaseNext2 );
+							VectorMA( saberBaseNext2, saber2->blade[bladeNum2].length, saber2->blade[bladeNum2].muzzleDir, saberTipNext2 );
 
 							lineSegLength = ShortestLineSegBewteen2LineSegs( saberBaseNext1, saberTipNext1, saberBaseNext2, saberTipNext2, saberPoint1, saberPoint2 );
 							if ( lineSegLength < bestLineSegLength )
@@ -5926,6 +6140,43 @@ void WP_SabersDamageTrace(gentity_t* ent, qboolean noEffects)
 				g_noClashFlare = qtrue;
 			}
 			WP_SaberDamageTrace(ent, 1, i);
+		}
+	}
+	if ( WP_EntityHasGrievousSaberTags( ent ) )
+	{
+		qboolean saberInFlight = ent->client->ps.saberInFlight;
+		for ( int extraSaberNum = 0; extraSaberNum < MAX_SABERS; extraSaberNum++ )
+		{
+			saberInfo_t *extraSaber = &ent->client->ps.extraSaber[extraSaberNum];
+			if ( !extraSaber->name || extraSaber->type == SABER_NONE )
+			{
+				continue;
+			}
+
+			saberInfo_t mainSaber = ent->client->ps.saber[0];
+			ent->client->ps.saber[0] = *extraSaber;
+			ent->client->ps.saberInFlight = qfalse;
+			g_saberNoEffects = noEffects;
+			for ( int bladeNum = 0; bladeNum < ent->client->ps.saber[0].numBlades; bladeNum++ )
+			{
+				if ( !ent->client->ps.saber[0].blade[bladeNum].active
+					&& ent->client->ps.saber[0].blade[bladeNum].length == 0 )
+				{
+					continue;
+				}
+				g_noClashFlare = qfalse;
+				if ( ( !WP_SaberBladeUseSecondBladeStyle( &ent->client->ps.saber[0], bladeNum )
+					&& (ent->client->ps.saber[0].saberFlags2 & SFL2_NO_CLASH_FLARE) )
+					|| ( WP_SaberBladeUseSecondBladeStyle( &ent->client->ps.saber[0], bladeNum )
+						&& (ent->client->ps.saber[0].saberFlags2 & SFL2_NO_CLASH_FLARE2) ) )
+				{
+					g_noClashFlare = qtrue;
+				}
+				WP_SaberDamageTrace( ent, 0, bladeNum );
+			}
+			*extraSaber = ent->client->ps.saber[0];
+			ent->client->ps.saber[0] = mainSaber;
+			ent->client->ps.saberInFlight = saberInFlight;
 		}
 	}
 	g_saberNoEffects = qfalse;

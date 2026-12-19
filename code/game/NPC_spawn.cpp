@@ -1960,6 +1960,18 @@ gentity_t *NPC_Spawn_Do(gentity_t *ent, qboolean fullSpawnNow)
 	if (ent->NPC_SaberTwoColor)
 		newent->NPC_SaberTwoColor = G_NewString(ent->NPC_SaberTwoColor);
 
+	if (ent->NPC_SaberThree)
+		newent->NPC_SaberThree = G_NewString(ent->NPC_SaberThree);
+
+	if (ent->NPC_SaberThreeColor)
+		newent->NPC_SaberThreeColor = G_NewString(ent->NPC_SaberThreeColor);
+
+	if (ent->NPC_SaberFour)
+		newent->NPC_SaberFour = G_NewString(ent->NPC_SaberFour);
+
+	if (ent->NPC_SaberFourColor)
+		newent->NPC_SaberFourColor = G_NewString(ent->NPC_SaberFourColor);
+
 	if (ent->forceLightningColor)
 		newent->forceLightningColor = ent->forceLightningColor;
 
@@ -2048,31 +2060,6 @@ gentity_t *NPC_Spawn_Do(gentity_t *ent, qboolean fullSpawnNow)
 		gi.Printf(va(S_COLOR_GREEN"Spawning NPC %s, assigning targetname %s\n", ent->NPC_type, ent->NPC_targetname));
 	}
 
-	// Grievous holds his lightsabers in a sort of pattern, so let's mimic it!
-	if (!Q_stricmp(GRIEVOUS_FOUR, newent->NPC_type)
-		&& !Q_stricmp("grievous_right", newent->client->ps.saber[0].name)
-		&& !Q_stricmp("grievous_left", newent->client->ps.saber[1].name))
-	{
-		// Right off the bat we'll set the default blue and green pattern
-		newent->client->ps.saber[0].blade[0].color = SABER_BLUE;
-		newent->client->ps.saber[0].blade[1].color = SABER_GREEN;
-		newent->client->ps.saber[1].blade[0].color = SABER_GREEN;
-		newent->client->ps.saber[1].blade[1].color = SABER_BLUE;
-
-		// If there's a primary color set, change the correct blades
-		if (newent->NPC_SaberOneColor)
-		{
-			newent->client->ps.saber[0].blade[0].color = TranslateSaberColor(newent->NPC_SaberOneColor);
-			newent->client->ps.saber[1].blade[1].color = TranslateSaberColor(newent->NPC_SaberOneColor);
-		}
-
-		// If there's a secondary color set, change the correct blades
-		if (newent->NPC_SaberTwoColor)
-		{
-			newent->client->ps.saber[0].blade[1].color = TranslateSaberColor(newent->NPC_SaberTwoColor);
-			newent->client->ps.saber[1].blade[0].color = TranslateSaberColor(newent->NPC_SaberTwoColor);
-		}
-	}
 	//=====================================================================
 		//set the info we want
 	newent->health = ent->health;
@@ -5665,6 +5652,22 @@ static void NPC_Spawn_f(void)
 		{
 			NPCspawner->NPC_SaberTwoColor = gi.argv(++spawnCommand);
 		}
+		else if (!Q_stricmp("saber3", gi.argv(spawnCommand)) && gi.argv(spawnCommand + 1))
+		{
+			NPCspawner->NPC_SaberThree = gi.argv(++spawnCommand);
+		}
+		else if (!Q_stricmp("saber3color", gi.argv(spawnCommand)) && gi.argv(spawnCommand + 1))
+		{
+			NPCspawner->NPC_SaberThreeColor = gi.argv(++spawnCommand);
+		}
+		else if (!Q_stricmp("saber4", gi.argv(spawnCommand)) && gi.argv(spawnCommand + 1))
+		{
+			NPCspawner->NPC_SaberFour = gi.argv(++spawnCommand);
+		}
+		else if (!Q_stricmp("saber4color", gi.argv(spawnCommand)) && gi.argv(spawnCommand + 1))
+		{
+			NPCspawner->NPC_SaberFourColor = gi.argv(++spawnCommand);
+		}
 		else if (!Q_stricmp("lightningcolor", gi.argv(spawnCommand)) && gi.argv(spawnCommand + 1))
 		{
 			NPCspawner->forceLightningColor = TranslateLightningColor(gi.argv(++spawnCommand));
@@ -6285,7 +6288,7 @@ void NPC_Weapon_f(void)
 }
 
 extern void WP_SetSaber(gentity_t* ent, int saberNum, const char* saberName);
-extern void WP_SaberSetColor(gentity_t* ent, int saberNum, int bladeNum, char* colorName);
+extern void WP_SaberSetColor(gentity_t* ent, int saberNum, int bladeNum, const char* colorName);
 extern void WP_RemoveSaber(gentity_t* ent, int saberNum);
 void NPC_Saber_f(void)
 {
@@ -6296,24 +6299,32 @@ void NPC_Saber_f(void)
 	char* saberOneColor;
 	char* saberTwo;
 	char* saberTwoColor;
+	char* saberThree;
+	char* saberThreeColor;
+	char* saberFour;
+	char* saberFourColor;
 
 	name = gi.argv(2);
 	saberOne = gi.argv(3);
 	saberOneColor = gi.argv(4);
 	saberTwo = gi.argv(5);
 	saberTwoColor = gi.argv(6);
+	saberThree = gi.argv(7);
+	saberThreeColor = gi.argv(8);
+	saberFour = gi.argv(9);
+	saberFourColor = gi.argv(10);
 
 	if (!*name || !name[0])
 	{
 		gi.Printf(S_COLOR_RED"Error, Expected:\n");
-		gi.Printf(S_COLOR_RED"NPC saber '[NPC targetname]' '[saber 1 code]' '[saber 1 color]' '[saber 2 code]' '[saber 2 color]' - sets saber of NPC with certain targetname\n");
+		gi.Printf(S_COLOR_RED"NPC saber '[NPC targetname]' '[saber 1]' '[color 1]' '[saber 2]' '[color 2]' '[saber 3]' '[color 3]' '[saber 4]' '[color 4]'\n");
 		return;
 	}
 
 	if (!*saberOne || !saberOne[0])
 	{
 		gi.Printf(S_COLOR_RED"Error, Expected:\n");
-		gi.Printf(S_COLOR_RED"NPC saber '[NPC targetname]' '[saber 1 code]' '[saber 1 color]' '[saber 2 code]' '[saber 2 color]' - sets saber of NPC with certain targetname\n");
+		gi.Printf(S_COLOR_RED"NPC saber '[NPC targetname]' '[saber 1]' '[color 1]' '[saber 2]' '[color 2]' '[saber 3]' '[color 3]' '[saber 4]' '[color 4]'\n");
 		return;
 	}
 
@@ -6332,7 +6343,7 @@ void NPC_Saber_f(void)
 
 			if (*saberOneColor && saberOneColor[0])
 			{
-				for (int i = 0; i < 9; i++)
+				for (int i = 0; i < MAX_BLADES; i++)
 					WP_SaberSetColor(ent, 0, i, saberOneColor);				
 			}
 
@@ -6356,9 +6367,41 @@ void NPC_Saber_f(void)
 				}
 				else
 				{
-					for (int i = 0; i < 9; i++)
+					for (int i = 0; i < MAX_BLADES; i++)
 						WP_SaberSetColor(ent, 1, i, saberTwoColor);
 				}
+			}
+
+			if (saberThree && saberThree[0])
+			{
+				WP_SetSaber(ent, 2, saberThree);
+				if (saberThreeColor && saberThreeColor[0])
+				{
+					for (int i = 0; i < MAX_BLADES; i++)
+					{
+						WP_SaberSetColor(ent, 2, i, saberThreeColor);
+					}
+				}
+			}
+			else
+			{
+				WP_RemoveSaber(ent, 2);
+			}
+
+			if (saberFour && saberFour[0])
+			{
+				WP_SetSaber(ent, 3, saberFour);
+				if (saberFourColor && saberFourColor[0])
+				{
+					for (int i = 0; i < MAX_BLADES; i++)
+					{
+						WP_SaberSetColor(ent, 3, i, saberFourColor);
+					}
+				}
+			}
+			else
+			{
+				WP_RemoveSaber(ent, 3);
 			}
 		}
 	}

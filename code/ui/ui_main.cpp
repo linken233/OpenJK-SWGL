@@ -155,6 +155,7 @@ static void		UI_UpdateCharacterSkin( void );
 static void		UI_UpdateCharacter( qboolean changedModel );
 static void		UI_UpdateSaberType( void );
 static void		UI_UpdateSaberHilt( qboolean secondSaber );
+static void		UI_UpdateExtraSaberHilt( qboolean fourthSaber );
 //static void		UI_UpdateSaberColor( qboolean secondSaber );
 static void		UI_InitWeaponSelect( void );
 static void		UI_WeaponHelpActive( void );
@@ -204,7 +205,7 @@ extern qboolean UI_SaberTypeForSaber(const char *saberName, char *saberType);
 extern saberType_t TranslateSaberType(const char *name);
 
 // State of the preview of the character menu (see UI_UpdateCharPreview): what it shows now, and whether it hides the sabers.
-static char uiPreviewSig[256];
+static char uiPreviewSig[1024];
 static qboolean uiPreviewHideSaber;
 
 static void UI_HiltChange(int i);
@@ -912,8 +913,12 @@ vmCvar_t	ui_char_skin_legs;
 vmCvar_t	ui_saber_type;
 vmCvar_t	ui_saber;
 vmCvar_t	ui_saber2;
+vmCvar_t	ui_saber3;
+vmCvar_t	ui_saber4;
 vmCvar_t	ui_saber_color;
 vmCvar_t	ui_saber2_color;
+vmCvar_t	ui_saber3_color;
+vmCvar_t	ui_saber4_color;
 vmCvar_t	ui_lightning_color;
 vmCvar_t	ui_edit_saber;
 vmCvar_t	ui_char_color_red;
@@ -1089,8 +1094,12 @@ static cvarTable_t cvarTable[] =
 	{ &ui_saber_type,			"ui_saber_type",		"", NULL, 0},
 	{ &ui_saber,				"ui_saber",				"", NULL, 0},
 	{ &ui_saber2,				"ui_saber2",			"", NULL, 0},
+	{ &ui_saber3,				"ui_saber3",			"", NULL, 0},
+	{ &ui_saber4,				"ui_saber4",			"", NULL, 0},
 	{ &ui_saber_color,			"ui_saber_color",		"", NULL, 0},
 	{ &ui_saber2_color,			"ui_saber2_color",		"", NULL, 0},
+	{ &ui_saber3_color,			"ui_saber3_color",		"", NULL, 0},
+	{ &ui_saber4_color,			"ui_saber4_color",		"", NULL, 0},
 
 	{ &ui_char_color_red,		"ui_char_color_red",	"255", NULL, 0},
 	{ &ui_char_color_green,		"ui_char_color_green",	"255", NULL, 0},
@@ -1730,8 +1739,11 @@ static qboolean UI_RunMenuScript ( const char **args )
 {
 	const char *name, *name2,*mapName,*menuName,*warningMenuName;
 
-	if (String_Parse(args, &name))
+	if (!String_Parse(args, &name))
 	{
+		return qfalse;
+	}
+
 		if (UI_LightEdit_RunScript(name))
 		{
 			return qtrue;
@@ -2422,6 +2434,14 @@ static qboolean UI_RunMenuScript ( const char **args )
 		{
 			UI_UpdateSaberHilt( qtrue );
 		}
+		else if (Q_stricmp(name, "saber3_hilt") == 0)
+		{
+			UI_UpdateExtraSaberHilt(qfalse);
+		}
+		else if (Q_stricmp(name, "saber4_hilt") == 0)
+		{
+			UI_UpdateExtraSaberHilt(qtrue);
+		}
 		/*else if (Q_stricmp(name, "saber2_color") == 0)
 		{
 //			UI_UpdateSaberColor( qtrue );
@@ -2961,7 +2981,6 @@ static qboolean UI_RunMenuScript ( const char **args )
 		{
 			Com_Printf("unknown UI script %s\n", name);
 		}
-	}
 
 	return qtrue;
 }
@@ -6665,8 +6684,10 @@ static void UI_UpdateCharPreview(menuDef_t *menu)
 
 	// The count of ghoul2 models is in the signature: a model that the menu rebuilds loses the weapon.
 	auto makeSig = [&](char *sig, int sigSize) {
-		Com_sprintf(sig, sigSize, "%d|%s|%d|%d|%d|%s|%s|%s|%s|%s|%s", kind, model, stance, (int)item->ghoul2[0].mModel, (int)item->ghoul2.size(),
-			UI_PreviewAimText(torsoAnim), Cvar_VariableString("ui_char_model"), Cvar_VariableString("ui_saber"), Cvar_VariableString("ui_saber2"), Cvar_VariableString("ui_char_moveset"), Cvar_VariableString("ui_npc_type"));
+		Com_sprintf(sig, sigSize, "%d|%s|%d|%d|%d|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s", kind, model, stance, (int)item->ghoul2[0].mModel, (int)item->ghoul2.size(),
+			UI_PreviewAimText(torsoAnim), Cvar_VariableString("ui_char_model"), Cvar_VariableString("ui_saber"), Cvar_VariableString("ui_saber2"), Cvar_VariableString("ui_char_moveset"), Cvar_VariableString("ui_npc_type"),
+			Cvar_VariableString("ui_saber3"), Cvar_VariableString("ui_saber4"), Cvar_VariableString("ui_saber3_color"), Cvar_VariableString("ui_saber4_color"),
+			Cvar_VariableString("ui_char_skin_head"), Cvar_VariableString("ui_char_skin_torso"), Cvar_VariableString("ui_char_skin_legs"));
 		};
 	char sig[sizeof(uiPreviewSig)];
 	makeSig(sig, sizeof(sig));
@@ -9358,8 +9379,12 @@ static void UI_GetSaberCvars ( void )
 	{
 		Cvar_Set("ui_saber", Cvar_VariableString("g_saber"));
 		Cvar_Set("ui_saber2", Cvar_VariableString("g_saber2"));
+		Cvar_Set("ui_saber3", Cvar_VariableString("g_saber3"));
+		Cvar_Set("ui_saber4", Cvar_VariableString("g_saber4"));
 		Cvar_Set("ui_saber_color", Cvar_VariableString("g_saber_color"));
 		Cvar_Set("ui_saber2_color", Cvar_VariableString("g_saber2_color"));
+		Cvar_Set("ui_saber3_color", Cvar_VariableString("g_saber3_color"));
+		Cvar_Set("ui_saber4_color", Cvar_VariableString("g_saber4_color"));
 	}
 
 	saber_colors_t saberColour = TranslateSaberColor(Cvar_VariableString( "ui_saber_color" ));
@@ -9393,10 +9418,14 @@ static void UI_ResetSaberCvars ( void )
 	Cvar_Set ( "g_saber_type", "single" );
 	Cvar_Set ( "g_saber", "single_1" );
 	Cvar_Set ( "g_saber2", "" );
+	Cvar_Set ( "g_saber3", "" );
+	Cvar_Set ( "g_saber4", "" );
 
 	Cvar_Set ( "ui_saber_type", "single" );
 	Cvar_Set ( "ui_saber", "single_1" );
 	Cvar_Set ( "ui_saber2", "" );
+	Cvar_Set ( "ui_saber3", "" );
+	Cvar_Set ( "ui_saber4", "" );
 }
 
 extern qboolean ItemParse_asset_model_go( itemDef_t *item, const char *name );
@@ -9663,6 +9692,8 @@ void UI_UpdateSaberType( void )
 		Q_stricmp( "staff", sType ) == 0 )
 	{
 		DC->setCVar( "ui_saber2", "" );
+		DC->setCVar( "ui_saber3", "" );
+		DC->setCVar( "ui_saber4", "" );
 	}
 }
 
@@ -9732,10 +9763,10 @@ static void UI_UpdateSaberHilt( qboolean secondSaber )
 		{
 			item->window.flags &= ~WINDOW_VISIBLE;
 		}
-		else
-		{
-			item->window.flags |= WINDOW_VISIBLE;
-		}
+		//else
+		//{
+		//	item->window.flags |= WINDOW_VISIBLE;
+		//}
 	}
 	DC->getCVarString( saberCvarName, model, sizeof(model) );
 	//read this from the sabers.cfg
@@ -9752,6 +9783,70 @@ static void UI_UpdateSaberHilt( qboolean secondSaber )
 		else
 		{
 			ItemParse_model_g2skin_go( item, NULL );//apply the skin
+		}
+	}
+}
+
+static void UI_UpdateExtraSaberHilt(qboolean fourthSaber)
+{
+	menuDef_t* menu;
+	itemDef_t* item;
+	char model[MAX_QPATH];
+	char modelPath[MAX_QPATH];
+	char skinPath[MAX_QPATH];
+	menu = Menu_GetFocused();	// Get current menu (either video or ingame video, I would assume)
+
+	if (!menu)
+	{
+		return;
+	}
+
+	const char* itemName;
+	const char* saberCvarName;
+	if (fourthSaber)
+	{
+		itemName = "saber4";
+		saberCvarName = "ui_saber4";
+	}
+	else
+	{
+		itemName = "saber3";
+		saberCvarName = "ui_saber3";
+	}
+
+	item = (itemDef_s*)Menu_FindItemByName(menu, itemName);
+
+	if (!item)
+	{
+		Com_Error(ERR_FATAL, "UI_UpdateSaberHilt: Could not find item (%s) in menu (%s)", itemName, menu->window.name);
+	}
+
+	if (fourthSaber)
+	{
+		if (!Q_stricmp(Cvar_VariableString("ui_saber4"), "") || !Q_stricmp(Cvar_VariableString("ui_saber4"), "empty"))
+		{
+			item->window.flags &= ~WINDOW_VISIBLE;
+		}
+		//else
+		//{
+		//	item->window.flags |= WINDOW_VISIBLE;
+		//}
+	}
+	DC->getCVarString(saberCvarName, model, sizeof(model));
+	//read this from the sabers.cfg
+	if (UI_SaberModelForSaber(model, modelPath))
+	{//successfully found a model
+		ItemParse_asset_model_go(item, modelPath);//set the model
+		//get the customSkin, if any
+		//COM_StripExtension( modelPath, skinPath, sizeof(skinPath) );
+		//COM_DefaultExtension( skinPath, sizeof( skinPath ), ".skin" );
+		if (UI_SaberSkinForSaber(model, skinPath))
+		{
+			ItemParse_model_g2skin_go(item, skinPath);//apply the skin
+		}
+		else
+		{
+			ItemParse_model_g2skin_go(item, NULL);//apply the skin
 		}
 	}
 }

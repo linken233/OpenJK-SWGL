@@ -7676,6 +7676,27 @@ else
 }
 }
 
+static void CG_AddExtraSaberBladeGo(centity_t* cent, int extraSaberNum, int bladeNum, int renderfx, vec3_t origin, vec3_t angles)
+{
+	if (!cent || !cent->gent || !cent->gent->client || extraSaberNum < 0 || extraSaberNum >= MAX_SABERS)
+	{
+		return;
+	}
+
+	gclient_t* client = cent->gent->client;
+	const int weaponModel = 2 + extraSaberNum;
+	if (client->ps.extraSaber[extraSaberNum].name == NULL || cent->gent->weaponModel[weaponModel] <= 0)
+	{
+		return;
+	}
+
+	saberInfo_t savedSaber = client->ps.saber[0];
+	client->ps.saber[0] = client->ps.extraSaber[extraSaberNum];
+	CG_AddSaberBladeGo(cent, cent, NULL, renderfx, cent->gent->weaponModel[weaponModel], origin, angles, 0, bladeNum);
+	client->ps.extraSaber[extraSaberNum] = client->ps.saber[0];
+	client->ps.saber[0] = savedSaber;
+}
+
 void CG_AddSaberBlade( centity_t *cent, centity_t *scent, refEntity_t *saber, int renderfx, int modelIndex, vec3_t origin, vec3_t angles )
 {
 	//FIXME: if this is a dropped saber, it could be possible that it's the second saber?
@@ -8842,18 +8863,18 @@ SkipTrueView:
 							if ( saberNum == 0 )
 							{
 								//this returns qfalse if it doesn't exist or isn't being rendered
-								if ( G_GetRootSurfNameWithVariant( cent->gent, "r_hand", handName, sizeof(handName) ) ) //!gi.G2API_GetSurfaceRenderStatus( &cent->gent->ghoul2[cent->gent->playerModel], "r_hand" ) )//surf is still on
+								if (G_GetRootSurfNameWithVariant(cent->gent, "r_hand", handName, sizeof(handName))) //!gi.G2API_GetSurfaceRenderStatus( &cent->gent->ghoul2[cent->gent->playerModel], "r_hand" ) )//surf is still on
 								{
-									CG_AddSaberBladeGo( cent, cent, NULL, ent.renderfx, cent->gent->weaponModel[saberNum], ent.origin, tempAngles, saberNum, bladeNum );
+									CG_AddSaberBladeGo(cent, cent, NULL, ent.renderfx, cent->gent->weaponModel[saberNum], ent.origin, tempAngles, saberNum, bladeNum);
 									//CG_AddSaberBlades( cent, ent.renderfx, ent.origin, tempAngles, saberNum );
 								}//else, the limb will draw the blade itself
 							}
 							else if ( saberNum == 1 )
 							{
 								//this returns qfalse if it doesn't exist or isn't being rendered
-								if ( G_GetRootSurfNameWithVariant( cent->gent, "l_hand", handName, sizeof(handName) ) ) //!gi.G2API_GetSurfaceRenderStatus( &cent->gent->ghoul2[cent->gent->playerModel], "l_hand" ) )//surf is still on
+								if (G_GetRootSurfNameWithVariant(cent->gent, "l_hand", handName, sizeof(handName))) //!gi.G2API_GetSurfaceRenderStatus( &cent->gent->ghoul2[cent->gent->playerModel], "l_hand" ) )//surf is still on
 								{
-									CG_AddSaberBladeGo( cent, cent, NULL, ent.renderfx, cent->gent->weaponModel[saberNum], ent.origin, tempAngles, saberNum, bladeNum );
+									CG_AddSaberBladeGo(cent, cent, NULL, ent.renderfx, cent->gent->weaponModel[saberNum], ent.origin, tempAngles, saberNum, bladeNum);
 									//CG_AddSaberBlades( cent, ent.renderfx, ent.origin, tempAngles, saberNum );
 								}//else, the limb will draw the blade itself
 							}
@@ -8876,6 +8897,40 @@ SkipTrueView:
 						calcedMp = qtrue;
 					}
 				}
+			}
+			if (cent->gent->genericBolt1 != -1 && cent->gent->genericBolt2 != -1)
+			{
+				for (int extraSaberNum = 0; extraSaberNum < MAX_SABERS; extraSaberNum++)
+				{
+					saberInfo_t& extraSaber = cent->gent->client->ps.extraSaber[extraSaberNum];
+					const int weaponModel = cent->gent->weaponModel[2 + extraSaberNum];
+					if (!extraSaber.name || weaponModel <= 0)
+					{
+						continue;
+					}
+					char handName[MAX_QPATH];
+					const char* handSurface = extraSaberNum == 0 ? "r_hand2b" : "l_hand2b";
+					const qboolean handSurfaceRendered = G_GetRootSurfNameWithVariant(cent->gent, handSurface, handName, sizeof(handName));
+					for (int bladeNum = 0; bladeNum < extraSaber.numBlades; bladeNum++)
+					{
+						bladeInfo_t& blade = extraSaber.blade[bladeNum];
+						const float ignitionStep = blade.lengthMax / 10.0f * cg.frametime / 100.0f * cg_ignitionSpeed.value;
+						if (blade.active)
+						{
+							blade.length = blade.length + ignitionStep < blade.lengthMax ? blade.length + ignitionStep : blade.lengthMax;
+						}
+						else
+						{
+							blade.length = blade.length - ignitionStep > 0.0f ? blade.length - ignitionStep : 0.0f;
+						}
+
+						if (blade.length > 0.0f && handSurfaceRendered)
+						{
+							CG_AddExtraSaberBladeGo(cent, extraSaberNum, bladeNum, ent.renderfx, ent.origin, tempAngles);
+							calcedMp = qtrue;
+						}
+					}
+			}
 			}
 			//add the light
 			if ( cent->gent->client->ps.dualSabers )
@@ -8902,6 +8957,14 @@ SkipTrueView:
 				if ( cent->gent->client->ps.saber[0].numBlades > 2 )
 				{// add blended light
 					CG_DoSaberLight( &cent->gent->client->ps.saber[0] );
+				}
+			}
+			for (int extraSaberNum = 0; extraSaberNum < MAX_SABERS; extraSaberNum++)
+			{
+				saberInfo_t& extraSaber = cent->gent->client->ps.extraSaber[extraSaberNum];
+				if (extraSaber.name && extraSaber.Length() > 0.0f && extraSaber.numBlades > 2)
+				{
+					CG_DoSaberLight(&extraSaber);
 				}
 			}
 		}

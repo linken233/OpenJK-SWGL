@@ -229,8 +229,12 @@ cvar_t	*g_npc_color_green;
 cvar_t	*g_npc_color_blue;
 cvar_t	*g_saber;
 cvar_t	*g_saber2;
+cvar_t	*g_saber3;
+cvar_t	*g_saber4;
 cvar_t	*g_saber_color;
 cvar_t	*g_saber2_color;
+cvar_t	*g_saber3_color;
+cvar_t	*g_saber4_color;
 cvar_t	*g_saberDarkSideSaberColor;
 
 // NPC attributes
@@ -242,6 +246,10 @@ cvar_t *g_NPCsabercolor;
 cvar_t *g_NPCLightningColor;
 cvar_t *g_NPCsabertwo;
 cvar_t *g_NPCsabertwocolor;
+cvar_t *g_NPCsaberthree;
+cvar_t *g_NPCsaberthreecolor;
+cvar_t *g_NPCsaberfour;
+cvar_t *g_NPCsaberfourcolor;
 cvar_t *g_NPChealth;
 cvar_t *g_NPCspawnscript;
 cvar_t *g_NPCmoveset;
@@ -803,8 +811,12 @@ void G_InitCvars( void ) {
 	g_npc_color_blue = gi.cvar("g_npc_color_blue", "255", CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
 	g_saber = gi.cvar( "g_saber", "single_1", CVAR_ARCHIVE|CVAR_SAVEGAME|CVAR_NORESTART );
 	g_saber2 = gi.cvar( "g_saber2", "", CVAR_ARCHIVE|CVAR_SAVEGAME|CVAR_NORESTART );
+	g_saber3 = gi.cvar( "g_saber3", "", CVAR_ARCHIVE|CVAR_SAVEGAME|CVAR_NORESTART );
+  g_saber4 = gi.cvar( "g_saber4", "", CVAR_ARCHIVE|CVAR_SAVEGAME|CVAR_NORESTART );
 	g_saber_color = gi.cvar( "g_saber_color", "yellow", CVAR_ARCHIVE|CVAR_SAVEGAME|CVAR_NORESTART );
 	g_saber2_color = gi.cvar( "g_saber2_color", "yellow", CVAR_ARCHIVE|CVAR_SAVEGAME|CVAR_NORESTART );
+  g_saber3_color = gi.cvar( "g_saber3_color", "yellow", CVAR_ARCHIVE|CVAR_SAVEGAME|CVAR_NORESTART );
+  g_saber4_color = gi.cvar( "g_saber4_color", "yellow", CVAR_ARCHIVE|CVAR_SAVEGAME|CVAR_NORESTART );
 	g_saberDarkSideSaberColor = gi.cvar( "g_saberDarkSideSaberColor", "0", CVAR_ARCHIVE );	//when you turn evil, it turns your saber red!
 
 	g_NPCtype = gi.cvar("g_NPCtype", "stormtrooper", CVAR_ARCHIVE | CVAR_NORESTART);
@@ -820,8 +832,12 @@ void G_InitCvars( void ) {
 	g_NPCweapon = gi.cvar("g_NPCweapon", "WP_BLASTER", CVAR_ARCHIVE | CVAR_NORESTART);
 	g_NPCsaber = gi.cvar("g_NPCsaber", "single_1", CVAR_ARCHIVE | CVAR_NORESTART);
 	g_NPCsabertwo = gi.cvar("g_NPCsabertwo", "single_1", CVAR_ARCHIVE | CVAR_NORESTART);
+	g_NPCsaberthree = gi.cvar("g_NPCsaberthree", "single_1", CVAR_ARCHIVE | CVAR_NORESTART);
+	g_NPCsaberfour = gi.cvar("g_NPCsaberfour", "single_1", CVAR_ARCHIVE | CVAR_NORESTART);
 	g_NPCsabercolor = gi.cvar("g_NPCsabercolor", "red", CVAR_ARCHIVE | CVAR_NORESTART);
 	g_NPCsabertwocolor = gi.cvar("g_NPCsabertwocolor", "red", CVAR_ARCHIVE | CVAR_NORESTART);
+	g_NPCsaberthreecolor = gi.cvar("g_NPCsaberthreecolor", "red", CVAR_ARCHIVE | CVAR_NORESTART);
+	g_NPCsaberfourcolor = gi.cvar("g_NPCsaberfourcolor", "red", CVAR_ARCHIVE | CVAR_NORESTART);
 	g_NPCLightningColor = gi.cvar("g_NPCLightningColor", "blue", CVAR_ARCHIVE | CVAR_NORESTART);
 	g_NPCmodel = gi.cvar("g_NPCmodel", "stormtrooper", CVAR_ARCHIVE | CVAR_NORESTART);
 	g_NPCtargetname = gi.cvar("g_NPCtargetname", "", 0);
@@ -2391,7 +2407,7 @@ static void G_RunFrameEnd( void ) {
 	}
 #endif//	AI_TIMERS
 
-extern int delayedShutDown;
+	extern int delayedShutDown;
 	if ( g_delayedShutdown->integer && delayedShutDown != 0 && delayedShutDown < level.time )
 	{
 		assert(0);

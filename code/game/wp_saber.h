@@ -207,6 +207,12 @@ extern int WP_GetVelocityForForceJump( gentity_t *self, vec3_t jumpVel, usercmd_
 extern int WP_SaberInitBladeData( gentity_t *ent );
 extern void G_CreateG2AttachedWeaponModel( gentity_t *ent, const char *weaponModel, int boltNum, int weaponNum );
 extern void WP_SaberAddG2SaberModels( gentity_t *ent, int specificSaberNum = -1 );
+extern qboolean WP_EntityHasGrievousSaberTags( const gentity_t *ent );
+extern qboolean WP_EntityHasGrievousSaberSurface( gentity_t *ent, int extraSaberNum );
+extern void WP_UpdateJediGriExtraSabers( gentity_t *ent );
+extern saberInfo_t *WP_GetSaberInfo( gentity_t *ent, int saberNum );
+extern void WP_SaberSetDefaults( saberInfo_t *saber, qboolean setColors );
+extern void WP_SaberSetColor( gentity_t *ent, int saberNum, int bladeNum, const char *colorName );
 extern qboolean WP_SaberParseParms( const char *SaberName, saberInfo_t *saber, qboolean setColors = qtrue );
 extern qboolean WP_BreakSaber( gentity_t *ent, const char *surfName, saberType_t saberType = SABER_NONE );
 extern void ForceThrow( gentity_t *self, qboolean pull, qboolean fake = qfalse );
