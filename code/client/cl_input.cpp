@@ -62,6 +62,7 @@ kbutton_t	in_left, in_right, in_forward, in_back;
 kbutton_t	in_lookup, in_lookdown, in_moveleft, in_moveright;
 kbutton_t	in_strafe, in_speed;
 kbutton_t	in_up, in_down;
+kbutton_t	in_forcewheel;
 
 kbutton_t	in_buttons[32];
 
@@ -362,6 +363,16 @@ void IN_ZoomUp(void) { IN_KeyUp(&in_buttons[16]); }
 void IN_KickDown(void) {IN_KeyDown(&in_buttons[17]);}
 void IN_KickUp(void) { IN_KeyUp(&in_buttons[17]); }
 
+void IN_ForceWheelDown(void) {
+	IN_KeyDown(&in_forcewheel);
+	CL_ForceWheel_ClearCancel();
+}
+// A release with time 0 comes from Key_ClearStates: close the wheel without selection.
+void IN_ForceWheelUp(void) {
+	IN_KeyUp(&in_forcewheel);
+	CL_ForceWheel_Release((Cmd_Argv(2)[0] == '0' || Key_GetCatcher()) ? qtrue : qfalse);
+}
+
 
 void IN_CenterView (void) {
 	cl.viewangles[PITCH] = -SHORT2ANGLE(cl.frame.ps.delta_angles[PITCH]);
@@ -526,6 +537,12 @@ void CL_JoystickMove(usercmd_t* cmd) {
 	float pitch = j_pitch->value * cl.joystickAxis[j_pitch_axis->integer];
 	float up = j_up->value * moveScale * cl.joystickAxis[j_up_axis->integer];
 
+	// The force wheel uses the look stick: the view does not turn.
+	const qboolean wheelOpen = CL_ForceWheel_Open();
+	if (wheelOpen) {
+		yaw = pitch = 0.0f;
+	}
+
 	if (in_speed.active) {
 		anglespeed = 0.001 * cls.frametime * cl_anglespeedkey->value;
 	}
@@ -545,7 +562,9 @@ void CL_JoystickMove(usercmd_t* cmd) {
 		cmd->rightmove = ClampCharMove(cmd->rightmove + (int)right);
 	}
 	else {
-		cl.viewangles[YAW] += anglespeed * right;
+		if (!wheelOpen) {
+			cl.viewangles[YAW] += anglespeed * right;
+		}
 		cmd->rightmove = ClampCharMove(cmd->rightmove + (int)(yaw * moveScale));
 	}
 
@@ -626,6 +645,10 @@ void CL_MouseMove( usercmd_t *cmd ) {
 	cl.mouseIndex ^= 1;
 	cl.mouseDx[cl.mouseIndex] = 0;
 	cl.mouseDy[cl.mouseIndex] = 0;
+
+	if ( CL_ForceWheel_MouseMove( mx, my ) ) {
+		return;
+	}
 
 	rate = SQRTFAST( mx * mx + my * my ) / speed;
 	accelSensitivity = cl_sensitivity->value + rate * cl_mouseAccel->value;
@@ -756,6 +779,8 @@ qboolean cl_overrideAngles = qfalse;
 usercmd_t CL_CreateCmd( void ) {
 	usercmd_t	cmd;
 	vec3_t		oldAngles;
+
+	CL_ForceWheel_Frame();
 
 	VectorCopy( cl.viewangles, oldAngles );
 
@@ -999,6 +1024,11 @@ void CL_SendCmd( void ) {
 		return;
 	}
 
+	// A 0 msec frame (force wheel slow-down) makes no usercmd: the game runs a same-time usercmd as 1 msec.
+	if ( cls.frametime == 0 && cl.cmdNumber > 0 && cl.cmds[cl.cmdNumber & CMD_MASK].serverTime == cl.serverTime ) {
+		return;
+	}
+
 	// we create commands even if a demo is playing,
 	CL_CreateNewCommands();
 
@@ -1051,6 +1081,8 @@ void CL_InitInput( void ) {
 	Cmd_AddCommand ("-force_lightning", IN_Button1Up);
 	Cmd_AddCommand ("+useforce", IN_Button2Down);	//use current force power
 	Cmd_AddCommand ("-useforce", IN_Button2Up);
+	Cmd_AddCommand ("+forcewheel", IN_ForceWheelDown);	//force power wheel
+	Cmd_AddCommand ("-forcewheel", IN_ForceWheelUp);
 #ifdef JK2_MODE
 	Cmd_AddCommand ("+block", IN_Button3Down);//manual blocking
 	Cmd_AddCommand ("-block", IN_Button3Up);
@@ -1120,5 +1152,7 @@ void CL_InitInput( void ) {
 
 	cl_nodelta = Cvar_Get ("cl_nodelta", "0", 0);
 	cl_debugMove = Cvar_Get ("cl_debugMove", "0", 0);
+
+	CL_ForceWheel_Init();
 }
 

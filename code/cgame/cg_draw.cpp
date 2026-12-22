@@ -4233,6 +4233,7 @@ static void CG_Draw2D( void )
 		CG_DrawFuelGauge( INV_WRIST_FLAMER );
 
 		CG_DrawForceSelect();
+		CG_ForceWheel_Draw();
 
 		CG_DrawPickupItem();
 

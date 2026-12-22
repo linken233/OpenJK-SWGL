@@ -67,7 +67,8 @@ Ghoul2 Insert End
 	CG_GET_AMMO_NAME,	// ( int ammoIndex, char *name, int nameSize ): qtrue if the player uses this ammo type
 	CG_KEY_EVENT,		// ( int key, qboolean down, int mods ): 1 when the cgame consumes the key
 	CG_GET_NPC_ANIM_OVERRIDE,	// ( const char *npcName, char *out, int outSize ): 1 and the animOverride of the .npc entry
-	CG_GET_PREVIEW_WEAPON	// ( qboolean npcMode, char *model, int modelSize, int *torsoAnim ): CHARPREVIEW_ kind of the weapon of the character menu, its .glm and its idle torso animation
+	CG_GET_PREVIEW_WEAPON,	// ( qboolean npcMode, char *model, int modelSize, int *torsoAnim ): CHARPREVIEW_ kind of the weapon of the character menu, its .glm and its idle torso animation
+	CG_FORCE_WHEEL		// ( int state, int x, int y ): state 0 release, 1 held, 2 cancel; x, y = pointer * 1000; 1 when the wheel is open
 } cgameExport_t;
 
 // Kinds of CG_GET_PREVIEW_WEAPON.

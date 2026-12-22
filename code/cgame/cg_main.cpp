@@ -218,6 +218,8 @@ Ghoul2 Insert End
 		return CG_GetPreviewWeapon((qboolean)arg0, (char *)arg1, (int)arg2, (int *)arg3);
 	case CG_KEY_EVENT:
 		return CG_LightEdit_KeyEvent((int)arg0, (qboolean)arg1, (int)arg2) ? 1 : 0;
+	case CG_FORCE_WHEEL:
+		return CG_ForceWheel_Update((int)arg0, (int)arg1, (int)arg2);
 	}
 	return -1;
 }
@@ -305,6 +307,8 @@ vmCvar_t	cg_crosshairX;
 vmCvar_t	cg_crosshairY;
 vmCvar_t	cg_crosshairSize;
 vmCvar_t	cg_draw2D;
+vmCvar_t	cg_forceWheel;
+vmCvar_t	cg_forceWheelDeadzone;
 vmCvar_t	cg_drawStatus;
 vmCvar_t	cg_drawHUD;
 vmCvar_t	cg_debugAnim;
@@ -463,6 +467,8 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_saberEntMarks, "cg_saberEntMarks", "1", CVAR_ARCHIVE  },
 
 	{ &cg_draw2D, "cg_draw2D", "1", CVAR_ARCHIVE  },
+	{ &cg_forceWheel, "cg_forceWheel", "1", CVAR_ARCHIVE },	// 0 = no force power wheel
+	{ &cg_forceWheelDeadzone, "cg_forceWheelDeadzone", "0.35", CVAR_ARCHIVE },	// pointer length to select a slice
 	{ &cg_drawStatus, "cg_drawStatus", "1", CVAR_ARCHIVE  },
 	{ &cg_drawHUD, "cg_drawHUD", "1", 0  },
 	{ &cg_drawTimer, "cg_drawTimer", "0", CVAR_ARCHIVE  },
@@ -2412,6 +2418,7 @@ void CG_Init( int serverCommandSequence ) {
 
 	CG_LightEdit_Init();
 	CG_FreeCam_Init();
+	CG_ForceWheel_Reset();
 
 	CG_TrueViewInit();
 

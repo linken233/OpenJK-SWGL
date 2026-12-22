@@ -138,6 +138,7 @@ if(BuildSPEngine)
 		"${SPDir}/client/cl_dualref.cpp"
 		"${SPDir}/client/cl_dualref.h"
 		"${SPDir}/client/cl_console.cpp"
+		"${SPDir}/client/cl_forcewheel.cpp"
 		"${SPDir}/client/cl_input.cpp"
 		"${SPDir}/client/cl_keys.cpp"
 		"${SPDir}/client/cl_lightedit_keys.cpp"

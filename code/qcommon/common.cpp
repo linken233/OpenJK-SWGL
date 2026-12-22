@@ -1369,11 +1369,24 @@ Com_ModifyMsec
 */
 
 
+float com_frameTimescale = 1.0f;
+extern cvar_t *cl_newClock;
+
 int Com_ModifyMsec( int msec, float &fraction )
 {
 	int		clampTime;
+	// The wheel ramp uses the real msec.
+	const float wheelFactor = CL_ForceWheel_TimeScale( msec );
+	float	scale = com_timescale->value ? com_timescale->value : 1.0f;
 
 	fraction=0.0f;
+
+	// The force wheel can only slow time down, never speed it up.
+	if ( !com_skippingcin->integer && !com_fixedtime->integer && scale <= 1.0f && wheelFactor < scale )
+	{
+		scale = wheelFactor;
+	}
+	com_frameTimescale = scale;
 
 	//
 	// modify time for debugging values
@@ -1382,19 +1395,28 @@ int Com_ModifyMsec( int msec, float &fraction )
 	{
 		msec = com_fixedtime->integer;
 	}
-	else if ( com_timescale->value )
+	else if ( com_timescale->value || scale != 1.0f )
 	{
 		fraction=(float)msec;
-		fraction*=com_timescale->value;
+		fraction*=scale;
 		msec=(int)floor(fraction);
 		fraction-=(float)msec;
 	}
 
-	// don't let it scale below 1 msec
 	if ( msec < 1 )
 	{
-		msec = 1;
-		fraction=0.0f;
+		if ( wheelFactor < 1.0f && scale < 1.0f && !com_skippingcin->integer && !com_fixedtime->integer
+			&& cl_newClock && cl_newClock->integer )
+		{
+			// Force wheel: a 0 msec frame keeps the fraction, so the slow-down stays correct at high fps.
+			msec = 0;
+		}
+		else
+		{
+			// don't let it scale below 1 msec
+			msec = 1;
+			fraction=0.0f;
+		}
 	}
 
 	if ( com_skippingcin->integer ) {

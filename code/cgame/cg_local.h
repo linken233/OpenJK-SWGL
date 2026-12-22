@@ -525,6 +525,12 @@ Ghoul2 Insert End
 extern int showPowers[MAX_SHOWPOWERS];
 extern const char *showPowersName[MAX_SHOWPOWERS];
 extern int force_icons[NUM_FORCE_POWERS];
+qboolean ForcePower_Valid( int index );
+
+// cg_forcewheel.cpp
+int CG_ForceWheel_Update( int state, int x, int y );	// CG_FORCE_WHEEL: 1 when the wheel is open
+void CG_ForceWheel_Draw( void );
+void CG_ForceWheel_Reset( void );
 #define MAX_DPSHOWPOWERS 22
 
 //==============================================================================
@@ -591,6 +597,8 @@ extern	vmCvar_t		cg_crosshairSize;
 extern	vmCvar_t		cg_drawStatus;
 extern	vmCvar_t		cg_drawHUD;
 extern	vmCvar_t		cg_draw2D;
+extern	vmCvar_t		cg_forceWheel;
+extern	vmCvar_t		cg_forceWheelDeadzone;
 extern	vmCvar_t		cg_debugAnim;
 #ifndef FINAL_BUILD
 extern	vmCvar_t		cg_debugAnimTarget;

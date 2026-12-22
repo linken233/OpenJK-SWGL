@@ -342,6 +342,19 @@ void CL_WritePacket( void );
 void IN_CenterView (void);
 
 float CL_KeyState (kbutton_t *key);
+
+//
+// cl_forcewheel.cpp
+//
+extern	kbutton_t	in_forcewheel;
+void CL_ForceWheel_Init( void );
+void CL_ForceWheel_Reset( void );
+void CL_ForceWheel_Frame( void );
+qboolean CL_ForceWheel_Open( void );
+qboolean CL_ForceWheel_MouseMove( float mx, float my );	// qtrue: the wheel uses the mouse, the view does not turn
+void CL_ForceWheel_Release( qboolean forced );
+void CL_ForceWheel_ClearCancel( void );
+
 const char *Key_KeynumToString( int keynum/*, qboolean bTranslate*/ ); //note: translate is only called for menu display not configs
 
 //

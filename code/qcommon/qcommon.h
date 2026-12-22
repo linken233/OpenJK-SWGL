@@ -746,6 +746,8 @@ void CL_Init( void );
 void CL_Disconnect( void );
 void CL_Shutdown( void );
 void CL_Frame( int msec,float fractionMsec );
+float CL_ForceWheel_TimeScale( int realMsec );	// time factor of the force wheel, 1 when closed
+extern float com_frameTimescale;	// timescale of the current frame
 qboolean CL_GameCommand( void );
 void CL_KeyEvent (int key, qboolean down, unsigned time);
 
