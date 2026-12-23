@@ -795,13 +795,15 @@ void NPC_BSFollowLeader (void)
 	float	followDist = (NPCInfo->followDist)?(NPCInfo->followDist):(110.0f);
 	bool	moveSuccess;
 
- 	STEER::Activate(NPC);
+	STEER::Activate(NPC);
 	{
-		if (NPC->client->leader->client && NPC->client->leader->client->ps.groundEntityNum!=ENTITYNUM_NONE)
+		if (NPC->client->leader->client && (NPC->client->leader->client->ps.groundEntityNum!=ENTITYNUM_NONE ||
+			!NAV::HasWaypoints()))
 		{
 			// If Too Close, Back Away Some
 			//------------------------------
-			if (STEER::Reached(NPC, NPC->client->leader, 65.0f))
+			if (STEER::Reached(NPC, NPC->client->leader, 65.0f) &&
+				(NAV::HasWaypoints() || STEER::SafeToGoTo(NPC, NPC->client->leader->currentOrigin, 0)))
 			{
 				STEER::Evade(NPC, NPC->client->leader);
 			}

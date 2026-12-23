@@ -28,6 +28,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "g_nav.h"
 #include "anims.h"
 #include "g_navigator.h"
+#include "wp_saber.h"
 
 extern qboolean NPC_ClearPathToGoal( vec3_t dir, gentity_t *goal );
 extern qboolean NAV_MoveDirSafe( gentity_t *self, usercmd_t *cmd, float distScale = 1.0f );
@@ -56,17 +57,18 @@ static qboolean NPC_TryJump();
 
 
 
-static qboolean NPC_Jump( vec3_t dest, int goalEntNum )
+static qboolean NPC_Jump( vec3_t dest, int goalEntNum, bool strictLanding = false )
 {//FIXME: if land on enemy, knock him down & jump off again
 	float	targetDist, travelTime, impactDist, bestImpactDist = Q3_INFINITE;//fireSpeed,
-	float originalShotSpeed, shotSpeed, speedStep = 50.0f, minShotSpeed = 30.0f, maxShotSpeed = 500.0f;
+	float originalShotSpeed, shotSpeed, speedStep = 50.0f, minShotSpeed = strictLanding ? 60.0f : 30.0f, maxShotSpeed = 500.0f;
 	qboolean belowBlocked = qfalse, aboveBlocked = qfalse;
 	vec3_t	targetDir, shotVel, failCase;
 	trace_t	trace;
 	trajectory_t	tr;
 	qboolean	blocked;
-	int		elapsedTime, timeStep = 250, hitCount = 0, aboveTries = 0, belowTries = 0, maxHits = 10;
+	int		elapsedTime, timeStep = strictLanding ? 50 : 250, hitCount = 0, aboveTries = 0, belowTries = 0, maxHits = strictLanding ? 5 : 10;
 	vec3_t	lastPos, testPos, bottom;
+	const float strictFactors[] = { 1.0f, 0.65f, 1.35f, 0.4f, 1.7f };
 
 	VectorSubtract( dest, NPC->currentOrigin, targetDir );
 	targetDist = VectorNormalize( targetDir );
@@ -76,9 +78,9 @@ static qboolean NPC_Jump( vec3_t dest, int goalEntNum )
 	{
 		originalShotSpeed = maxShotSpeed;
 	}
-	else if ( originalShotSpeed < minShotSpeed )
+	else if ( originalShotSpeed < (strictLanding ? 120.0f : minShotSpeed) )
 	{
-		originalShotSpeed = minShotSpeed;
+		originalShotSpeed = strictLanding ? 120.0f : minShotSpeed;
 	}
 	shotSpeed = originalShotSpeed;
 
@@ -87,6 +89,15 @@ static qboolean NPC_Jump( vec3_t dest, int goalEntNum )
 		VectorScale( targetDir, shotSpeed, shotVel );
 		travelTime = targetDist/shotSpeed;
 		shotVel[2] += travelTime * 0.5 * NPC->client->ps.gravity;
+		if (strictLanding && (travelTime > 2.5f || travelTime < 0.05f || shotVel[2] <= 0.0f))
+		{
+			++hitCount;
+			if (hitCount < maxHits)
+			{
+				shotSpeed = Com_Clamp(minShotSpeed, maxShotSpeed, originalShotSpeed * strictFactors[hitCount]);
+			}
+			continue;
+		}
 
 		if ( !hitCount )
 		{//save the first one as the worst case scenario
@@ -134,6 +145,11 @@ static qboolean NPC_Jump( vec3_t dest, int goalEntNum )
 					}
 					return qfalse;//you're hosed, dude
 				}
+				if (strictLanding && (gi.pointcontents(trace.endpos, NPC->s.number) & (CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_NODROP)))
+				{
+					blocked = qtrue;
+					break;
+				}
 				if ( trace.fraction < 1.0f )
 				{//hit something
 					if ( NAVDEBUG_showCollision )
@@ -162,7 +178,8 @@ static qboolean NPC_Jump( vec3_t dest, int goalEntNum )
 							blocked = qtrue;
 							break;
 						}
-						if ( trace.plane.normal[2] > 0.7 && DistanceSquared( trace.endpos, dest ) < 4096 )//hit within 64 of desired location, should be okay
+						if ( trace.plane.normal[2] > 0.7 && DistanceSquared( trace.endpos, dest ) < (strictLanding ? 64.0f : 4096.0f) &&
+							(!strictLanding || (testPos[2] < lastPos[2] && NAV_GeometrySafeFootprint(NPC, trace.endpos))) )
 						{//close enough!
 							break;
 						}
@@ -192,9 +209,10 @@ static qboolean NPC_Jump( vec3_t dest, int goalEntNum )
 					{//hmm, make sure we'll land on the ground...
 						//FIXME: do we care how far below ourselves or our dest we'll land?
 						VectorCopy( trace.endpos, bottom );
-						bottom[2] -= 128;
+						bottom[2] -= strictLanding ? 2.0f : 128.0f;
 						gi.trace( &trace, trace.endpos, NPC->mins, NPC->maxs, bottom, NPC->s.number, NPC->clipmask, (EG2_Collision)0, 0 );
-						if ( trace.fraction >= 1.0f )
+						if ( trace.fraction >= 1.0f || (strictLanding && (trace.startsolid || trace.allsolid || trace.plane.normal[2] < 0.7f ||
+							!NAV_GeometrySafeFootprint(NPC, trace.endpos))) )
 						{//would fall too far
 							blocked = qtrue;
 						}
@@ -210,6 +228,15 @@ static qboolean NPC_Jump( vec3_t dest, int goalEntNum )
 			if ( blocked )
 			{//hit something, adjust speed (which will change arc)
 				hitCount++;
+				if (strictLanding)
+				{
+					// Slower horizontal shots spend longer rising before reaching a ledge.
+					if (hitCount < maxHits)
+					{
+						shotSpeed = Com_Clamp(minShotSpeed, maxShotSpeed, originalShotSpeed * strictFactors[hitCount]);
+					}
+					continue;
+				}
 				//alternate back and forth between trying an arc slightly above or below the ideal
 				if ( (hitCount%2) && !belowBlocked )
 				{//odd
@@ -383,6 +410,37 @@ void	 NPC_JumpSound()
 	{
 		G_SoundOnEnt( NPC, CHAN_BODY, "sound/weapons/force/jump.wav" );
 	}
+}
+
+qboolean NPC_TryGeometryJump( const vec3_t& pos )
+{
+	if (!NPC_CanTryJump() || NPC->client->ps.forcePowerLevel[FP_LEVITATION] <= FORCE_LEVEL_0)
+	{
+		return qfalse;
+	}
+
+	VectorCopy(pos, NPCInfo->jumpDest);
+	NPCInfo->jumpTarget = NULL;
+	if (!NPC_Jump(NPCInfo->jumpDest, NPC->s.number, true))
+	{
+		return qfalse;
+	}
+
+	NPCInfo->jumpNextCheckTime = level.time + 1000;
+	NPC_JumpAnimation();
+	NPC_JumpSound();
+	NPC->client->ps.jumpZStart = NPC->currentOrigin[2];
+	NPC->client->ps.forceJumpZStart = NPC->currentOrigin[2];
+	NPC->client->ps.pm_flags |= PMF_JUMPING;
+	NPC->client->ps.weaponTime = NPC->client->ps.torsoAnimTimer;
+	NPC->client->ps.forcePowersActive |= (1 << FP_LEVITATION);
+	ucmd.forwardmove = 0;
+	ucmd.rightmove = 0;
+	ucmd.upmove = 0;
+	NPCInfo->jumpTime = 1;
+	VectorClear(NPC->client->ps.moveDir);
+	TIMER_Set(NPC, "duck", -level.time);
+	return qtrue;
 }
 
 qboolean NPC_TryJump()

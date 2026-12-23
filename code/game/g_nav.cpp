@@ -257,6 +257,13 @@ void SP_waypoint_small (gentity_t *ent)
 A waypoint for script navgoals
 Not included in navigation data
 
+On maps without waypoints, ground NPCs attempt a bounded path search using collision
+geometry and automatic touch doors. Locked, use-only, and remotely controlled doors
+still require their normal activation. Ground routes avoid unsupported edges; NPCs
+with Force Jump may attempt a checked jump toward their goal. Noclip leaders are
+followed toward ground beneath them when that ground can be traced. This does not
+replace authored paths for lifts or complex routes.
+
 DROP_TO_FLOOR - will cause the point to auto drop to the floor
 NO_AUTO_CONNECT - will not automatically connect to any other points, you must then connect it by hand
 

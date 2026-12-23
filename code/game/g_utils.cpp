@@ -960,6 +960,7 @@ void G_FreeEntity(gentity_t *ed) {
 	//free this stuff now, rather than waiting until the level ends.
 	if (ed->NPC)
 	{
+		NAV::ClearPath(ed);
 		gi.Free(ed->NPC);
 
 		if (ed->client->clientInfo.customBasicSoundDir && gi.bIsFromZone(ed->client->clientInfo.customBasicSoundDir, TAG_G_ALLOC)) {
@@ -1344,10 +1345,7 @@ void G_SetOrigin(gentity_t *ent, const vec3_t origin)
 	{
 		ent->waypoint = 0;
 		ent->lastWaypoint = 0;
-		if (NAV::HasPath(ent))
-		{
-			NAV::ClearPath(ent);
-		}
+		NAV::ClearPath(ent);
 	}
 
 }

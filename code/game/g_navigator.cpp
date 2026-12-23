@@ -33,6 +33,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../cgame/cg_local.h"
 #include "g_shared.h"
 #include "g_nav.h"
+#include "g_functions.h"
+#include "wp_saber.h"
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // HFile Bindings
@@ -51,6 +53,7 @@ bool	HFILEclose(int& handle)									{gi.FS_FCloseFile(handle); return true;}
 extern gentity_t*	G_FindDoorTrigger( gentity_t *ent );
 extern qboolean		G_EntIsBreakable( int entityNum, gentity_t *breaker );
 extern qboolean		G_CheckInSolidTeleport (const vec3_t& teleportPos, gentity_t *self);
+extern qboolean		FlyingCreature( gentity_t *ent );
 
 extern cvar_t*		g_nav1;
 extern cvar_t*		g_nav2;
@@ -742,6 +745,8 @@ TGraph				mGraph;
 TGraphRegion		mRegion(mGraph);
 TGraphCells			mCells(mGraph);
 
+static int mWaypointCount = 0;
+
 TGraph::search		mSearch;
 CGraphUser			mUser;
 
@@ -928,8 +933,968 @@ bool		MoveTrace(gentity_t* actor, const CVec3& goalPosition, bool IgnoreAllEnts=
 	return MoveTrace(actor->currentOrigin, goalPosition, Mins, Maxs, actor->s.number, true, true, IgnoreAllEnts/*, actor->contents*/);
 }
 
+namespace
+{
+	const int GEOMETRY_SEARCH_NODES = 512;
+	const int GEOMETRY_PATH_POINTS = 96;
+	const float GEOMETRY_GRID = 48.0f;
+	const float GEOMETRY_SEARCH_PROGRESS = 384.0f;
 
+	struct GeometryDirectCheck
+	{
+		vec3_t start;
+		vec3_t goal;
+		int validUntil;
+		bool safe;
+	};
 
+	struct GeometryPath
+	{
+		vec3_t goal;
+		vec3_t directGoal;
+		GeometryDirectCheck directCheck;
+		GeometryDirectCheck routeCheck;
+		vec3_t failedSearchStart;
+		vec3_t failedSearchGoal;
+		vec3_t points[GEOMETRY_PATH_POINTS];
+		vec3_t progressPosition;
+		vec3_t directProgressPosition;
+		vec3_t groundedTargetPosition;
+		int groundedTargetNum;
+		int groundedTargetTime;
+		bool groundedTargetValid;
+		int count;
+		int next;
+		int retryTime;
+		int progressTime;
+		int directProgressTime;
+		int directBlockedUntil;
+		int failedSearches;
+		int jumpCandidate;
+		bool directGoalValid;
+		bool directProgressActive;
+		bool pathActive;
+	};
+
+	struct GeometryNode
+	{
+		vec3_t position;
+		int x, y, parent;
+		float cost, estimate;
+		bool closed;
+	};
+
+	struct GeometrySearch
+	{
+		GeometryNode nodes[GEOMETRY_SEARCH_NODES];
+		vec3_t goal;
+		int count, best;
+	};
+
+	enum GeometrySearchResult { GEOMETRY_PENDING, GEOMETRY_FAILED, GEOMETRY_FOUND };
+	struct GeometrySearchRequest
+	{
+		int since, lastRequest;
+		bool waiting;
+	};
+	GeometrySearch* geometrySearches[MAX_GENTITIES];
+	GeometrySearchRequest geometryRequests[MAX_GENTITIES];
+	GeometryPath geometryPaths[MAX_GENTITIES];
+	int geometryNextSearchTime;
+
+	bool GeometryReserveSearchSlice(int actorNum)
+	{
+		GeometrySearchRequest& request = geometryRequests[actorNum];
+		if (!request.waiting)
+		{
+			request.since = level.time;
+			request.waiting = true;
+		}
+		request.lastRequest = level.time;
+		if (level.time < geometryNextSearchTime)
+		{
+			return false;
+		}
+		for (int i = 0; i < MAX_GENTITIES; ++i)
+		{
+			const GeometrySearchRequest& other = geometryRequests[i];
+			if (i != actorNum && other.waiting && level.time - other.lastRequest <= 500 &&
+				(other.since < request.since || (other.since == request.since && i < actorNum)))
+			{
+				return false;
+			}
+		}
+		request.waiting = false;
+		geometryNextSearchTime = level.time + 100;
+		return true;
+	}
+
+	// Collision queries see usable doors open; the actual movers are restored before steering.
+	class GeometryDoors
+	{
+	public:
+		GeometryDoors() : count(0) {}
+		~GeometryDoors()
+		{
+			while (count > 0)
+			{
+				--count;
+				if (saved[count].linked)
+				{
+					VectorCopy(saved[count].origin, saved[count].door->currentOrigin);
+					gi.linkentity(saved[count].door);
+				}
+			}
+		}
+
+		int Revision() const { return count; }
+
+		bool OpenForTrace(gentity_t* actor, int entityNum)
+		{
+			if (entityNum < 0 || entityNum >= ENTITYNUM_WORLD)
+			{
+				return false;
+			}
+			gentity_t* door = &g_entities[entityNum];
+			if (!door->inuse || !door->classname || Q_stricmp(door->classname, "func_door"))
+			{
+				return false;
+			}
+			while ((door->flags & FL_TEAMSLAVE) && door->teammaster)
+			{
+				door = door->teammaster;
+			}
+			for (int i = 0; i < count; ++i)
+			{
+				if (saved[i].door == door)
+				{
+					return false;
+				}
+			}
+
+			gentity_t* trigger = G_FindDoorTrigger(door);
+			if (door->targetname || door->health || (door->svFlags & SVF_INACTIVE) ||
+				(door->spawnflags & (MOVER_LOCKED | MOVER_FORCE_ACTIVATE | MOVER_PLAYER_USE)) ||
+				door->e_UseFunc == useF_NULL || !trigger || !trigger->inuse ||
+				trigger->e_TouchFunc != touchF_Touch_DoorTrigger ||
+				!(trigger->contents & CONTENTS_TRIGGER) || (trigger->svFlags & SVF_INACTIVE) ||
+				((door->spawnflags & MOVER_GOODIE) && !INV_GoodieKeyCheck(actor)))
+			{
+				return false;
+			}
+
+			int parts = 0;
+			for (gentity_t* part = door; part; part = part->teamchain)
+			{
+				if (++parts > MAX_GENTITIES - count)
+				{
+					return false;
+				}
+			}
+			for (gentity_t* part = door; part; part = part->teamchain)
+			{
+				saved[count].door = part;
+				saved[count].linked = part->linked;
+				VectorCopy(part->currentOrigin, saved[count].origin);
+				++count;
+				if (part->linked)
+				{
+					VectorCopy((door->spawnflags & 1) ? part->pos1 : part->pos2, part->currentOrigin);
+					gi.linkentity(part);
+				}
+			}
+			return true;
+		}
+
+	private:
+		struct SavedDoor
+		{
+			gentity_t* door;
+			vec3_t origin;
+			qboolean linked;
+		};
+		SavedDoor saved[MAX_GENTITIES];
+		int count;
+	};
+
+	bool GeometryFloorHeight(gentity_t* actor, const vec3_t position, float x, float y, float& height)
+	{
+		const int hazards = CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_NODROP;
+		vec3_t top, bottom;
+		VectorCopy(position, top);
+		top[0] += x;
+		top[1] += y;
+		top[2] += actor->mins[2] + STEPSIZE;
+		VectorCopy(top, bottom);
+		bottom[2] -= STEPSIZE * 4.0f + 2.0f;
+		trace_t floor;
+		gi.trace(&floor, top, vec3_origin, vec3_origin, bottom, actor->s.number,
+			(MASK_NPCSOLID & ~CONTENTS_BODY) | CONTENTS_BOTCLIP, (EG2_Collision)0, 0);
+		if (floor.startsolid || floor.allsolid || floor.fraction == 1.0f || floor.plane.normal[2] < 0.7f ||
+			(floor.contents & hazards) || (gi.pointcontents(floor.endpos, actor->s.number) & hazards))
+		{
+			return false;
+		}
+		height = floor.endpos[2];
+		return true;
+	}
+
+	bool GeometryFootprintTransition(gentity_t* actor, const vec3_t position, float x1, float y1, float h1,
+		float x2, float y2, float h2)
+	{
+		if (fabsf(h2 - h1) <= STEPSIZE + 2.0f)
+		{
+			return true;
+		}
+		// Refine only steep-looking spans: multiple narrow stair treads can fit between samples.
+		for (int i = 1; i < 4; ++i)
+		{
+			const float fraction = i * 0.25f;
+			float height;
+			if (!GeometryFloorHeight(actor, position, x1 + (x2 - x1) * fraction,
+				y1 + (y2 - y1) * fraction, height) || fabsf(height - h1) > STEPSIZE + 2.0f)
+			{
+				return false;
+			}
+			h1 = height;
+		}
+		return fabsf(h2 - h1) <= STEPSIZE + 2.0f;
+	}
+
+	bool GeometrySafeFootprint(gentity_t* actor, const vec3_t position)
+	{
+		const float xs[] = { actor->mins[0] + 1.0f, 0.0f, actor->maxs[0] - 1.0f };
+		const float ys[] = { actor->mins[1] + 1.0f, 0.0f, actor->maxs[1] - 1.0f };
+		const int hazards = CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_NODROP;
+		float floorHeight[3][3];
+		for (int x = 0; x < 3; ++x)
+		{
+			for (int y = 0; y < 3; ++y)
+			{
+				if (!GeometryFloorHeight(actor, position, xs[x], ys[y], floorHeight[x][y]) ||
+					(x > 0 && !GeometryFootprintTransition(actor, position, xs[x - 1], ys[y], floorHeight[x - 1][y],
+						xs[x], ys[y], floorHeight[x][y])) ||
+					(y > 0 && !GeometryFootprintTransition(actor, position, xs[x], ys[y - 1], floorHeight[x][y - 1],
+						xs[x], ys[y], floorHeight[x][y])))
+				{
+					return false;
+				}
+			}
+		}
+		return !(gi.pointcontents(position, actor->s.number) & hazards);
+	}
+
+	// Local to one search: opening another door invalidates earlier collision results.
+	class GeometryFootprintCache
+	{
+	public:
+		GeometryFootprintCache() { memset(entries, 0, sizeof(entries)); }
+
+		bool Safe(gentity_t* actor, const vec3_t position, int revision)
+		{
+			unsigned int bits[3];
+			memcpy(bits, position, sizeof(bits));
+			const unsigned int index = (bits[0] * 73856093u ^ bits[1] * 19349663u ^ bits[2] * 83492791u) % CACHE_SIZE;
+			Entry& entry = entries[index];
+			if (entry.valid && entry.revision == revision && VectorCompare(entry.position, position))
+			{
+				return entry.safe;
+			}
+			entry.safe = GeometrySafeFootprint(actor, position);
+			VectorCopy(position, entry.position);
+			entry.revision = revision;
+			entry.valid = true;
+			return entry.safe;
+		}
+
+	private:
+		static const unsigned int CACHE_SIZE = 1021;
+		struct Entry
+		{
+			vec3_t position;
+			int revision;
+			bool valid, safe;
+		};
+		Entry entries[CACHE_SIZE];
+	};
+
+	// Sample the floor as well as the swept actor hull, so a clear line cannot cross a ledge.
+	bool GeometryStepSingle(gentity_t* actor, const vec3_t start, float x, float y, vec3_t end, GeometryDoors* doors, GeometryFootprintCache* cache)
+	{
+		vec3_t from, to, mins;
+		trace_t trace;
+		const int mask = (MASK_NPCSOLID & ~CONTENTS_BODY) | CONTENTS_BOTCLIP;
+		VectorCopy(start, from);
+		VectorCopy(start, to);
+		to[0] = x;
+		to[1] = y;
+		VectorCopy(actor->mins, mins);
+		mins[2] += STEPSIZE;
+		for (;;)
+		{
+			gi.trace(&trace, from, mins, actor->maxs, to, actor->s.number, mask, (EG2_Collision)0, 0);
+			if (!trace.startsolid && !trace.allsolid && trace.fraction == 1.0f)
+			{
+				break;
+			}
+			if (!doors || !doors->OpenForTrace(actor, trace.entityNum))
+			{
+				return false;
+			}
+		}
+
+		from[0] = to[0];
+		from[1] = to[1];
+		from[2] += STEPSIZE;
+		to[2] -= STEPSIZE + 2.0f;
+		gi.trace(&trace, from, actor->mins, actor->maxs, to, actor->s.number, mask, (EG2_Collision)0, 0);
+		if (trace.startsolid || trace.allsolid || trace.fraction == 1.0f || trace.plane.normal[2] < 0.7f)
+		{
+			return false;
+		}
+		VectorCopy(trace.endpos, end);
+		return cache ? cache->Safe(actor, end, doors ? doors->Revision() : 0) : GeometrySafeFootprint(actor, end);
+	}
+
+	bool GeometryStep(gentity_t* actor, const vec3_t start, float x, float y, vec3_t end, GeometryDoors* doors = NULL, GeometryFootprintCache* cache = NULL)
+	{
+		if (GeometryStepSingle(actor, start, x, y, end, doors, cache))
+		{
+			return true;
+		}
+		const float dx = x - start[0], dy = y - start[1];
+		const int steps = (int)ceilf(sqrtf(dx * dx + dy * dy) / 4.0f);
+		if (steps <= 1)
+		{
+			return false;
+		}
+		vec3_t position, next;
+		VectorCopy(start, position);
+		for (int i = 1; i <= steps; ++i)
+		{
+			const float fraction = (float)i / steps;
+			if (!GeometryStepSingle(actor, position, start[0] + dx * fraction, start[1] + dy * fraction, next, doors, cache))
+			{
+				return false;
+			}
+			VectorCopy(next, position);
+		}
+		VectorCopy(position, end);
+		return true;
+	}
+
+	bool GeometrySegment(gentity_t* actor, const vec3_t start, const vec3_t goal, GeometryDoors* doors = NULL, GeometryFootprintCache* cache = NULL)
+	{
+		vec3_t position, next;
+		VectorCopy(start, position);
+		const float dx = goal[0] - start[0];
+		const float dy = goal[1] - start[1];
+		const int steps = (int)ceilf(sqrtf(dx * dx + dy * dy) / 12.0f);
+		for (int i = 1; i <= steps; ++i)
+		{
+			const float fraction = (float)i / steps;
+			if (!GeometryStep(actor, position, start[0] + dx * fraction, start[1] + dy * fraction, next, doors, cache))
+			{
+				return false;
+			}
+			VectorCopy(next, position);
+		}
+		return fabsf(position[2] - goal[2]) <= STEPSIZE;
+	}
+
+	// Reuse route checks briefly; final steering still checks nearby ground each update.
+	bool GeometryCachedSegment(gentity_t* actor, const vec3_t goal, GeometryDirectCheck& check, GeometryDoors* doors = NULL)
+	{
+		const float startLimit = check.safe ? 32.0f : 8.0f;
+		const float goalLimit = check.safe ? 24.0f : 16.0f;
+		if (level.time < check.validUntil &&
+			DistanceSquared(check.start, actor->currentOrigin) < startLimit * startLimit &&
+			DistanceSquared(check.goal, goal) < goalLimit * goalLimit)
+		{
+			return check.safe;
+		}
+		check.safe = GeometrySegment(actor, actor->currentOrigin, goal, doors);
+		VectorCopy(actor->currentOrigin, check.start);
+		VectorCopy(goal, check.goal);
+		check.validUntil = level.time + 250;
+		return check.safe;
+	}
+
+	bool GeometryDirectSegment(gentity_t* actor, const vec3_t goal)
+	{
+		return GeometryCachedSegment(actor, goal, geometryPaths[actor->s.number].directCheck);
+	}
+
+	void GeometryClearPathPreservingDirectCheck(gentity_t* actor)
+	{
+		GeometryPath& path = geometryPaths[actor->s.number];
+		GeometryDirectCheck check = path.directCheck;
+		const bool progressActive = path.directProgressActive;
+		const bool targetValid = path.groundedTargetValid;
+		const int targetNum = path.groundedTargetNum, targetTime = path.groundedTargetTime;
+		vec3_t targetPosition;
+		VectorCopy(path.groundedTargetPosition, targetPosition);
+		NAV::ClearPath(actor);
+		path.directCheck = check;
+		path.directProgressActive = progressActive;
+		path.groundedTargetValid = targetValid;
+		path.groundedTargetNum = targetNum;
+		path.groundedTargetTime = targetTime;
+		VectorCopy(targetPosition, path.groundedTargetPosition);
+	}
+
+	bool GeometryDirectProgress(gentity_t* actor)
+	{
+		GeometryPath& path = geometryPaths[actor->s.number];
+		if (!path.directProgressActive || DistanceSquared(path.directProgressPosition, actor->currentOrigin) >= 4.0f * 4.0f)
+		{
+			VectorCopy(actor->currentOrigin, path.directProgressPosition);
+			path.directProgressTime = level.time;
+			path.directProgressActive = true;
+		}
+		else if (level.time > path.directProgressTime + 2000)
+		{
+			path.directProgressActive = false;
+			path.directCheck.validUntil = 0;
+			path.directBlockedUntil = level.time + 2000;
+			return false;
+		}
+		return true;
+	}
+
+	float GeometrySteeringClearance(gentity_t* actor, const vec3_t direction)
+	{
+		GeometryDoors doors;
+		vec3_t position, next, sample;
+		VectorCopy(actor->currentOrigin, position);
+		float clearance = 0.0f;
+		for (float distance = 12.0f; distance <= 36.0f; distance += 12.0f)
+		{
+			VectorMA(actor->currentOrigin, distance, direction, sample);
+			if (!GeometryStep(actor, position, sample[0], sample[1], next, &doors))
+			{
+				break;
+			}
+			VectorCopy(next, position);
+			clearance = distance;
+		}
+		return clearance;
+	}
+
+	GeometrySearchResult GeometryFindPath(gentity_t* actor, const vec3_t goal, GeometryPath& path)
+	{
+		GeometryDoors doors;
+		GeometryFootprintCache footprintCache;
+		GeometrySearch*& search = geometrySearches[actor->s.number];
+		if (search && DistanceSquared(search->nodes[0].position, actor->currentOrigin) > 24.0f * 24.0f)
+		{
+			delete search;
+			search = NULL;
+		}
+		const float dx = goal[0] - actor->currentOrigin[0];
+		const float dy = goal[1] - actor->currentOrigin[1];
+		const float horizontalDistance = sqrtf(dx * dx + dy * dy);
+		// A clear, fully checked prefix avoids a grid search on long straight routes.
+		if (!search && horizontalDistance > GEOMETRY_SEARCH_PROGRESS)
+		{
+			vec3_t position, next;
+			VectorCopy(actor->currentOrigin, position);
+			path.count = path.next = 0;
+			const int steps = (int)(GEOMETRY_SEARCH_PROGRESS / 12.0f);
+			for (int i = 1; i <= steps; ++i)
+			{
+				const float fraction = i * 12.0f / horizontalDistance;
+				if (!GeometryStep(actor, position, actor->currentOrigin[0] + dx * fraction,
+					actor->currentOrigin[1] + dy * fraction, next, &doors, &footprintCache))
+				{
+					break;
+				}
+				VectorCopy(next, position);
+				if (i % 4 == 0)
+				{
+					VectorCopy(position, path.points[path.count++]);
+				}
+			}
+			if (path.count == steps / 4 && Distance(position, goal) + GEOMETRY_GRID < Distance(actor->currentOrigin, goal))
+			{
+				return GEOMETRY_FOUND;
+			}
+			path.count = path.next = 0;
+		}
+
+		if (!search)
+		{
+			search = new GeometrySearch;
+			search->count = 1;
+			search->best = 0;
+			VectorCopy(goal, search->goal);
+			VectorCopy(actor->currentOrigin, search->nodes[0].position);
+			search->nodes[0].x = search->nodes[0].y = 0;
+			search->nodes[0].parent = -1;
+			search->nodes[0].cost = 0.0f;
+			search->nodes[0].estimate = Distance(search->nodes[0].position, search->goal);
+			search->nodes[0].closed = false;
+		}
+		else if (DistanceSquared(search->goal, goal) > 64.0f * 64.0f)
+		{
+			VectorCopy(goal, search->goal);
+			search->best = 0;
+			for (int i = 0; i < search->count; ++i)
+			{
+				search->nodes[i].estimate = Distance(search->nodes[i].position, search->goal);
+				if (search->nodes[i].closed && search->nodes[i].estimate < search->nodes[search->best].estimate)
+				{
+					search->best = i;
+				}
+			}
+		}
+		GeometryNode* nodes = search->nodes;
+		int& count = search->count;
+		int& best = search->best;
+		const float* searchGoal = search->goal;
+		int result = -1;
+		bool reachedGoal = false, exhausted = false;
+		int expanded = 0;
+
+		// Spread blocked-route searches across updates instead of tracing all nodes in one frame.
+		while (count < GEOMETRY_SEARCH_NODES && expanded < 2)
+		{
+			int current = -1;
+			for (int i = 0; i < count; ++i)
+			{
+				if (!nodes[i].closed && (current < 0 || nodes[i].cost + nodes[i].estimate < nodes[current].cost + nodes[current].estimate))
+				{
+					current = i;
+				}
+			}
+			if (current < 0)
+			{
+				exhausted = true;
+				break;
+			}
+			++expanded;
+			nodes[current].closed = true;
+			if (nodes[current].estimate < nodes[best].estimate)
+			{
+				best = current;
+			}
+			if (nodes[current].estimate < GEOMETRY_GRID * 2.0f && GeometrySegment(actor, nodes[current].position, searchGoal, &doors, &footprintCache))
+			{
+				result = current;
+				reachedGoal = true;
+				break;
+			}
+			if (nodes[0].estimate - nodes[current].estimate >= GEOMETRY_SEARCH_PROGRESS)
+			{
+				result = current;
+				break;
+			}
+
+			for (int dy = -1; dy <= 1 && count < GEOMETRY_SEARCH_NODES; ++dy)
+			{
+				for (int dx = -1; dx <= 1 && count < GEOMETRY_SEARCH_NODES; ++dx)
+				{
+					if (!dx && !dy)
+					{
+						continue;
+					}
+					const int x = nodes[current].x + dx, y = nodes[current].y + dy;
+					vec3_t candidate;
+					const float px = nodes[0].position[0] + x * GEOMETRY_GRID;
+					const float py = nodes[0].position[1] + y * GEOMETRY_GRID;
+					vec3_t position, next;
+					VectorCopy(nodes[current].position, position);
+					bool traversable = true;
+					for (int step = 1; step <= 4; ++step)
+					{
+						const float fraction = step * 0.25f;
+						const float sx = nodes[current].position[0] + (px - nodes[current].position[0]) * fraction;
+						const float sy = nodes[current].position[1] + (py - nodes[current].position[1]) * fraction;
+						if (!GeometryStep(actor, position, sx, sy, next, &doors, &footprintCache))
+						{
+							traversable = false;
+							break;
+						}
+						VectorCopy(next, position);
+					}
+					VectorCopy(position, candidate);
+					if (!traversable)
+					{
+						continue;
+					}
+					const float cost = nodes[current].cost + Distance(nodes[current].position, candidate);
+					int found = -1;
+					for (int i = 0; i < count; ++i)
+					{
+						if (nodes[i].x == x && nodes[i].y == y && fabsf(nodes[i].position[2] - candidate[2]) < STEPSIZE)
+						{
+							found = i;
+							break;
+						}
+					}
+					if (found >= 0 && (nodes[found].closed || nodes[found].cost <= cost))
+					{
+						continue;
+					}
+					if (found < 0)
+					{
+						found = count++;
+					}
+					VectorCopy(candidate, nodes[found].position);
+					nodes[found].x = x;
+					nodes[found].y = y;
+					nodes[found].parent = current;
+					nodes[found].cost = cost;
+					nodes[found].estimate = Distance(candidate, searchGoal);
+					nodes[found].closed = false;
+				}
+			}
+		}
+
+		if (result < 0 && !exhausted && count < GEOMETRY_SEARCH_NODES)
+		{
+			return GEOMETRY_PENDING;
+		}
+		if (result < 0)
+		{
+			// An exhausted search should not repeatedly return a tiny approach to the same wall.
+			result = nodes[0].estimate - nodes[best].estimate >= GEOMETRY_GRID ? best : 0;
+		}
+		int reverse[GEOMETRY_SEARCH_NODES], length = 0;
+		while (result > 0 && length < GEOMETRY_SEARCH_NODES)
+		{
+			reverse[length++] = result;
+			result = nodes[result].parent;
+		}
+		path.count = path.next = 0;
+		while (length > 0 && path.count < GEOMETRY_PATH_POINTS)
+		{
+			--length;
+			VectorCopy(nodes[reverse[length]].position, path.points[path.count]);
+			++path.count;
+		}
+		if (reachedGoal && length == 0 && path.count < GEOMETRY_PATH_POINTS)
+		{
+			VectorCopy(searchGoal, path.points[path.count]);
+			++path.count;
+		}
+		delete search;
+		search = NULL;
+		return path.count > 0 ? GEOMETRY_FOUND : GEOMETRY_FAILED;
+	}
+
+	bool GeometryTryJump(gentity_t* actor, const vec3_t goal)
+	{
+		if (actor != NPC || !actor->NPC || actor->client->ps.forcePowerLevel[FP_LEVITATION] <= FORCE_LEVEL_0 ||
+			!NPC_CanTryJump())
+		{
+			return false;
+		}
+		if (!GeometrySafeFootprint(actor, actor->currentOrigin))
+		{
+			actor->NPC->jumpNextCheckTime = level.time + 1000;
+			return false;
+		}
+
+		vec3_t direction;
+		VectorSubtract(goal, actor->currentOrigin, direction);
+		direction[2] = 0.0f;
+		if (VectorNormalize(direction) < 1.0f)
+		{
+			vec3_t angles;
+			VectorCopy(actor->currentAngles, angles);
+			angles[PITCH] = angles[ROLL] = 0.0f;
+			AngleVectors(angles, direction, NULL, NULL);
+		}
+
+		const float ranges[] = { 96.0f, 144.0f, 192.0f, 240.0f, 288.0f, 48.0f };
+		const float turns[] = { 0.0f, 0.78539816f, -0.78539816f, 1.57079633f, -1.57079633f, 3.14159265f };
+		const int goalOffsets = 8;
+		const int candidateCount = 1 + goalOffsets + 36;
+		const int forceLevel = actor->client->ps.forcePowerLevel[FP_LEVITATION];
+		const float forceDrop = forceJumpHeight[forceLevel < NUM_FORCE_POWER_LEVELS ? forceLevel : NUM_FORCE_POWER_LEVELS - 1];
+		const float maxDrop = forceDrop > 128.0f ? forceDrop : 128.0f;
+		GeometryPath& path = geometryPaths[actor->s.number];
+		const int first = path.jumpCandidate % candidateCount;
+		const int probesPerAttempt = 4;
+		for (int i = 0; i < probesPerAttempt; ++i)
+		{
+			const int candidate = (first + i) % candidateCount;
+			vec3_t top, bottom;
+			VectorCopy(actor->currentOrigin, top);
+			if (candidate <= goalOffsets)
+			{
+				top[0] = goal[0];
+				top[1] = goal[1];
+				if (candidate > 0)
+				{
+					const float angle = (candidate - 1) * 0.78539816f;
+					top[0] += 48.0f * cosf(angle);
+					top[1] += 48.0f * sinf(angle);
+				}
+				const float dx = top[0] - actor->currentOrigin[0], dy = top[1] - actor->currentOrigin[1];
+				if (dx * dx + dy * dy > 288.0f * 288.0f)
+				{
+					continue;
+				}
+			}
+			else
+			{
+				const int offset = candidate - goalOffsets - 1;
+				const float angle = turns[offset / 6];
+				const float c = cosf(angle), s = sinf(angle);
+				top[0] += ranges[offset % 6] * (direction[0] * c - direction[1] * s);
+				top[1] += ranges[offset % 6] * (direction[0] * s + direction[1] * c);
+			}
+			const float baseHeight = candidate <= goalOffsets ? goal[2] :
+				(goal[2] > actor->currentOrigin[2] ? goal[2] : actor->currentOrigin[2]);
+			top[2] = (baseHeight < actor->currentOrigin[2] + 256.0f ? baseHeight : actor->currentOrigin[2] + 256.0f) + STEPSIZE;
+			VectorCopy(top, bottom);
+			bottom[2] = actor->currentOrigin[2] - maxDrop - 2.0f;
+			if (top[2] <= bottom[2])
+			{
+				continue;
+			}
+			trace_t landing;
+			gi.trace(&landing, top, actor->mins, actor->maxs, bottom, actor->s.number,
+				(MASK_NPCSOLID & ~CONTENTS_BODY) | CONTENTS_BOTCLIP, (EG2_Collision)0, 0);
+			if (landing.startsolid || landing.allsolid)
+			{
+				top[2] -= STEPSIZE;
+				if (top[2] <= bottom[2])
+				{
+					continue;
+				}
+				gi.trace(&landing, top, actor->mins, actor->maxs, bottom, actor->s.number,
+					(MASK_NPCSOLID & ~CONTENTS_BODY) | CONTENTS_BOTCLIP, (EG2_Collision)0, 0);
+			}
+			if (landing.startsolid || landing.allsolid || landing.fraction == 1.0f || landing.plane.normal[2] < 0.7f ||
+				landing.endpos[2] < actor->currentOrigin[2] - maxDrop ||
+				(goal[2] > actor->currentOrigin[2] + STEPSIZE && landing.endpos[2] <= actor->currentOrigin[2] + STEPSIZE) ||
+				DistanceSquared(landing.endpos, goal) >= DistanceSquared(actor->currentOrigin, goal) ||
+				!GeometrySafeFootprint(actor, landing.endpos))
+			{
+				continue;
+			}
+			trace_t occupant;
+			gi.trace(&occupant, landing.endpos, actor->mins, actor->maxs, landing.endpos, actor->s.number,
+				CONTENTS_BODY, (EG2_Collision)0, 0);
+			if (occupant.startsolid || occupant.allsolid || occupant.fraction < 1.0f)
+			{
+				continue;
+			}
+			bool walkable;
+			{
+				GeometryDoors doors;
+				walkable = GeometrySegment(actor, actor->currentOrigin, landing.endpos, &doors);
+			}
+			path.jumpCandidate = (candidate + 1) % candidateCount;
+			if (!walkable && NPC_TryGeometryJump(landing.endpos))
+			{
+				return true;
+			}
+			actor->NPC->jumpNextCheckTime = level.time + 200;
+			return false;
+		}
+		path.jumpCandidate = (first + probesPerAttempt) % candidateCount;
+		actor->NPC->jumpNextCheckTime = level.time + 200;
+		return false;
+	}
+
+	bool GeometryTargetPosition(gentity_t* actor, gentity_t* target, vec3_t position)
+	{
+		VectorCopy(target->currentOrigin, position);
+		if (!target->client || (target != actor->client->leader && !target->client->noclip))
+		{
+			return true;
+		}
+		GeometryPath& path = geometryPaths[actor->s.number];
+		if (!target->client->noclip)
+		{
+			if (target->client->ps.groundEntityNum == ENTITYNUM_NONE)
+			{
+				if (!path.groundedTargetValid || path.groundedTargetNum != target->s.number ||
+					level.time - path.groundedTargetTime > 10000)
+				{
+					return false;
+				}
+				VectorCopy(path.groundedTargetPosition, position);
+				return true;
+			}
+			VectorCopy(position, path.groundedTargetPosition);
+			path.groundedTargetNum = target->s.number;
+			path.groundedTargetTime = level.time;
+			path.groundedTargetValid = true;
+			return true;
+		}
+		path.groundedTargetValid = false;
+		vec3_t bottom;
+		VectorCopy(position, bottom);
+		bottom[2] -= 1024.0f;
+		trace_t floor;
+		gi.trace(&floor, position, actor->mins, actor->maxs, bottom, actor->s.number,
+			(MASK_NPCSOLID & ~CONTENTS_BODY) | CONTENTS_BOTCLIP, (EG2_Collision)0, 0);
+		if (floor.startsolid || floor.allsolid || floor.fraction == 1.0f || floor.plane.normal[2] < 0.7f)
+		{
+			return false;
+		}
+		VectorCopy(floor.endpos, position);
+		return true;
+	}
+
+	bool GeometryShouldTryJump(gentity_t* actor, const vec3_t goal)
+	{
+		if (actor != NPC || !actor->NPC || actor->client->ps.forcePowerLevel[FP_LEVITATION] <= FORCE_LEVEL_0 || !NPC_CanTryJump())
+		{
+			return false;
+		}
+		const float dx = goal[0] - actor->currentOrigin[0], dy = goal[1] - actor->currentOrigin[1];
+		const float horizontalDistanceSquared = dx * dx + dy * dy;
+		if (horizontalDistanceSquared <= 1.0f)
+		{
+			return fabsf(goal[2] - actor->currentOrigin[2]) > STEPSIZE;
+		}
+		vec3_t direction = { dx, dy, 0.0f };
+		VectorNormalize(direction);
+		return GeometrySteeringClearance(actor, direction) < 36.0f ||
+			(horizontalDistanceSquared <= 288.0f * 288.0f && goal[2] > actor->currentOrigin[2] + STEPSIZE &&
+			 !GeometryDirectSegment(actor, goal));
+	}
+
+	bool GeometryGoTo(gentity_t* actor, const vec3_t goal)
+	{
+		GeometryPath& path = geometryPaths[actor->s.number];
+		path.directProgressActive = false;
+		if (path.failedSearches > 0 && path.retryTime > level.time + 1000 &&
+			(DistanceSquared(path.failedSearchStart, actor->currentOrigin) > 24.0f * 24.0f ||
+			 DistanceSquared(path.failedSearchGoal, goal) > 64.0f * 64.0f))
+		{
+			path.retryTime = level.time + 1000;
+		}
+		if (DistanceSquared(path.goal, goal) > 192.0f * 192.0f &&
+			level.time >= path.retryTime && level.time >= geometryNextSearchTime)
+		{
+			path.count = path.next = 0;
+		}
+		while (path.next < path.count && DistanceSquared(actor->currentOrigin, path.points[path.next]) < 16.0f * 16.0f)
+		{
+			if (path.next + 1 < path.count)
+			{
+				GeometryDoors doors;
+				if (!GeometrySegment(actor, actor->currentOrigin, path.points[path.next + 1], &doors))
+				{
+					break;
+				}
+			}
+			++path.next;
+		}
+		if (path.next < path.count)
+		{
+			GeometryDoors doors;
+			if (!GeometryCachedSegment(actor, path.points[path.next], path.routeCheck, &doors) ||
+				(level.time > path.progressTime + 2000 && DistanceSquared(actor->currentOrigin, path.progressPosition) < 16.0f * 16.0f))
+			{
+				path.count = path.next = 0;
+			}
+		}
+		if (path.next < path.count && goal[2] > actor->currentOrigin[2] + STEPSIZE && actor == NPC && actor->NPC &&
+			actor->client->ps.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 && NPC_CanTryJump())
+		{
+			const float dx = goal[0] - actor->currentOrigin[0], dy = goal[1] - actor->currentOrigin[1];
+			if (dx * dx + dy * dy <= 288.0f * 288.0f && !GeometryDirectSegment(actor, goal) &&
+				GeometryReserveSearchSlice(actor->s.number) && GeometryTryJump(actor, goal))
+			{
+				delete geometrySearches[actor->s.number];
+				geometrySearches[actor->s.number] = NULL;
+				path.count = path.next = 0;
+				path.failedSearches = 0;
+				return true;
+			}
+		}
+		if (path.next == path.count)
+		{
+			const bool pending = geometrySearches[actor->s.number] != NULL;
+			if (!pending && level.time < path.retryTime)
+			{
+				if (GeometryShouldTryJump(actor, goal) && GeometryReserveSearchSlice(actor->s.number) && GeometryTryJump(actor, goal))
+				{
+					path.retryTime = 0;
+					path.failedSearches = 0;
+					return true;
+				}
+				return false;
+			}
+			if (!GeometryReserveSearchSlice(actor->s.number))
+			{
+				return false;
+			}
+			if (!pending)
+			{
+				path.retryTime = level.time + 1000;
+				path.routeCheck.validUntil = 0;
+			}
+			VectorCopy(goal, path.goal);
+			if (GeometryShouldTryJump(actor, goal) && GeometryTryJump(actor, goal))
+			{
+				delete geometrySearches[actor->s.number];
+				geometrySearches[actor->s.number] = NULL;
+				path.failedSearches = 0;
+				return true;
+			}
+			const GeometrySearchResult searchResult = GeometryFindPath(actor, path.goal, path);
+			if (searchResult == GEOMETRY_PENDING)
+			{
+				return false;
+			}
+			if (searchResult == GEOMETRY_FAILED)
+			{
+				if (GeometryTryJump(actor, goal))
+				{
+					path.failedSearches = 0;
+					return true;
+				}
+				if (DistanceSquared(path.failedSearchStart, actor->currentOrigin) > 24.0f * 24.0f ||
+					DistanceSquared(path.failedSearchGoal, goal) > 64.0f * 64.0f)
+				{
+					path.failedSearches = 0;
+				}
+				if (path.failedSearches < 3)
+				{
+					++path.failedSearches;
+				}
+				path.retryTime = level.time + (1000 << (path.failedSearches - 1));
+				VectorCopy(actor->currentOrigin, path.failedSearchStart);
+				VectorCopy(goal, path.failedSearchGoal);
+				return false;
+			}
+			path.failedSearches = 0;
+			VectorCopy(actor->currentOrigin, path.progressPosition);
+			path.progressTime = level.time;
+		}
+		if (DistanceSquared(actor->currentOrigin, path.progressPosition) >= 16.0f * 16.0f)
+		{
+			VectorCopy(actor->currentOrigin, path.progressPosition);
+			path.progressTime = level.time;
+		}
+		path.pathActive = true;
+		STEER::Seek(actor, path.points[path.next]);
+		if (STEER::AvoidCollisions(actor, actor->client->leader))
+		{
+			STEER::Blocked(actor, path.points[path.next]);
+		}
+		return true;
+	}
+}
+
+bool NAV_GeometrySafeFootprint(gentity_t* actor, const vec3_t position)
+{
+	return GeometrySafeFootprint(actor, position);
+}
+
+bool NAV::HasWaypoints()
+{
+	return mWaypointCount > 0;
+}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // GoTo
@@ -992,6 +1957,12 @@ bool			NAV::GoTo(gentity_t* actor, TNodeHandle target, float MaxDangerLevel)
 bool			NAV::GoTo(gentity_t* actor, gentity_t* target, float MaxDangerLevel)
 {
 	assert(actor!=0 && actor->client!=0);
+
+	if (!NAV::HasWaypoints() && MaxDangerLevel == 1.0f && actor->client->moveType != MT_FLYSWIM)
+	{
+		vec3_t goal;
+		return GeometryTargetPosition(actor, target, goal) && GeometryGoTo(actor, goal);
+	}
 
 	bool		HasPath		= false;
 	TNodeHandle	targetNode	= GetNearestNode(target, true);
@@ -1078,6 +2049,11 @@ bool			NAV::GoTo(gentity_t* actor, gentity_t* target, float MaxDangerLevel)
 bool			NAV::GoTo(gentity_t* actor, const vec3_t& position, float MaxDangerLevel)
 {
 	assert(actor!=0 && actor->client!=0);
+
+	if (!NAV::HasWaypoints() && MaxDangerLevel == 1.0f && actor->client->moveType != MT_FLYSWIM)
+	{
+		return GeometryGoTo(actor, position);
+	}
 
 	bool		HasPath		= false;
 	TNodeHandle	targetNode	= GetNearestNode(position);
@@ -1188,6 +2164,15 @@ bool			NAV::LoadFromFile(const char *filename, int checksum)
 	mCells.clear();
 	mNodeNames.clear();
 	mNearestNavSort.clear();
+	mWaypointCount = 0;
+	for (int i = 0; i < MAX_GENTITIES; ++i)
+	{
+		delete geometrySearches[i];
+		geometrySearches[i] = NULL;
+	}
+	memset(geometryRequests, 0, sizeof(geometryRequests));
+	memset(geometryPaths, 0, sizeof(geometryPaths));
+	geometryNextSearchTime = 0;
 
 	if (SAVE_LOAD)
 	{
@@ -2382,6 +3367,10 @@ void			NAV::SpawnedPoint(gentity_t* ent, NAV::EPointType type)
 	node.mName			= ent->targetname;
 
 	int		NodeHandle	= mGraph.insert_node(node);
+	if (type == NAV::PT_WAYNODE)
+	{
+		++mWaypointCount;
+	}
 
 	ent->waypoint		= NodeHandle;
 
@@ -3522,6 +4511,19 @@ bool			NAV::NextPosition(gentity_t* actor, CVec3& Position, float& SlowingRadius
 ////////////////////////////////////////////////////////////////////////////////////////
 void			NAV::ClearPath(gentity_t* actor)
 {
+	delete geometrySearches[actor->s.number];
+	geometrySearches[actor->s.number] = NULL;
+	geometryRequests[actor->s.number].waiting = false;
+	geometryPaths[actor->s.number].count = geometryPaths[actor->s.number].next = 0;
+	geometryPaths[actor->s.number].retryTime = 0;
+	geometryPaths[actor->s.number].directBlockedUntil = 0;
+	geometryPaths[actor->s.number].directCheck.validUntil = 0;
+	geometryPaths[actor->s.number].routeCheck.validUntil = 0;
+	geometryPaths[actor->s.number].failedSearches = 0;
+	geometryPaths[actor->s.number].directGoalValid = false;
+	geometryPaths[actor->s.number].directProgressActive = false;
+	geometryPaths[actor->s.number].groundedTargetValid = false;
+	geometryPaths[actor->s.number].pathActive = false;
 	int pathUserNum = mPathUserIndex[actor->s.number];
 	if (pathUserNum==NULL_PATH_USER_INDEX)
 	{
@@ -4107,7 +5109,8 @@ void			STEER::Activate(gentity_t* actor)
 	int steerUserNum = mSteerUsers.alloc();
 	mSteerUserIndex[actor->s.number] = steerUserNum;
 	SSteerUser& suser = mSteerUsers[steerUserNum];
-
+	geometryPaths[actor->s.number].directGoalValid = false;
+	geometryPaths[actor->s.number].pathActive = false;
 
 // PHASE II - Copy Data For This Actor Into The SUser
 //====================================================
@@ -4247,6 +5250,51 @@ void			STEER::DeActivate(gentity_t* actor, usercmd_t* ucmd)
 
 // PHASE II - CONVERT VELOCITY TO MOVE DIRECTION & ANGLES
 //========================================================
+	if (!NAV::HasWaypoints() && actor == NPC && !NPC_Jumping() &&
+		actor->client->ps.groundEntityNum != ENTITYNUM_NONE && actor->client->moveType != MT_FLYSWIM &&
+		actor->waterlevel < 2 && !FlyingCreature(actor) && suser.mSpeed > 0.0f)
+	{
+		vec3_t direction;
+		VectorCopy(suser.mVelocity.v, direction);
+		direction[2] = 0.0f;
+		if (VectorNormalize(direction) > 0.0f)
+		{
+			const float clearance = GeometrySteeringClearance(actor, direction);
+			if (clearance < 36.0f)
+			{
+				GeometryPath& path = geometryPaths[actor->s.number];
+				const float* goal = path.pathActive && path.next < path.count ? path.points[path.next] : (path.directGoalValid ? path.directGoal : NULL);
+				if (goal && GeometryTryJump(actor, goal))
+				{
+					path.count = path.next = 0;
+				}
+				else if (clearance > 0.0f)
+				{
+					// Leave a braking margin inside the last verified footprint.
+					const float maxSpeed = (clearance - 6.0f) * 1000.0f / FRAMETIME;
+					const float velocity = sqrtf(actor->client->ps.velocity[0] * actor->client->ps.velocity[0] +
+						actor->client->ps.velocity[1] * actor->client->ps.velocity[1]);
+					if (velocity > maxSpeed)
+					{
+						actor->client->ps.velocity[0] *= maxSpeed / velocity;
+						actor->client->ps.velocity[1] *= maxSpeed / velocity;
+					}
+					if (suser.mSpeed > maxSpeed)
+					{
+						suser.mSpeed = maxSpeed;
+					}
+				}
+				else
+				{
+					path.count = path.next = 0;
+					path.directBlockedUntil = level.time + 2000;
+					actor->client->ps.velocity[0] = 0.0f;
+					actor->client->ps.velocity[1] = 0.0f;
+					suser.mSpeed = 0.0f;
+				}
+			}
+		}
+	}
 	if (!NPC_Jumping())
 	{
 		CVec3	MoveDir(suser.mVelocity);
@@ -4372,7 +5420,8 @@ void			STEER::DeActivate(gentity_t* actor, usercmd_t* ucmd)
 
 		// If We've Been Blocked For More Than 2 Seconds, May Want To Take Corrective Action
 		//-----------------------------------------------------------------------------------
-		if (STEER::HasBeenBlockedFor(actor, 2000))
+		if ((NAV::HasWaypoints() || actor->client->moveType == MT_FLYSWIM || FlyingCreature(actor)) &&
+			STEER::HasBeenBlockedFor(actor, 2000))
 		{
 			if (NAVDEBUG_showEnemyPath)
 			{
@@ -4461,6 +5510,14 @@ bool			STEER::SafeToGoTo(gentity_t* actor, const vec3_t& targetPosition, int tar
 	int		actorNode				= NAV::GetNearestNode(actor, true, targetNode);
 	float	actorToTargetDistance	= Distance(actor->currentOrigin,  targetPosition);
 
+	if (!NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM)
+	{
+		if (actorToTargetDistance >= 400.0f)
+		{
+			return false;
+		}
+		return GeometryDirectSegment(actor, targetPosition);
+	}
 
 	// Are They Close Enough To Just Go There
 	//----------------------------------------
@@ -4532,29 +5589,67 @@ bool			STEER::GoTo(gentity_t* actor,  gentity_t* target, float reachedRadius, bo
 		return true;
 	}
 
+	vec3_t targetPosition;
+	const bool projectedTarget = !NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM;
+	if (projectedTarget)
+	{
+		if (!GeometryTargetPosition(actor, target, targetPosition))
+		{
+			return false;
+		}
+	}
+	else
+	{
+		VectorCopy(target->currentOrigin, targetPosition);
+	}
+
 	// If Within Reached Radius, Just Stop Right Here
 	//------------------------------------------------
-	if (STEER::Reached(actor, target->currentOrigin, reachedRadius, (actor->client && actor->client->moveType==MT_FLYSWIM)))
+	if (STEER::Reached(actor, targetPosition, reachedRadius, (actor->client && actor->client->moveType==MT_FLYSWIM)) &&
+		(NAV::HasWaypoints() || actor->client->moveType == MT_FLYSWIM || GeometryDirectSegment(actor, targetPosition)))
 	{
-		NAV::ClearPath(actor);
+		GeometryClearPathPreservingDirectCheck(actor);
+		geometryPaths[actor->s.number].directProgressActive = false;
 		STEER::Stop(actor);
 		return true;
 	}
 
 	// Check To See If It Is Safe To Attempt Steering Toward The Target Position
 	//---------------------------------------------------------------------------
+	if (!NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM &&
+		(level.time < geometryPaths[actor->s.number].directBlockedUntil ||
+		 geometryPaths[actor->s.number].next < geometryPaths[actor->s.number].count || geometrySearches[actor->s.number]))
+	{
+		return false;
+	}
 	if (
 		//(target->client && target->client->ps.groundEntityNum==ENTITYNUM_NONE) ||
-		!STEER::SafeToGoTo(actor, target->currentOrigin, NAV::GetNearestNode(target))
- 		)
+		!STEER::SafeToGoTo(actor, targetPosition, NAV::GetNearestNode(target))
+		)
 	{
 		return false;
 	}
 
 	// Ok, It Is, So Clear The Path, And Go Toward Our Target
 	//--------------------------------------------------------
-	NAV::ClearPath(actor);
-	STEER::Persue(actor, target, reachedRadius*4.0f);
+	if (!NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM && !GeometryDirectProgress(actor))
+	{
+		return false;
+	}
+	GeometryClearPathPreservingDirectCheck(actor);
+	if (!NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM)
+	{
+		VectorCopy(targetPosition, geometryPaths[actor->s.number].directGoal);
+		geometryPaths[actor->s.number].directGoalValid = true;
+	}
+	if (projectedTarget || (!NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM))
+	{
+		STEER::Seek(actor, targetPosition, reachedRadius*4.0f);
+	}
+	else
+	{
+		STEER::Persue(actor, target, reachedRadius*4.0f);
+	}
 	if (avoidCollisions)
 	{
 		if (STEER::AvoidCollisions(actor, actor->client->leader)!=0.0f)
@@ -4577,15 +5672,23 @@ bool			STEER::GoTo(gentity_t* actor, const vec3_t& position, float reachedRadius
 {
 	// If Within Reached Radius, Just Stop Right Here
 	//------------------------------------------------
-	if (STEER::Reached(actor, position, reachedRadius, (actor->client && actor->client->moveType==MT_FLYSWIM)))
+	if (STEER::Reached(actor, position, reachedRadius, (actor->client && actor->client->moveType==MT_FLYSWIM)) &&
+		(NAV::HasWaypoints() || actor->client->moveType == MT_FLYSWIM || GeometryDirectSegment(actor, position)))
 	{
-		NAV::ClearPath(actor);
+		GeometryClearPathPreservingDirectCheck(actor);
+		geometryPaths[actor->s.number].directProgressActive = false;
 		STEER::Stop(actor);
 		return true;
 	}
 
 	// Check To See If It Is Safe To Attempt Steering Toward The Target Position
 	//---------------------------------------------------------------------------
+	if (!NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM &&
+		(level.time < geometryPaths[actor->s.number].directBlockedUntil ||
+		 geometryPaths[actor->s.number].next < geometryPaths[actor->s.number].count || geometrySearches[actor->s.number]))
+	{
+		return false;
+	}
 	if (!STEER::SafeToGoTo(actor, position, NAV::GetNearestNode(position)))
 	{
 		return false;
@@ -4593,7 +5696,16 @@ bool			STEER::GoTo(gentity_t* actor, const vec3_t& position, float reachedRadius
 
 	// Ok, It Is, So Clear The Path, And Go Toward Our Target
 	//--------------------------------------------------------
-	NAV::ClearPath(actor);
+	if (!NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM && !GeometryDirectProgress(actor))
+	{
+		return false;
+	}
+	GeometryClearPathPreservingDirectCheck(actor);
+	if (!NAV::HasWaypoints() && actor->client->moveType != MT_FLYSWIM)
+	{
+		VectorCopy(position, geometryPaths[actor->s.number].directGoal);
+		geometryPaths[actor->s.number].directGoalValid = true;
+	}
 	STEER::Seek(actor, position, reachedRadius*2.0f);
 	if (avoidCollisions)
 	{

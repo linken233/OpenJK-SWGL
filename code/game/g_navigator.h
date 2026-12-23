@@ -82,6 +82,7 @@ namespace NAV
 	bool			TestEdge( TNodeHandle NodeA, TNodeHandle NodeB, qboolean IsDebugEdge );
 	bool			LoadFromEntitiesAndSaveToFile(const char *filename, int checksum);
 	void			SpawnedPoint(gentity_t* ent, EPointType type=PT_WAYNODE);
+	bool			HasWaypoints();
 
 
 	////////////////////////////////////////////////////////////////////////////////////

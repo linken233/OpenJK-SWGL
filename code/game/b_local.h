@@ -176,6 +176,9 @@ qboolean NPC_JumpBackingUp( void );
 
 qboolean NPC_TryJump( gentity_t *goal,	float max_xy_dist = 0.0f, float max_z_diff = 0.0f );
 qboolean NPC_TryJump( const vec3_t& pos,float max_xy_dist = 0.0f, float max_z_diff = 0.0f );
+qboolean NPC_CanTryJump();
+qboolean NPC_TryGeometryJump( const vec3_t& pos );
+bool NAV_GeometrySafeFootprint( gentity_t *actor, const vec3_t position );
 
 //NPC_reactions
 

@@ -272,9 +272,16 @@ void NPC_BSAnimal_Default( void )
 				bool	onNbrPoints = (NAV::OnNeighboringPoints(NAV::GetNearestNode(NPC), leader->followPosWaypoint));
 				bool	leaderStop	= ((level.time - leader->lastMoveTime)>500);
 
+				if (!NAV::HasWaypoints())
+				{
+					if (!STEER::GoTo(NPC, leader, followDist) && !NAV::GoTo(NPC, leader))
+					{
+						STEER::Stop(NPC);
+					}
+				}
 				// If Close Enough, Dump Any Existing Path
 				//-----------------------------------------
-				if (inSeekRange || onNbrPoints)
+				else if (inSeekRange || onNbrPoints)
 				{
 					NAV::ClearPath(NPC);
 
