@@ -25,6 +25,10 @@ set(TestFiles
 	"main.cpp"
 	"safe/string.cpp"
 	"safe/limited_vector.cpp"
+	"shader_compat.cpp"
+	"${SharedDir}/qcommon/q_string.c"
+	"${SharedDir}/qcommon/q_color.c"
+	"${SharedDir}/qcommon/q_math.c"
 	"${SharedDir}/qcommon/safe/string.cpp"
 	)
 if(MSVC)
@@ -47,6 +51,7 @@ set(TestLibraries "${Boost_UNIT_TEST_FRAMEWORK_LIBRARY}")
 set(TestIncludeDirectories
 	"${Boost_INCLUDE_DIRS}"
 	"${SharedDir}"
+	"${SPDir}"
 	"${GSLIncludeDirectory}"
 	)
 set(TestDefines "${SharedDefines}")

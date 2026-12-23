@@ -24,6 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // cmodel.c -- model loading
 
 #include "cm_local.h"
+#include "qcommon/cm_shader_compat.h"
 #include "qcommon/ojk_saved_game.h"
 #include "qcommon/ojk_saved_game_helper.h"
 
@@ -116,7 +117,7 @@ void CMod_LoadShaders( lump_t *l, clipMap_t	&cm )
 	for ( i = 0; i < count; i++, in++, out++ )
 	{
 		Q_strncpyz(out->shader, in->shader, MAX_QPATH);
-		out->contentFlags = LittleLong( in->contentFlags );
+		out->contentFlags = CM_CompatibleShaderContents(out->shader, LittleLong( in->contentFlags ));
 		out->surfaceFlags = LittleLong( in->surfaceFlags );
 	}
 }
