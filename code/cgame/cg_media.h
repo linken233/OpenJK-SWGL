@@ -191,7 +191,6 @@ typedef struct {
 	qhandle_t	blueSaberCoreShader;
 	qhandle_t	purpleSaberGlowShader;
 	qhandle_t	purpleSaberCoreShader;
-	qhandle_t	unstableRedSaberGlowShader;
 	qhandle_t	unstableRedSaberCoreShader;
 	qhandle_t	blackSaberGlowShader;
 	qhandle_t	blackSaberCoreShader;
@@ -313,8 +312,12 @@ typedef struct {
 
 	//SFX Sabers
 	qhandle_t SaberTrailShader;
+	qhandle_t blackSaberTrailShader;
+	qhandle_t darkSaberTrailShader;
+	qhandle_t darkSaberBlurShader;
 	qhandle_t SaberBladeShader;
 	qhandle_t SaberEndShader;
+	qhandle_t blackSaberEndShader;
 
 	// sounds
 	sfxHandle_t disintegrateSound;

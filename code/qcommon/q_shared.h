@@ -329,11 +329,60 @@ typedef enum
 	SABER_GREEN,
 	SABER_BLUE,
 	SABER_PURPLE,
-	SABER_UNSTABLE_RED,
-	SABER_BLACK,
+	SABER_BLACK = 7,
 	SABER_DARKSABER,
-	SABER_RGB = (1 << 24)
+	SABER_CORE_COLOR_FIRST,
+	SABER_CORE_COLOR_LAST = SABER_CORE_COLOR_FIRST + 18 - 1,
+	SABER_RGB = (1 << 24),
+	SABER_RGB_CORE_COLOR_MAX = (1 << 27) - 1
 } saber_colors_t;
+
+typedef enum
+{
+	SABER_CORE_DEFAULT,
+	SABER_CORE_UNSTABLE,
+	SABER_CORE_BLACK
+} saber_core_t;
+
+// RGB retains its low 24 color bits and marker; bits 25-26 store the core.
+#define SABER_RGB_CORE_SHIFT 25
+#define SABER_RGB_CORE_MASK (3 << SABER_RGB_CORE_SHIFT)
+#define SABER_COLOR_STRING_SIZE 18
+#define SABER_LEGACY_UNSTABLE_COLOR 6
+
+QINLINE saber_colors_t Q_SaberBaseColor( saber_colors_t color )
+{
+	if ( color >= SABER_RGB )
+		return (saber_colors_t)(color & ~SABER_RGB_CORE_MASK);
+	if ( color >= SABER_CORE_COLOR_FIRST && color <= SABER_CORE_COLOR_LAST )
+		return (saber_colors_t)((color - SABER_CORE_COLOR_FIRST) % 6);
+	if ( color == SABER_LEGACY_UNSTABLE_COLOR )
+		return SABER_RED;
+	return color;
+}
+
+QINLINE saber_core_t Q_SaberCore( saber_colors_t color )
+{
+	int core = SABER_CORE_DEFAULT;
+	if ( color >= SABER_RGB )
+		core = (color & SABER_RGB_CORE_MASK) >> SABER_RGB_CORE_SHIFT;
+	else if ( color >= SABER_CORE_COLOR_FIRST && color <= SABER_CORE_COLOR_LAST )
+		core = 1 + (color - SABER_CORE_COLOR_FIRST) / 6;
+	else if ( color == SABER_LEGACY_UNSTABLE_COLOR )
+		core = SABER_CORE_UNSTABLE;
+	// Previously saved darksaber-core combinations retain their base color.
+	return core <= SABER_CORE_BLACK ? (saber_core_t)core : SABER_CORE_DEFAULT;
+}
+
+QINLINE saber_colors_t Q_SaberColorWithCore( saber_colors_t color, saber_core_t core )
+{
+	color = Q_SaberBaseColor( color );
+	if ( color >= SABER_RGB )
+		return (saber_colors_t)(color | (core << SABER_RGB_CORE_SHIFT));
+	if ( color < SABER_RED || color > SABER_PURPLE || core == SABER_CORE_DEFAULT )
+		return color;
+	return (saber_colors_t)(SABER_CORE_COLOR_FIRST + (core - 1) * 6 + color);
+}
 
 #define MAX_BATTERIES	2500
 
@@ -381,6 +430,11 @@ void	COM_MatchToken( char**buf_p, char *match );
 
 
 int Q_parseSaberColor(const char* p, float* color);/////// Jace Solaris
+qboolean Q_ParseSaberCore( const char *name, saber_core_t *core );
+qboolean Q_ParseNamedSaberColor( const char *name, saber_colors_t *color );
+const char *Q_NamedSaberColorString( saber_colors_t color );
+qboolean Q_FormatSaberColor( saber_colors_t color, char *out, int size );
+qboolean Q_HasSaberCorePrefix( const char *name );
 qboolean SkipBracedSection (const char **program, int depth);
 void SkipBracedSection (const char **program);
 void SkipRestOfLine ( const char **data );

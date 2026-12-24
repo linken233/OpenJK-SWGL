@@ -427,16 +427,13 @@ gentity_t *G_DropSaberItem( const char *saberType, saber_colors_t saberColor, ve
 			newItem->spawnflags |= 64;/*ITMSF_NOGLOW*/
 			newItem->NPC_type = G_NewString( saberType );//saberType
 			//FIXME: transfer per-blade color somehow?
-			if (saberColor >= SABER_RGB)
+			char colorName[SABER_COLOR_STRING_SIZE];
+			if ( !Q_FormatSaberColor( saberColor, colorName, sizeof(colorName) ) )
 			{
-				char rgbColor[8];
-				Com_sprintf(rgbColor, 8, "x%02x%02x%02x", saberColor & 0xff, (saberColor >> 8) & 0xff, (saberColor >> 16) & 0xff);
-				newItem->NPC_targetname = rgbColor;
+				gi.Printf( "Invalid saber color %d on dropped saber; using blue.\n", (int)saberColor );
+				Q_strncpyz( colorName, "blue", sizeof(colorName) );
 			}
-			else
-			{
-				newItem->NPC_targetname = (char *)saberColorStringForColor[saberColor];
-			}
+			newItem->NPC_targetname = G_NewString( colorName );
 			newItem->count = 1;
 			newItem->flags = FL_DROPPED_ITEM;
 			G_SpawnItem( newItem, FindItemForWeapon((int) WP_SABER ) );

@@ -10103,6 +10103,16 @@ extern cvar_t	*g_char_skin_legs;
 
 const char* GetSaberColor(int color)
 {
+	const char *name = Q_NamedSaberColorString( (saber_colors_t)color );
+	if ( name )
+		return name;
+	if ( color >= SABER_RGB )
+	{
+		char formatted[SABER_COLOR_STRING_SIZE];
+		if ( Q_FormatSaberColor( (saber_colors_t)color, formatted, sizeof(formatted) ) )
+			return va( "%s", formatted );
+		gi.Printf( "Could not format saber color %d.\n", color );
+	}
 	switch (color)
 	{
 		case SABER_RED:
@@ -10117,8 +10127,6 @@ const char* GetSaberColor(int color)
 			return "blue";
 		case SABER_PURPLE:
 			return "purple";
-		case SABER_UNSTABLE_RED:
-			return "unstable_red";
 		case SABER_DARKSABER:
 			return "darksaber";
 		case SABER_BLACK:

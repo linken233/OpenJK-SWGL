@@ -125,6 +125,8 @@ static void		UI_GetCharacterCustomization( void );
 static void		UI_RandomSkin(void);
 static void		UI_RandomRGB(void);
 static void		UI_RGBSaberCvars(void);
+static qboolean UI_FormatRGBSaberColor( int saberNum, char *out, int size );
+static void		UI_SetSaberCore( int saberNum, const char *option );
 static void		UI_UpdateSaberCvars ( void );
 static void		UI_GetSaberCvars ( void );
 static void		UI_ResetSaberCvars ( void );
@@ -1742,6 +1744,16 @@ static qboolean UI_RunMenuScript ( const char **args )
 	if (!String_Parse(args, &name))
 	{
 		return qfalse;
+	}
+
+	if ( !Q_stricmp(name, "saber_core") || !Q_stricmp(name, "saber2_core") )
+	{
+		const char *option;
+		if ( String_Parse(args, &option) )
+			UI_SetSaberCore( !Q_stricmp(name, "saber2_core") ? 1 : 0, option );
+		else
+			Com_Printf( "uiScript %s requires default, normal, unstable, or black.\n", name );
+		return qtrue;
 	}
 
 		if (UI_LightEdit_RunScript(name))
@@ -6363,9 +6375,10 @@ static void UI_UpdateNPCCvars()
 	Cvar_Set("g_NPCweapon", Cvar_VariableString("ui_npc_weapon"));
 	Cvar_Set("g_NPCsaber", Cvar_VariableString("ui_saber"));
 	Cvar_Set("g_NPCtargetname", Cvar_VariableString("ui_npc_targetname"));
-	Cvar_Set("g_NPCsabercolor", Cvar_VariableString("ui_saber_color"));
+	char rgbColor[SABER_COLOR_STRING_SIZE];
+	Cvar_Set("g_NPCsabercolor", UI_FormatRGBSaberColor(0, rgbColor, sizeof(rgbColor)) ? rgbColor : Cvar_VariableString("ui_saber_color"));
 	Cvar_Set("g_NPCsabertwo", Cvar_VariableString("ui_saber2"));
-	Cvar_Set("g_NPCsabertwocolor", Cvar_VariableString("ui_saber2_color"));
+	Cvar_Set("g_NPCsabertwocolor", UI_FormatRGBSaberColor(1, rgbColor, sizeof(rgbColor)) ? rgbColor : Cvar_VariableString("ui_saber2_color"));
 	Cvar_Set("g_NPCLightningColor", Cvar_VariableString("ui_lightning_color"));
 	Cvar_Set("g_NPCmoveset", Cvar_VariableString("ui_char_moveset"));
 	Cvar_Set("g_NPCspawnscript", Cvar_VariableString("ui_npc_spawnscript"));
@@ -6858,6 +6871,63 @@ static void UI_GetCharacterCustomization(void)
 
 extern saber_colors_t TranslateSaberColor( const char *name );
 
+static qboolean UI_FormatRGBSaberColor( int saberNum, char *out, int size )
+{
+	const char *const colors[] = { "ui_saber_color", "ui_saber2_color" };
+	const char *const components[2][3] = {
+		{ "ui_rgb_saber_red", "ui_rgb_saber_green", "ui_rgb_saber_blue" },
+		{ "ui_rgb_saber2_red", "ui_rgb_saber2_green", "ui_rgb_saber2_blue" }
+	};
+	const saber_colors_t current = TranslateSaberColor( Cvar_VariableString( colors[saberNum] ) );
+	if ( current < SABER_RGB )
+		return qfalse;
+	int rgb = SABER_RGB;
+	for ( int i = 0; i < 3; ++i )
+	{
+		const int value = Cvar_VariableIntegerValue( components[saberNum][i] );
+		const int clamped = Com_Clampi( 0, 255, value );
+		if ( value != clamped ) Cvar_SetValue( components[saberNum][i], clamped );
+		rgb |= clamped << (8 * i);
+	}
+	if ( !Q_FormatSaberColor( Q_SaberColorWithCore( (saber_colors_t)rgb, Q_SaberCore( current ) ), out, size ) )
+	{
+		Com_Printf( "Could not format RGB saber color.\n" );
+		return qfalse;
+	}
+	return qtrue;
+}
+
+static void UI_SetSaberCore( int saberNum, const char *option )
+{
+	const char *const colors[] = { "ui_saber_color", "ui_saber2_color" };
+	saber_core_t core;
+	if ( !Q_ParseSaberCore( option, &core ) )
+	{
+		Com_Printf( "Invalid saber core '%s'; choose default, normal, unstable, or black.\n", option );
+		return;
+	}
+
+	char rgbColor[SABER_COLOR_STRING_SIZE];
+	const char *name = Cvar_VariableString( colors[saberNum] );
+	if ( UI_FormatRGBSaberColor( saberNum, rgbColor, sizeof(rgbColor) ) )
+		name = rgbColor;
+	const saber_colors_t color = TranslateSaberColor( name );
+	const saber_colors_t base = Q_SaberBaseColor( color );
+	if ( (base < SABER_RED || base > SABER_PURPLE) && base < SABER_RGB )
+	{
+		Com_Printf( "Saber core selection requires a standard or RGB color.\n" );
+		return;
+	}
+
+	char formatted[SABER_COLOR_STRING_SIZE];
+	if ( !Q_FormatSaberColor( Q_SaberColorWithCore( color, core ), formatted, sizeof(formatted) ) )
+	{
+		Com_Printf( "Could not format saber core selection.\n" );
+		return;
+	}
+	Cvar_Set( colors[saberNum], formatted );
+}
+
 static void UI_UpdateSaberCvars ( void )
 {
 	if (!Cvar_VariableIntegerValue("ui_saber_edit") && !Cvar_VariableIntegerValue("ui_npc_menu"))
@@ -6869,52 +6939,11 @@ static void UI_UpdateSaberCvars ( void )
 		Cvar_Set("g_saber2_color", Cvar_VariableString("ui_saber2_color"));
 	}
 
-	if (TranslateSaberColor(Cvar_VariableString("ui_saber_color")) >= SABER_RGB)
-	{
-		char rgbColor[8];
-
-		if(Cvar_VariableIntegerValue("ui_rgb_saber_red") < 0)
-			Cvar_Set("ui_rgb_saber_red", 0);
-		if (Cvar_VariableIntegerValue("ui_rgb_saber_green") < 0)
-			Cvar_Set("ui_rgb_saber_green", 0);
-		if (Cvar_VariableIntegerValue("ui_rgb_saber_blue") < 0)
-			Cvar_Set("ui_rgb_saber_blue", 0);
-
-		Com_sprintf(rgbColor, 8, "x%02x%02x%02x", Cvar_VariableIntegerValue("ui_rgb_saber_red"),
-					(Cvar_VariableIntegerValue("ui_rgb_saber_green")),
-					(Cvar_VariableIntegerValue("ui_rgb_saber_blue")));
-		if (!Cvar_VariableIntegerValue("ui_npc_menu"))
-		{
-			Cvar_Set("g_saber_color", rgbColor);
-		}
-		else
-		{
-			Cvar_Set("g_NPCsabercolor", rgbColor);
-		}
-	}
-
-	if (TranslateSaberColor(Cvar_VariableString("ui_saber2_color")) >= SABER_RGB)
-	{
-		if (Cvar_VariableIntegerValue("ui_rgb_saber2_red") < 0)
-			Cvar_Set("ui_rgb_saber2_red", 0);
-		if (Cvar_VariableIntegerValue("ui_rgb_saber2_green") < 0)
-			Cvar_Set("ui_rgb_saber2_green", 0);
-		if (Cvar_VariableIntegerValue("ui_rgb_saber2_blue") < 0)
-			Cvar_Set("ui_rgb_saber2_blue", 0);
-
-		char rgbColor[8];
-		Com_sprintf(rgbColor, 8, "x%02x%02x%02x", Cvar_VariableIntegerValue("ui_rgb_saber2_red"),
-					(Cvar_VariableIntegerValue("ui_rgb_saber2_green")),
-					(Cvar_VariableIntegerValue("ui_rgb_saber2_blue")));
-		if (!Cvar_VariableIntegerValue("ui_npc_menu"))
-		{
-			Cvar_Set( "g_saber2_color", rgbColor );
-		}
-		else
-		{
-			Cvar_Set("g_NPCsabertwocolor", rgbColor);
-		}
-	}
+	char rgbColor[SABER_COLOR_STRING_SIZE];
+	if ( UI_FormatRGBSaberColor( 0, rgbColor, sizeof(rgbColor) ) )
+		Cvar_Set( Cvar_VariableIntegerValue("ui_npc_menu") ? "g_NPCsabercolor" : "g_saber_color", rgbColor );
+	if ( UI_FormatRGBSaberColor( 1, rgbColor, sizeof(rgbColor) ) )
+		Cvar_Set( Cvar_VariableIntegerValue("ui_npc_menu") ? "g_NPCsabertwocolor" : "g_saber2_color", rgbColor );
 
 	if (!Cvar_VariableString("ui_saber2"))
 	{
@@ -10115,6 +10144,7 @@ static void UI_WriteCharacterCvars(fileHandle_t file)
 	for (size_t i = 0; i < count; ++i)
 	{
 		const char* value = Cvar_VariableString(cvars[i]);
+		char rgbColor[SABER_COLOR_STRING_SIZE];
 
 		// Don't write secondary saber cvars if they are empty (or set to the placeholder "empty")
 		if ((Q_stricmp(cvars[i], "ui_saber2") == 0 || Q_stricmp(cvars[i], "ui_saber2_color") == 0))
@@ -10133,47 +10163,10 @@ static void UI_WriteCharacterCvars(fileHandle_t file)
 			}
 		}
 
-		if (Q_stricmp(cvars[i], "ui_saber_color") == 0)
-		{
-			if (TranslateSaberColor(Cvar_VariableString("ui_saber_color")) >= SABER_RGB)
-			{
-				char rgbColor[8];
-
-				if (Cvar_VariableIntegerValue("ui_rgb_saber_red") < 0)
-					Cvar_Set("ui_rgb_saber_red", 0);
-				if (Cvar_VariableIntegerValue("ui_rgb_saber_green") < 0)
-					Cvar_Set("ui_rgb_saber_green", 0);
-				if (Cvar_VariableIntegerValue("ui_rgb_saber_blue") < 0)
-					Cvar_Set("ui_rgb_saber_blue", 0);
-
-				Com_sprintf(rgbColor, 8, "x%02x%02x%02x", Cvar_VariableIntegerValue("ui_rgb_saber_red"),
-					(Cvar_VariableIntegerValue("ui_rgb_saber_green")),
-					(Cvar_VariableIntegerValue("ui_rgb_saber_blue")));
-
-				value = rgbColor;
-			}
-		}
-
-		if (Q_stricmp(cvars[i], "ui_saber2_color") == 0)
-		{
-			if (TranslateSaberColor(Cvar_VariableString("ui_saber2_color")) >= SABER_RGB)
-			{
-				char rgbColor[8];
-
-				if (Cvar_VariableIntegerValue("ui_rgb_saber2_red") < 0)
-					Cvar_Set("ui_rgb_saber2_red", 0);
-				if (Cvar_VariableIntegerValue("ui_rgb_saber2_green") < 0)
-					Cvar_Set("ui_rgb_saber2_green", 0);
-				if (Cvar_VariableIntegerValue("ui_rgb_saber2_blue") < 0)
-					Cvar_Set("ui_rgb_saber2_blue", 0);
-
-				Com_sprintf(rgbColor, 8, "x%02x%02x%02x", Cvar_VariableIntegerValue("ui_rgb_saber2_red"),
-					(Cvar_VariableIntegerValue("ui_rgb_saber2_green")),
-					(Cvar_VariableIntegerValue("ui_rgb_saber2_blue")));
-
-				value = rgbColor;
-			}
-		}
+		if ( !Q_stricmp( cvars[i], "ui_saber_color" ) && UI_FormatRGBSaberColor( 0, rgbColor, sizeof(rgbColor) ) )
+			value = rgbColor;
+		else if ( !Q_stricmp( cvars[i], "ui_saber2_color" ) && UI_FormatRGBSaberColor( 1, rgbColor, sizeof(rgbColor) ) )
+			value = rgbColor;
 
 
 		// write as: <cvar> <value>\n

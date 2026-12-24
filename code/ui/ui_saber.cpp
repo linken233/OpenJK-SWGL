@@ -62,7 +62,6 @@ static qhandle_t blueSaberGlowShader;
 static qhandle_t blueSaberCoreShader;
 static qhandle_t purpleSaberGlowShader;
 static qhandle_t purpleSaberCoreShader;
-static qhandle_t unstableRedSaberGlowShader;
 static qhandle_t unstableRedSaberCoreShader;
 static qhandle_t blackSaberGlowShader;
 static qhandle_t blackSaberCoreShader;
@@ -88,7 +87,6 @@ void UI_CacheSaberGlowGraphics( void )
 	blueSaberCoreShader		= re.RegisterShader( "gfx/effects/sabers/blue_line" );
 	purpleSaberGlowShader		= re.RegisterShader( "gfx/effects/sabers/purple_glow" );
 	purpleSaberCoreShader		= re.RegisterShader( "gfx/effects/sabers/purple_line" );
-	unstableRedSaberGlowShader = re.RegisterShader("gfx/effects/sabers/unstable_red_glow");
 	unstableRedSaberCoreShader = re.RegisterShader("gfx/effects/sabers/unstable_red_line");
 	blackSaberGlowShader		= re.RegisterShader( "gfx/effects/sabers/black_glow" );
 	blackSaberCoreShader		= re.RegisterShader( "gfx/effects/sabers/black_line" );
@@ -387,7 +385,7 @@ void UI_DoSFXSaber( vec3_t blade_muz, vec3_t blade_dir, float lengthMax, float r
 		return;
 	}
 
-	switch( color )
+	switch( Q_SaberBaseColor( color ) )
 	{
 		case SABER_RED:
 			glow = re.RegisterShader( "gfx/effects/sabers/red_glow" );
@@ -419,11 +417,6 @@ void UI_DoSFXSaber( vec3_t blade_muz, vec3_t blade_dir, float lengthMax, float r
 			blade = re.RegisterShader( "gfx/effects/sabers/blue_line" );
 			SaberBladeShader = re.RegisterShader("SFX_Sabers/saber_blade");
 			break;
-		case SABER_UNSTABLE_RED:
-			glow = re.RegisterShader("gfx/effects/sabers/unstable_red_glow");
-			blade = re.RegisterShader("gfx/effects/sabers/unstable_red_line");
-			SaberBladeShader = re.RegisterShader("SFX_Sabers/saber_blade_unstable");
-			break;
 		case SABER_BLACK:
 			glow = re.RegisterShader( "gfx/effects/sabers/black_glow" );
 			blade = re.RegisterShader( "gfx/effects/sabers/black_line" );
@@ -439,6 +432,13 @@ void UI_DoSFXSaber( vec3_t blade_muz, vec3_t blade_dir, float lengthMax, float r
 			blade = re.RegisterShader( "gfx/effects/sabers/rgb_line" );
 			SaberBladeShader = re.RegisterShader("SFX_Sabers/saber_blade");
 			break;
+	}
+
+	switch ( Q_SaberCore( color ) )
+	{
+	case SABER_CORE_UNSTABLE: SaberBladeShader = re.RegisterShader("SFX_Sabers/saber_blade_unstable"); break;
+	case SABER_CORE_BLACK: SaberBladeShader = re.RegisterShader("SFX_Sabers/saber_blade_black"); break;
+	default: break;
 	}
 
 	VectorMA( blade_muz, blade_len * 0.5f, blade_dir, mid );
@@ -482,11 +482,17 @@ void UI_DoSFXSaber( vec3_t blade_muz, vec3_t blade_dir, float lengthMax, float r
 					saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
 					saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
 				}
-				else
+				else if (whichSaber == 1)
 				{
 					saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
 					saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
 					saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
+				}
+				else
+				{
+					saber.shaderRGBA[0] = (color & 0xff) * effectalpha;
+					saber.shaderRGBA[1] = ((color >> 8) & 0xff) * effectalpha;
+					saber.shaderRGBA[2] = ((color >> 16) & 0xff) * effectalpha;
 				}
 			}
 
@@ -526,7 +532,7 @@ void UI_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 	// Find the midpoint of the saber for lighting purposes
 	VectorMA( origin, length * 0.5f, dir, mid );
 
-	switch( color )
+	switch( Q_SaberBaseColor( color ) )
 	{
 		case SABER_RED:
 			glow = redSaberGlowShader;
@@ -558,11 +564,6 @@ void UI_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 			blade = purpleSaberCoreShader;
 			VectorSet( rgb, 0.9f, 0.2f, 1.0f );
 			break;
-		case SABER_UNSTABLE_RED:
-			glow = unstableRedSaberGlowShader;
-			blade = unstableRedSaberCoreShader;
-			VectorSet(rgb, 1.0f, 0.2f, 0.2f);
-			break;
 		case SABER_BLACK:
 			glow = blackSaberGlowShader;
 			blade = blackSaberCoreShader;
@@ -577,6 +578,13 @@ void UI_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 			glow = rgbSaberGlowShader;
 			blade = rgbSaberCoreShader;
 			break;
+	}
+
+	switch ( Q_SaberCore( color ) )
+	{
+	case SABER_CORE_UNSTABLE: blade = unstableRedSaberCoreShader; break;
+	case SABER_CORE_BLACK: blade = blackSaberCoreShader; break;
+	default: break;
 	}
 
 	memset( &saber, 0, sizeof( refEntity_t ));
@@ -618,11 +626,17 @@ void UI_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 			saber.shaderRGBA[1] = ui_rgb_saber_green.integer;
 			saber.shaderRGBA[2] = ui_rgb_saber_blue.integer;
 		}
-		else
+		else if (whichSaber == 1)
 		{
 			saber.shaderRGBA[0] = ui_rgb_saber2_red.integer;
 			saber.shaderRGBA[1] = ui_rgb_saber2_green.integer;
 			saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer;
+		}
+		else
+		{
+			saber.shaderRGBA[0] = color & 0xff;
+			saber.shaderRGBA[1] = (color >> 8) & 0xff;
+			saber.shaderRGBA[2] = (color >> 16) & 0xff;
 		}
 	}
 
@@ -633,6 +647,8 @@ void UI_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 	VectorMA( origin, -1, dir, saber.oldorigin );
 	saber.customShader = blade;
 	saber.reType = RT_LINE;
+	if ( color >= SABER_RGB && Q_SaberCore( color ) != SABER_CORE_DEFAULT )
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = 0xff;
 	radiusStart = radius/3.0f;
 	saber.radius = (radiusStart + Q_flrand(-1.0f, 1.0f) * radiusRange)*radiusmult;
 //	saber.radius = (1.0 + Q_flrand(-1.0f, 1.0f) * 0.2f)*radiusmult;
@@ -642,33 +658,13 @@ void UI_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 
 saber_colors_t TranslateSaberColor( const char *name )
 {
-	if ( !Q_stricmp( name, "red" ) )
+	saber_colors_t namedColor;
+	if ( Q_ParseNamedSaberColor( name, &namedColor ) )
+		return namedColor;
+	if ( Q_HasSaberCorePrefix( name ) )
 	{
-		return SABER_RED;
-	}
-	if ( !Q_stricmp( name, "orange" ) )
-	{
-		return SABER_ORANGE;
-	}
-	if ( !Q_stricmp( name, "yellow" ) )
-	{
-		return SABER_YELLOW;
-	}
-	if ( !Q_stricmp( name, "green" ) )
-	{
-		return SABER_GREEN;
-	}
-	if ( !Q_stricmp( name, "blue" ) )
-	{
+		ui.Printf( "Invalid saber color '%s': use unstable_ or black_ followed by a default color or xRRGGBB.\n", name );
 		return SABER_BLUE;
-	}
-	if ( !Q_stricmp( name, "purple" ) )
-	{
-		return SABER_PURPLE;
-	}
-	if (!Q_stricmp(name, "unstable_red"))
-	{
-		return SABER_UNSTABLE_RED;
 	}
 	if ( !Q_stricmp( name, "black" ) )
 	{
@@ -878,7 +874,7 @@ void UI_SaberDrawBlade( itemDef_t *item, char *saberName, int saberModel, saberT
 	const char* saberColorCvars[] = { "ui_saber_color", "ui_saber2_color", "ui_saber3_color", "ui_saber4_color" };
 	const char* saberCvars[] = { "ui_saber", "ui_saber2", "ui_saber3", "ui_saber4" };
 	saberSlot = (saberSlot >= 0 && saberSlot < 4) ? saberSlot : 0;
-	const int whichSaber = saberSlot & 1;
+	int whichSaber = saberSlot;
 	DC->getCVarString(saberColorCvars[saberSlot], bladeColorString, sizeof(bladeColorString));
 	if (!(item->flags & ITF_ISCHARACTER) && saberSlot >= 2)
 	{
@@ -1084,13 +1080,19 @@ void UI_SaberDrawBlade( itemDef_t *item, char *saberName, int saberModel, saberT
 	if (!Q_stricmp(saberName, "grievous_right"))
 	{
 		if (!Q_stricmp(tagName, "*blade2"))
+		{
 			bladeColor = TranslateSaberColor(Cvar_VariableString("ui_saber2_color"));
+			whichSaber = 1;
+		}
 	}
-	
+
 	else if (!Q_stricmp(saberName, "grievous_left"))
 	{
 		if (!Q_stricmp(tagName, "*blade2"))
+		{
 			bladeColor = TranslateSaberColor(Cvar_VariableString("ui_saber_color"));
+			whichSaber = 0;
+		}
 	}
 
 	if (ui_SFXSabers.integer)

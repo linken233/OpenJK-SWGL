@@ -1354,6 +1354,11 @@ static inline void write_poly_info( uint32_t *sprite_info, const rtx_material_t 
 static void vk_rtx_get_saber_lights_color( vec3_t rgb, refEntity_t *e )
 {
 	// e->customSkin = saber color type sett in cg_player.c
+	if ( e->customSkin >= SABER_RGB )
+	{
+		VectorSet( rgb, e->shaderRGBA[0] / 255.0f, e->shaderRGBA[1] / 255.0f, e->shaderRGBA[2] / 255.0f );
+		return;
+	}
 	switch ( (saber_colors_t)e->customSkin )
 	{
 		case SABER_RED:
@@ -1377,16 +1382,7 @@ static void vk_rtx_get_saber_lights_color( vec3_t rgb, refEntity_t *e )
 		case SABER_BLACK:
 			VectorSet( rgb, 1.0f, 1.0f, 1.0f );
 			break;
-		case SABER_RGB:
-			VectorSet( rgb, 
-				e->shaderRGBA[0] / 255.0f,
-				e->shaderRGBA[1] / 255.0f,
-				e->shaderRGBA[2] / 255.0f
-			);
-			break;
-		// SABER_FLAME1/ELEC1/FLAME2/ELEC2 are MP-only styles; SP's saber_colors_t has
-		// SABER_UNSTABLE_RED, SABER_BLACK and SABER_DARKSABER in their place. Their case
-		// produced this same default colour upstream, so dropping them changes nothing.
+		// MP-only saber styles are not part of SP's saber_colors_t.
 		default:
 			VectorSet( rgb, 0.2f, 0.4f, 1.0f );
 			break;

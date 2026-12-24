@@ -468,6 +468,7 @@ static const char *gcmds[] = {
 	"runscript",
 	"saber",
 	"saberColor",
+	"saberCore",
 	"saberblade",
 	"scale",
 	"secrets",

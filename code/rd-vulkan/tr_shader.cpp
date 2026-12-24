@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "tr_local.h"
+#include "../rd-common/tr_saber_sort.h"
 
 // tr_shader.c -- this file deals with the parsing and definition of shaders
 
@@ -4397,6 +4398,11 @@ shader_t *FinishShader( void )
 					{
 						// GL_ONE GL_ONE needs to come a bit later
 						shader.sort = SS_BLEND1;
+					}
+					else if ( blendSrcBits == GLS_SRCBLEND_SRC_ALPHA && blendDstBits == GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA
+						&& R_IsBlackSaberCoreShader( shader.name ) )
+					{
+						shader.sort = SS_BLEND2;
 					}
 					else
 					{

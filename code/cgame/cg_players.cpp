@@ -25,6 +25,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #define	CG_PLAYERS_CPP
 #include "cg_media.h"
+#include "cg_saber_trail.h"
 #include "FxScheduler.h"
 #include "../game/ghoul2_shared.h"
 #include "../game/anims.h"
@@ -5878,7 +5879,7 @@ void CG_SaberDoWeaponHitMarks( gclient_t *client, gentity_t *saberEnt, gentity_t
 
 static void CG_RGBForSaberColor( saber_colors_t color, vec3_t rgb )
 {
-	switch( color )
+	switch( Q_SaberBaseColor( color ) )
 	{
 		case SABER_RED:
 			VectorSet( rgb, 1.0f, 0.2f, 0.2f );
@@ -5897,9 +5898,6 @@ static void CG_RGBForSaberColor( saber_colors_t color, vec3_t rgb )
 			break;
 		case SABER_PURPLE:
 			VectorSet( rgb, 0.9f, 0.2f, 1.0f );
-			break;
-		case SABER_UNSTABLE_RED:
-			VectorSet(rgb, 1.0f, 0.2f, 0.2f);
 			break;
 		case SABER_BLACK:
 			VectorSet(rgb, 1.0f, 1.0f, 1.0f );
@@ -6057,67 +6055,33 @@ void CG_DoSFXSaber( vec3_t blade_muz, vec3_t blade_tip, vec3_t trail_tip, vec3_t
 	VectorNormalize(end_dir);
 	VectorNormalize(base_dir);
 
-	switch( color )
+	cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade");
+	switch( Q_SaberBaseColor( color ) )
 	{
-		case SABER_RED:
-			glow = cgs.media.redSaberGlowShader;
-			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail");
-			break;
-		case SABER_ORANGE:
-			glow = cgs.media.orangeSaberGlowShader;
-			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail");
-			break;
-		case SABER_YELLOW:
-			glow = cgs.media.yellowSaberGlowShader;
-			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail");
-			break;
-		case SABER_GREEN:
-			glow = cgs.media.greenSaberGlowShader;
-			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail");
-			break;
-		case SABER_PURPLE:
-			glow = cgs.media.purpleSaberGlowShader;
-			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail");
-			break;
-		case SABER_BLUE:
-			glow = cgs.media.blueSaberGlowShader;
-			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail");
-			break;
-		case SABER_UNSTABLE_RED:
-			glow = cgs.media.redSaberGlowShader;
-			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade_unstable");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail");
-			break;
+		case SABER_RED: glow = cgs.media.redSaberGlowShader; break;
+		case SABER_ORANGE: glow = cgs.media.orangeSaberGlowShader; break;
+		case SABER_YELLOW: glow = cgs.media.yellowSaberGlowShader; break;
+		case SABER_GREEN: glow = cgs.media.greenSaberGlowShader; break;
+		case SABER_PURPLE: glow = cgs.media.purpleSaberGlowShader; break;
+		case SABER_BLUE: glow = cgs.media.blueSaberGlowShader; break;
 		case SABER_BLACK:
 			glow = cgs.media.blackSaberGlowShader;
 			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade_black");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end_black");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail_black");
 			break;
 		case SABER_DARKSABER:
 			glow = cgs.media.darkSaberGlowShader;
 			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/darksaber_line");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/darksabertrail");
 			break;
 		default://SABER_RGB
 			glow = cgs.media.rgbSaberGlowShader;
-			cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade");
-			cgs.media.SaberEndShader = cgi_R_RegisterShader("SFX_Sabers/saber_end");
-			cgs.media.SaberTrailShader = cgi_R_RegisterShader("SFX_Sabers/saber_trail");
 			break;
+	}
+
+	switch ( Q_SaberCore( color ) )
+	{
+	case SABER_CORE_UNSTABLE: cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade_unstable"); break;
+	case SABER_CORE_BLACK: cgs.media.SaberBladeShader = cgi_R_RegisterShader("SFX_Sabers/saber_blade_black"); break;
+	default: break;
 	}
 
 	VectorMA( blade_muz, blade_len * 0.5f, blade_dir, mid );
@@ -6220,7 +6184,7 @@ void CG_DoSFXSaber( vec3_t blade_muz, vec3_t blade_tip, vec3_t trail_tip, vec3_t
 			VectorCopy( blade_muz, saber.origin );
 			VectorCopy( blade_dir, saber.axis[0] );
 			saber.reType = RT_SABER_GLOW;
-			saber.customSkin = color;	// the renderer's path tracer reads the blade colour from here
+			saber.customSkin = Q_SaberBaseColor( color );	// the renderer's path tracer reads the blade colour from here
 			saber.customShader = glow;
 			saber.shaderRGBA[0] = 0xff * effectalpha;
 			saber.shaderRGBA[1] = 0xff * effectalpha;
@@ -6261,7 +6225,7 @@ void CG_DoSFXSaber( vec3_t blade_muz, vec3_t blade_tip, vec3_t trail_tip, vec3_t
 			VectorCopy( trail_muz, saber.origin );
 			VectorCopy( trail_dir, saber.axis[0] );
 			saber.reType = RT_SABER_GLOW;
-			saber.customSkin = color;	// the renderer's path tracer reads the blade colour from here
+			saber.customSkin = Q_SaberBaseColor( color );	// the renderer's path tracer reads the blade colour from here
 			saber.customShader = glow;
 			saber.shaderRGBA[0] = 0xff * effectalpha;
 			saber.shaderRGBA[1] = 0xff * effectalpha;
@@ -6306,7 +6270,7 @@ void CG_DoSFXSaber( vec3_t blade_muz, vec3_t blade_tip, vec3_t trail_tip, vec3_t
 			VectorMA( blade_muz, ((effectradius*AngleScale)/2), base_dir, saber.origin );
 			VectorCopy( base_dir, saber.axis[0] );
 			saber.reType = RT_SABER_GLOW;
-			saber.customSkin = color;	// the renderer's path tracer reads the blade colour from here
+			saber.customSkin = Q_SaberBaseColor( color );	// the renderer's path tracer reads the blade colour from here
 			saber.customShader = glow;
 			saber.shaderRGBA[0] = 0xff * effectalpha;
 			saber.shaderRGBA[1] = 0xff * effectalpha;
@@ -6384,7 +6348,7 @@ void CG_DoSFXSaber( vec3_t blade_muz, vec3_t blade_tip, vec3_t trail_tip, vec3_t
 			VectorMA( blade_tip, ((effectradius*AngleScale)/2), end_dir, saber.origin );
 			VectorCopy( end_dir, saber.axis[0] );
 			saber.reType = RT_SABER_GLOW;
-			saber.customSkin = color;	// the renderer's path tracer reads the blade colour from here
+			saber.customSkin = Q_SaberBaseColor( color );	// the renderer's path tracer reads the blade colour from here
 			saber.customShader = glow;
 			saber.shaderRGBA[0] = 0xff * effectalpha;
 			saber.shaderRGBA[1] = 0xff * effectalpha;
@@ -6405,7 +6369,8 @@ void CG_DoSFXSaber( vec3_t blade_muz, vec3_t blade_tip, vec3_t trail_tip, vec3_t
 		VectorMA( blade_tip, end_len, end_dir, saber.origin );
 		VectorMA( blade_tip, -0.1f, end_dir, saber.oldorigin );/////// Jace Solaris fix
 
-		saber.customShader = cgs.media.SaberEndShader;
+		saber.customShader = CG_SaberTrailShader( color, cgs.media.SaberEndShader,
+			cgs.media.blackSaberEndShader, cgs.media.SaberEndShader );
 		saber.reType = RT_LINE;
 
 		if(end_len > 9)
@@ -6454,7 +6419,7 @@ static void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax
 	// Find the midpoint of the saber for lighting purposes
 	VectorMA( origin, length * 0.5f, dir, mid );
 
-	switch( color )
+	switch( Q_SaberBaseColor( color ) )
 	{
 		case SABER_RED:
 			glow = cgs.media.redSaberGlowShader;
@@ -6480,10 +6445,6 @@ static void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax
 			glow = cgs.media.purpleSaberGlowShader;
 			blade = cgs.media.purpleSaberCoreShader;
 			break;
-		case SABER_UNSTABLE_RED:
-			glow = cgs.media.unstableRedSaberGlowShader;
-			blade = cgs.media.unstableRedSaberCoreShader;
-			break;
 		case SABER_BLACK:
 			glow = cgs.media.blackSaberGlowShader;
 			blade = cgs.media.blackSaberCoreShader;
@@ -6496,6 +6457,13 @@ static void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax
 			glow = cgs.media.rgbSaberGlowShader;
 			blade = cgs.media.rgbSaberCoreShader;
 			break;
+	}
+
+	switch ( Q_SaberCore( color ) )
+	{
+	case SABER_CORE_UNSTABLE: blade = cgs.media.unstableRedSaberCoreShader; break;
+	case SABER_CORE_BLACK: blade = cgs.media.blackSaberCoreShader; break;
+	default: break;
 	}
 
 	// always add a light because sabers cast a nice glow before they slice you in half!!  or something...
@@ -6533,7 +6501,7 @@ static void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax
 	VectorCopy( origin, saber.origin );
 	VectorCopy( dir, saber.axis[0] );
 	saber.reType = RT_SABER_GLOW;
-	saber.customSkin = color;	// the renderer's path tracer reads the blade colour from here
+	saber.customSkin = Q_SaberBaseColor( color );	// the renderer's path tracer reads the blade colour from here
 	saber.customShader = glow;
 	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
 	saber.renderfx = rfx;
@@ -6552,6 +6520,8 @@ static void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax
 	VectorMA( origin, -1, dir, saber.oldorigin );
 	saber.customShader = blade;
 	saber.reType = RT_LINE;
+	if ( color >= SABER_RGB && Q_SaberCore( color ) != SABER_CORE_DEFAULT )
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = 0xff;
 	radiusStart = radius/3.0f;
 	saber.radius = (radiusStart + Q_flrand(-1.0f, 1.0f) * radiusRange)*radiusmult;
 //	saber.radius = (1.0 + Q_flrand(-1.0f, 1.0f) * 0.2f)*radiusmult;
@@ -7329,7 +7299,7 @@ if (cg_SFXSabers.integer == 0)
 					&& ( !WP_SaberBladeUseSecondBladeStyle( &client->ps.saber[saberNum], bladeNum ) || client->ps.saber[saberNum].trailStyle2 != 1 )
 				   )
 				{
-					switch( client->ps.saber[saberNum].blade[bladeNum].color )
+					switch( Q_SaberBaseColor( client->ps.saber[saberNum].blade[bladeNum].color ) )
 					{
 						case SABER_RED:
 							VectorSet( rgb1, 255.0f, 0.0f, 0.0f );
@@ -7348,9 +7318,6 @@ if (cg_SFXSabers.integer == 0)
 							break;
 						case SABER_PURPLE:
 							VectorSet( rgb1, 220.0f, 0.0f, 255.0f );
-							break;
-						case SABER_UNSTABLE_RED:
-							VectorSet(rgb1, 255.0f, 0.0f, 0.0f);
 							break;
 						case SABER_DARKSABER:
 							VectorSet(rgb1, 255.0f, 255.0f, 255.0f);
@@ -7386,14 +7353,10 @@ if (cg_SFXSabers.integer == 0)
 						duration = saberTrail->duration/2.0f; // stay around twice as long
 						VectorSet( rgb1, 32.0f, 32.0f, 32.0f ); // make the sith sword trail pretty faint
 					}
-					else if( client->ps.saber[saberNum].blade[bladeNum].color == SABER_BLACK )
-					{
-						fx->mShader = cgs.media.blackSaberBlurShader;
-						duration = saberTrail->duration/5.0f;
-					}
 					else
 					{
-						fx->mShader = cgs.media.saberBlurShader;
+						fx->mShader = CG_SaberTrailShader( client->ps.saber[saberNum].blade[bladeNum].color,
+							cgs.media.saberBlurShader, cgs.media.blackSaberBlurShader, cgs.media.darkSaberBlurShader );
 						duration = saberTrail->duration/5.0f;
 					}
 
@@ -7564,7 +7527,7 @@ else
 
 		vec3_t	rgb1={255.0f,255.0f,255.0f};
 
-		switch( client->ps.saber[saberNum].blade[bladeNum].color )
+		switch( Q_SaberBaseColor( client->ps.saber[saberNum].blade[bladeNum].color ) )
 		{
 			case SABER_RED:
 				VectorSet( rgb1, 255.0f, 0.0f, 0.0f );
@@ -7584,10 +7547,8 @@ else
 			case SABER_BLUE:
 				VectorSet( rgb1, 0.0f, 0.0f, 255.0f );
 				break;
-			case SABER_UNSTABLE_RED:
-				VectorSet(rgb1, 255.0f, 0.0f, 0.0f);
-				break;
 			case SABER_BLACK:
+			case SABER_DARKSABER:
 				VectorSet( rgb1, 255.0f, 255.0f, 255.0f );
 				break;
 			default://SABER_RGB
@@ -7622,7 +7583,8 @@ else
 			}
 			else
 			{
-				fx->mShader = cgs.media.SaberTrailShader;
+				fx->mShader = CG_SaberTrailShader( client->ps.saber[saberNum].blade[bladeNum].color,
+					cgs.media.SaberTrailShader, cgs.media.blackSaberTrailShader, cgs.media.darkSaberTrailShader );
 			}
 			fx->SetFlags( FX_USE_ALPHA );
 

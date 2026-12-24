@@ -392,7 +392,8 @@ static void Svcmd_SaberColor_f()
 	{
 		gi.Printf( "Usage:  saberColor <saberNum> <blade1 color> [blade2 color] ... [blade8 color]\n" );
 		gi.Printf( "valid saberNums:  1 through 4 (3 and 4 require jedi_gri with both extra hand tags)\n" );
-		gi.Printf( "valid colors:  red, orange, yellow, green, blue, purple, unstable_red, black, and darksaber\n" );
+		gi.Printf( "valid colors: red, orange, yellow, green, blue, purple, xRRGGBB, black, and darksaber\n" );
+		gi.Printf( "Prefix a default or RGB color with unstable_ or black_ to select its core.\n" );
 
 		return;
 	}
@@ -409,33 +410,69 @@ static void Svcmd_SaberColor_f()
 		return;
 	}
 
-	for ( bladeNum = 0; bladeNum < MAX_BLADES; bladeNum++ )
+	for ( bladeNum = 0; bladeNum < MAX_BLADES && color[bladeNum] && color[bladeNum][0]; bladeNum++ )
 	{
-		if ( !color[bladeNum] || !color[bladeNum][0] )
+		saber_colors_t parsed;
+		if ( Q_HasSaberCorePrefix( color[bladeNum] ) && !Q_ParseNamedSaberColor( color[bladeNum], &parsed ) )
 		{
-			break;
+			gi.Printf( "Invalid saber color '%s': use unstable_ or black_ followed by a default color or xRRGGBB.\n", color[bladeNum] );
+			return;
 		}
-		else
-		{
-			WP_SaberSetColor(self, saberNum, bladeNum, color[bladeNum]);
-		}
+	}
+	for ( bladeNum = 0; bladeNum < MAX_BLADES && color[bladeNum] && color[bladeNum][0]; bladeNum++ )
+		WP_SaberSetColor(self, saberNum, bladeNum, color[bladeNum]);
+
+	if ( self->s.number == 0 )
+	{
+		const char *const cvars[] = { "g_saber_color", "g_saber2_color", "g_saber3_color", "g_saber4_color" };
+		gi.cvar_set( cvars[saberNum], color[0] );
+	}
+}
+
+static void Svcmd_SaberCore_f()
+{
+	if ( gi.argc() != 3 || strlen( gi.argv(1) ) != 1 || gi.argv(1)[0] < '1' || gi.argv(1)[0] > '4' )
+	{
+		gi.Printf( "Usage: saberCore <saberNum 1-4> <default|normal|unstable|black>\n" );
+		return;
 	}
 
-	if ( saberNum == 0 )
+	const int saberNum = gi.argv(1)[0] - '1';
+	const char *option = gi.argv(2);
+	saber_core_t core;
+	if ( !Q_ParseSaberCore( option, &core ) )
 	{
-		gi.cvar_set( "g_saber_color", color[0] );
+		gi.Printf( "Invalid saber core '%s'; choose default, normal, unstable, or black.\n", option );
+		return;
 	}
-	else if ( saberNum == 1 )
+
+	gentity_t *self = G_GetSelfForPlayerCmd();
+	saberInfo_t *saber = WP_GetSaberInfo( self, saberNum );
+	if ( !saber || !saber->name || !saber->name[0] || saber->numBlades < 1 )
 	{
-		gi.cvar_set( "g_saber2_color", color[0] );
+		gi.Printf( "Saber %d is not available.\n", saberNum + 1 );
+		return;
 	}
-	else if (saberNum == 2 && self->s.number == 0)
+	for ( int i = 0; i < saber->numBlades; ++i )
 	{
-		gi.cvar_set("g_saber3_color", color[0]);
+		const saber_colors_t base = Q_SaberBaseColor( saber->blade[i].color );
+		if ( (base < SABER_RED || base > SABER_PURPLE) && base < SABER_RGB )
+		{
+			gi.Printf( "saberCore supports standard and RGB colors; blade %d uses another color.\n", i + 1 );
+			return;
+		}
 	}
-	else if (saberNum == 3 && self->s.number == 0)
+	for ( int i = 0; i < saber->numBlades; ++i )
+		saber->blade[i].color = Q_SaberColorWithCore( saber->blade[i].color, core );
+
+	if ( self->s.number == 0 )
 	{
-		gi.cvar_set("g_saber4_color", color[0]);
+		const char *const cvars[] = { "g_saber_color", "g_saber2_color", "g_saber3_color", "g_saber4_color" };
+		char colorName[SABER_COLOR_STRING_SIZE];
+		if ( Q_FormatSaberColor( saber->blade[0].color, colorName, sizeof(colorName) ) )
+			gi.cvar_set( cvars[saberNum], colorName );
+		else
+			gi.Printf( "Could not save saber %d color.\n", saberNum + 1 );
 	}
 }
 
@@ -1009,6 +1046,7 @@ static svcmd_t svcmds[] = {
 	{ "ICARUS",						Svcmd_ICARUS_f,								CMD_CHEAT },
 
 	{ "saberColor",					Svcmd_SaberColor_f,							CMD_CHEAT },
+	{ "saberCore",					Svcmd_SaberCore_f,							CMD_CHEAT },
 	{ "saber",						Svcmd_Saber_f,								CMD_CHEAT },
 	{ "saberBlade",					Svcmd_SaberBlade_f,							CMD_CHEAT },
 	{ "lightningColor",				Svcmd_LightningColor_f,						CMD_NONE  },

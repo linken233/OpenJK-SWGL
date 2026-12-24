@@ -172,7 +172,7 @@ The block starts with the NPC name on its own line, then `{ ... }`. One field pe
 | `rank` | Rank (`civilian`, `crewman`, `ensign`, `lieutenant`, `commander`...). | No |
 | `sex` | `male`, `female` (voice and behaviour). | No |
 | `weapon` | Weapon class (`WP_SABER`, `WP_BLASTER`...). Several lines give several weapons. | Yes |
-| `saber`, `saberColor`, `saber2`, `saber2Color` | Saber hilt names (from `sabers.sab`) and colours. | Yes |
+| `saber`, `saberColor`, `saber2`, `saber2Color` | Saber hilt names (from `sabers.sab`) and colours. Default and RGB colours can use `unstable_` or `black_` prefixes, e.g. `black_blue` or `unstable_x5ABC3F`. | Yes |
 | `saberStyle` | Fighting styles allowed (1 fast, 2 medium, 3 strong). | Yes |
 | `health` | Hit points. | Yes |
 | `FP_...` | Force power levels, `FP_PUSH 3`, `FP_SABER_OFFENSE 2`... A power not listed is 0. | Yes |
@@ -183,6 +183,24 @@ The block starts with the NPC name on its own line, then `{ ... }`. One field pe
 | `scale`, `width`, `height`, `crouchheight` | Size of the NPC. | No |
 | `animOverride` | Replace the animation set of the model. | No |
 
+In single-player, players and controlled NPCs can use `saberColor 1 unstable_blue` or
+`saberColor 1 unstable_x5ABC3F` to select a color and core together. RGB uses six hexadecimal
+digits in red, green, blue order; without a prefix, `x5ABC3F` uses the normal core. Use
+`saberCore <saberNum> <default|normal|unstable|black>` to change the core of all
+blades on an equipped saber while preserving each blade's standard or RGB color. Saber numbers
+are 1-4; 3 and 4 require the supported four-saber model. The standalone `black` and `darksaber`
+colors cannot be altered with `saberCore`. Black cores use the black trail; default and unstable
+cores use the normal trail. The standalone `darksaber` retains its trail. In SFX mode, black cores
+use the black trail end; other colors use the normal end. The commands require cheats.
+The old standalone unstable-red color is no longer a separate color; `unstable_red` remains
+valid as the `unstable_` core prefix applied to red. Existing saved values are preserved.
+
+For SP menu authors, `uiScript "saber_core" "black"` changes the first saber's
+preview selection; `uiScript "saber2_core" "unstable"` changes the second. Either script
+accepts `default`, `normal`, `unstable`, or `black`, preserves the selected color and RGB
+sliders, and does not require cheats. Use the menu's existing `updatesabercvars` and apply
+flow to save and equip the selection; the script itself does not change an equipped blade.
+Standalone `black` and `darksaber` colors cannot be combined with these cores.
 
 ## 2. Add a faction
 

@@ -27,6 +27,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "tr_common.h"
 #include "tr_local.h"
 #include "tr_stl.h"
+#include "../rd-common/tr_saber_sort.h"
 
 // tr_shader.c -- this file deals with the parsing and definition of shaders
 
@@ -3174,6 +3175,11 @@ static shader_t *FinishShader( void ) {
 					{
 						// GL_ONE GL_ONE needs to come a bit later
 						shader.sort = SS_BLEND1;
+					}
+					else if ( blendSrcBits == GLS_SRCBLEND_SRC_ALPHA && blendDstBits == GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA
+						&& R_IsBlackSaberCoreShader( shader.name ) )
+					{
+						shader.sort = SS_BLEND2;
 					}
 					else
 					{

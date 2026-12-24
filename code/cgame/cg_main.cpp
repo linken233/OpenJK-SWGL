@@ -1581,9 +1581,13 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.bdecal_saberglowmark	= cgi_R_RegisterShader( "gfx/damage/saberglowmark" );
 	
 	cgs.media.SaberTrailShader = cgi_R_RegisterShader( "SFX_Sabers/saber_trail" );
+	cgs.media.blackSaberTrailShader = cgi_R_RegisterShader( "SFX_Sabers/saber_trail_black" );
+	cgs.media.darkSaberTrailShader = cgi_R_RegisterShader( "SFX_Sabers/darksabertrail" );
+	cgs.media.darkSaberBlurShader = cgi_R_RegisterShader( "gfx/effects/sabers/darksabertrail" );
 	cgs.media.SaberBladeShader = cgi_R_RegisterShader( "SFX_Sabers/saber_blade" );
 	cgs.media.SaberEndShader = cgi_R_RegisterShader( "SFX_Sabers/saber_end" );
-	
+	cgs.media.blackSaberEndShader = cgi_R_RegisterShader( "SFX_Sabers/saber_end_black" );
+
 	cg.loadLCARSStage = 5;
 	CG_LoadingString( "game media models" );
 

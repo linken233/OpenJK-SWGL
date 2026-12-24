@@ -355,33 +355,13 @@ lightningColor_t TranslateLightningColor(const char* name)
 
 saber_colors_t TranslateSaberColor(const char *name)
 {
-	if (!Q_stricmp(name, "red"))
+	saber_colors_t namedColor;
+	if ( Q_ParseNamedSaberColor( name, &namedColor ) )
+		return namedColor;
+	if ( Q_HasSaberCorePrefix( name ) )
 	{
-		return SABER_RED;
-	}
-	if (!Q_stricmp(name, "orange"))
-	{
-		return SABER_ORANGE;
-	}
-	if (!Q_stricmp(name, "yellow"))
-	{
-		return SABER_YELLOW;
-	}
-	if (!Q_stricmp(name, "green"))
-	{
-		return SABER_GREEN;
-	}
-	if (!Q_stricmp(name, "blue"))
-	{
+		gi.Printf( "Invalid saber color '%s': use unstable_ or black_ followed by a default color or xRRGGBB.\n", name );
 		return SABER_BLUE;
-	}
-	if (!Q_stricmp(name, "purple"))
-	{
-		return SABER_PURPLE;
-	}
-	if (!Q_stricmp(name, "unstable_red"))
-	{
-		return SABER_UNSTABLE_RED;
 	}
 	if (!Q_stricmp(name, "black"))
 	{
@@ -4633,7 +4613,7 @@ qboolean NPC_ParseParms( const char *NPCName, gentity_t *NPC )
 			}
 
 			// saberColor
-			if ( !Q_stricmpn( token, "saberColor", 10))
+			if ( !Q_stricmpn( token, "saberColor", 10) && Q_stricmpn( token, "saberColorRGB", 13 ) )
 			{
 				if ( !NPC->client )
 				{
@@ -4692,7 +4672,7 @@ qboolean NPC_ParseParms( const char *NPCName, gentity_t *NPC )
 			}
 
 
-			if ( !Q_stricmpn( token, "saber2Color", 11 ))
+			if ( !Q_stricmpn( token, "saber2Color", 11 ) && Q_stricmpn( token, "saber2ColorRGB", 14 ) )
 			{
 				if ( !NPC->client )
 				{
