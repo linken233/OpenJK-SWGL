@@ -185,7 +185,9 @@ The block starts with the NPC name on its own line, then `{ ... }`. One field pe
 
 In single-player, players and controlled NPCs can use `saberColor 1 unstable_blue` or
 `saberColor 1 unstable_x5ABC3F` to select a color and core together. RGB uses six hexadecimal
-digits in red, green, blue order; without a prefix, `x5ABC3F` uses the normal core. Use
+digits in red, green, blue order; without a prefix, `x5ABC3F` uses the normal core.
+`white` is an alias for `xFFFFFF`; `unstable_white` and `black_white` likewise use the
+corresponding RGB white with the selected core. Use
 `saberCore <saberNum> <default|normal|unstable|black>` to change the core of all
 blades on an equipped saber while preserving each blade's standard or RGB color. Saber numbers
 are 1-4; 3 and 4 require the supported four-saber model. The standalone `black` and `darksaber`

@@ -392,7 +392,7 @@ static void Svcmd_SaberColor_f()
 	{
 		gi.Printf( "Usage:  saberColor <saberNum> <blade1 color> [blade2 color] ... [blade8 color]\n" );
 		gi.Printf( "valid saberNums:  1 through 4 (3 and 4 require jedi_gri with both extra hand tags)\n" );
-		gi.Printf( "valid colors: red, orange, yellow, green, blue, purple, xRRGGBB, black, and darksaber\n" );
+		gi.Printf( "valid colors: red, orange, yellow, green, blue, purple, white, xRRGGBB, black, and darksaber\n" );
 		gi.Printf( "Prefix a default or RGB color with unstable_ or black_ to select its core.\n" );
 
 		return;
@@ -415,7 +415,7 @@ static void Svcmd_SaberColor_f()
 		saber_colors_t parsed;
 		if ( Q_HasSaberCorePrefix( color[bladeNum] ) && !Q_ParseNamedSaberColor( color[bladeNum], &parsed ) )
 		{
-			gi.Printf( "Invalid saber color '%s': use unstable_ or black_ followed by a default color or xRRGGBB.\n", color[bladeNum] );
+			gi.Printf( "Invalid saber color '%s': use unstable_ or black_ followed by a default color, white, or xRRGGBB.\n", color[bladeNum] );
 			return;
 		}
 	}

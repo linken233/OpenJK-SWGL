@@ -360,7 +360,7 @@ saber_colors_t TranslateSaberColor(const char *name)
 		return namedColor;
 	if ( Q_HasSaberCorePrefix( name ) )
 	{
-		gi.Printf( "Invalid saber color '%s': use unstable_ or black_ followed by a default color or xRRGGBB.\n", name );
+		gi.Printf( "Invalid saber color '%s': use unstable_ or black_ followed by a default color, white, or xRRGGBB.\n", name );
 		return SABER_BLUE;
 	}
 	if (!Q_stricmp(name, "black"))

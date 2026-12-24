@@ -47,6 +47,8 @@ qboolean Q_ParseNamedSaberColor( const char *name, saber_colors_t *color )
 			}
 		}
 		const char *hex = name + prefixLength;
+		if ( !Q_stricmp( hex, "white" ) )
+			hex = "xFFFFFF";
 		if ( (hex[0] == 'x' || hex[0] == 'X') && strlen( hex ) == 7 )
 		{
 			int components[3] = { 0, 0, 0 };
