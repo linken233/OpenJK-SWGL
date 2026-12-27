@@ -115,3 +115,14 @@ Build: Debug and Release of swglgamex86_64 OK. Not tested in game.
 - Verdict: VALIDATED. Spacing / needed (93.3): n=1 352, n=8 134.7 (scale 1), n=12 91.1 (0.976), n=18 61.1 (0.655). No overlap; bounds x 100..540, y 20..460.
 - `forcepowerSelectTime` drives only the HUD (no use in code/game). The commit still sets `cg.forcepowerSelect` and plays the sound.
 - Removed the unused `SetForcePowerTime` declaration from `cg_local.h`. CRLF OK. Debug and Release rebuilt OK. Not tested in game.
+
+## Iteration 1d: controls menu
+- Repo: `code/ui/ui_shared.cpp`, `g_bindCommands`: added `+forcewheel` before `+forward`. No other table or count to change (`g_bindKeys` uses `ARRAY_LEN`).
+- `SWGL_Menu.pk3`: `ui/Controls.menu` and `ui/IngameControls.menu` have a new item `fs4` (Force select page, y 251.5, glow y 253.5).
+- `SWGL_Menu.pk3`: `strings/English/SWGL.str` and `strings/French/SWGL.str` have `CONTROLS_FORCE_WHEEL` and `CONTROLS_FORCE_WHEEL_DESC`.
+- The other entries are byte-identical (665 entries, the 2 duplicate names kept). No other pk3 in `SWGL` overrides the 4 files.
+- Backup: `GameData\pk3_backup_2026-12-27\SWGL_Menu.pk3`.
+- Build: Debug and Release of `SWGL_SP.x86_64` OK. Not tested in game.
+
+## Code review 1d
+VALIDATED. `+forcewheel` in `g_bindCommands` (CRLF kept). pk3: 665 entries, same order, only the 4 files differ (additions only), testzip OK; fs4 matches fs3, row y 251.5 is free on the Force select page. Debug and Release build. Not tested in game.

@@ -5987,6 +5987,7 @@ static const char *g_bindCommands[] = {
 	"+force_grasp",
 	"+force_grip",
 	"+force_lightning",
+	"+forcewheel",
 	"+forward",
 	"+left",
 	"+lookdown",
